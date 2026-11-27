@@ -1,9 +1,26 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v9
+Versione: v10
 
-DATA: 2026-11-12
+DATA: 2026-11-27
 
-## Fotografia documentale post-nodo 14 — integrità referenziale minima
+## Verifica Supabase M05/T1
+
+Su `logos_template`, ref `utvwefciuxtwoqvvcwel`, il ledger riporta `20261124205352 / logos_m05_t1_parent_guards_r02`. Rilettura mirata del 27 novembre 2026. Corpo attivo SHA-256 `c90ba60e9bc53493498eee64b6b12585123ab37b8a8c427263f87a8c6f988161` e statement registrato SHA-256 `cb3a82e8be07d0c198718117bea3081bf847972001668148fcbff29083bf0f1a`. Contratto e DDL integrale nello [Schema](05_LOGOS_Database_Schema.md#gerarchie-stabili--contratto-d-m05-01).
+
+| Oggetto | Risultato di catalogo |
+| --- | --- |
+| `projects_parent_not_self`, `entities_parent_not_self` | CHECK presenti e validati |
+| `projects_parent_project_fkey`, `entities_parent_entity_fkey` | Autoreferenze same-type, ON UPDATE e ON DELETE RESTRICT, validate |
+| `projects_parent_project_id_idx`, `entities_parent_entity_id_idx` | B-tree parziali su parent non nullo |
+| `projects_parent_guard`, `entities_parent_guard` | BEFORE INSERT OR UPDATE, per riga, abilitati |
+| `public.logos_parent_cycle_guard()` | SECURITY INVOKER, VOLATILE, search_path vuoto. EXECUTE assente per PUBLIC, esplicito per postgres, anon, authenticated e service_role |
+| RLS di `projects` e `entities` | Abilitata, non forzata. La guardia rifiuta nuove assegnazioni se al ruolo si applica RLS |
+
+Sequenziali acquisiti su auto-parent `23514`, FK e cancellazione con riferimenti `23503`, isolamento SERIALIZABLE `23514` e rollback. Per ciascun grafo, un caso concorrente PASS in due connessioni DBeaver. B in attesa sul lock advisory, poi A COMMIT, B `23514`, B ROLLBACK e readback. Varianti inverse, abort di A e deadlock esteso **NON ESEGUITE**. Le due PATCH Retool reali hanno scritto A→C e il readback indipendente ha confermato entrambe. La prova qualifica la risorsa di sviluppo nel suo perimetro.
+
+Cleanup del 27 novembre eseguito con consenso separato sullo script del lotto, SHA-256 `cfdc375f552104246b1e14e73b86502edbe4a041344db86b0a32a043ae0bf890`. Tre Projects e tre Entities rimossi, zero fixture e zero riferimenti residui. Conteggi 41→38 Projects, 36→33 Entities, 272→272 Events. I digest MD5 integrali finali per le tre tabelle sono `722f8af91a92bc7b723c47efbd575ccf`, `f71aa1e73f609d46e96ed93668c88b30` e `639b3edf4d05ee8c48cdb4751fe99823`. Corrispondenza con le impronte storiche non verificata. UUID esatti e procedura di readback nel checkpoint. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+
+## Fotografia storica post-nodo 14 — integrità referenziale minima
 
 Progetto `logos_template`, ref `utvwefciuxtwoqvvcwel`, schema `public`.
 Migrazione applicata nella microsessione tecnica del 28 ottobre 2026:
@@ -41,9 +58,9 @@ ripetuto da questo consolidamento e nessuna nuova lettura LIVE è attestata.
 I conteggi sono una fotografia storica, non una misura permanente.
 
 La verifica referenziale contribuisce a CF-02/VF-02 senza completare
-anagrafiche, Editor Base o duplicati. M04 resta PARZIALE; nessun incremento
-della baseline globale è attribuito alle sole FK. Le altre FK descritte
-come assenti nel documento non sono incluse nella modifica del nodo 14.
+anagrafiche, Editor Base o duplicati. Nella fotografia del nodo 14 M04 era PARZIALE. Alle sole FK non era attribuito
+un incremento della baseline. Le FK parent di Projects ed Entities sono una
+modifica successiva, installata con la migrazione M05/T1 20261124205352.
 
 Preimage locale completa v7, coerente con il blob canonico di
 `moody58/LOGOS`, `main`, SHA `dfd05371a9ee1951a417522cf75de8b5c878463c`.
@@ -565,7 +582,7 @@ nessun amount firmato
 nessun direction field
 nessun alias system
 nessun fuzzy matching
-nessuna gerarchia project/entity
+il matching lato Retool non usa i riferimenti gerarchici introdotti da M05/T1
 nessuna deduplicazione project/entity
 creazione guidata project/entity implementata lato Retool tramite insert_project / insert_entity,
 sempre previa conferma utente e senza salvataggio automatico dell’evento
@@ -880,14 +897,14 @@ CHECK:
 
 2200_17545_1_not_null
 
-ASSENTI:
+VINCOLI M05/T1
 
-foreign key su parent_project_id
+CHECK projects_parent_not_self e FK projects_parent_project_fkey validati.
+Indice projects_parent_project_id_idx e trigger projects_parent_guard attivi.
 
 CARATTERISTICHE
 name univoco → base per matching
-supporto gerarchia tramite parent_project_id
-gerarchia non attiva nel runtime
+Gerarchia stabile Project tramite parent_project_id, supportata dall’Editor nella Draft T1.
 campo type usato in creazione N18 e nell’Editor
 campo status letto e, da N20, modificabile volontariamente nell’Editor Retool
 
@@ -902,7 +919,7 @@ priority match minimo gestito lato Retool
 popolabile tramite insert_project lato Retool
 insert_project può essere invocato da Project Create Suggestion o Command Intent
 creazione sempre previa conferma utente
-nessuna gestione gerarchia
+La creazione non assegna parent. L’Editor T1 permette l’assegnazione esplicita.
 nessun evento creato automaticamente dopo insert_project
 N18 invia ACTIVE esplicito, distinto dal default DB. N20 usa la PATCH condizionale esistente per gli stati e non cambia schema o FK.
 nessun filtro operativo di matching introdotto da N20 per status INACTIVE/NULL
@@ -943,10 +960,10 @@ CHECK:
 
 2200_17557_1_not_null
 
-ASSENTI:
+Non c’è un vincolo UNIQUE su name.
 
-unique su name
-foreign key su parent_entity_id
+CHECK entities_parent_not_self e FK entities_parent_entity_fkey validati.
+Indice entities_parent_entity_id_idx e trigger entities_parent_guard attivi.
 
 CARATTERISTICHE
 struttura simile a projects
@@ -954,7 +971,7 @@ nessun vincolo di unicità
 possibili duplicati
 metadata disponibile per estensioni
 supporto aggiornamento updated_at
-parent_entity_id non operativo
+parent_entity_id consente la gerarchia stabile Entity nella Draft T1.
 
 UTILIZZO REALE
 
@@ -966,7 +983,7 @@ priority match minimo gestito lato Retool
 popolabile tramite insert_entity lato Retool
 insert_entity può essere invocato da Entity Create Suggestion o Command Intent
 creazione sempre previa conferma utente
-nessuna gerarchia attiva
+La creazione non assegna parent. L’Editor T1 permette l’assegnazione esplicita.
 metadata non usato in modo strutturale
 
 **Riscontri N20 del 12 novembre 2026:** SELECT indipendenti sui soli record di prova confermano transizioni Project/Entity, mantenimento di NULL con sola Tipologia e classificazioni Entity. La prova del solo Nome con NULL e i casi Project NULL sono simulati. L’omonima rinominata durante il collaudo è stata ripristinata con consenso mirato e il riferimento all’evento tramite UUID è stato preservato. Nessuna nuova DDL o migrazione N20, e nessuna acquisizione live in DOC-01. Per dettaglio delle prove e del contratto vedere Retool Runtime Real e Retool Architecture.
@@ -1140,7 +1157,7 @@ popolabile tramite insert_project lato Retool
 insert_project usato da Project Create Suggestion e Command Intent
 creazione sempre previa conferma utente
 nessun evento creato automaticamente dopo insert_project
-nessuna gerarchia attiva
+gerarchia Project stabile con vincoli R02 e consultazione nella Draft T1
 
 entities:
 
@@ -1152,7 +1169,7 @@ popolabile tramite insert_entity lato Retool
 insert_entity usato da Entity Create Suggestion e Command Intent
 creazione sempre previa conferma utente
 nessun evento creato automaticamente dopo insert_entity
-nessuna gerarchia attiva
+gerarchia Entity stabile con vincoli R02 e consultazione nella Draft T1
 
 system_logs:
 
@@ -1203,12 +1220,12 @@ DATI STORICI NON RETRO-NORMALIZZATI
 eventi precedenti possono avere qualità inferiore
 nessuna bonifica automatica
 
-PROJECT/ENTITY STRUTTURALI NON EVOLUTI
+PROJECT / ENTITY — LIMITI DEL PERIMETRO ATTUALE
 
 nessun alias system
 nessun fuzzy matching
 nessuna deduplicazione strutturale DB
-nessuna gerarchia attiva
+gerarchie monogenitore attive in T1, con correlazioni e genealogia avanzata fuori perimetro
 creazione guidata project/entity implementata lato Retool a primo livello controllato
 insert_project / insert_entity disponibili come scritture controllate
 nessuna creazione automatica project/entity lato DB
@@ -1221,6 +1238,7 @@ Il database LOGOS:
 è strutturalmente solido
 è progettato per scalabilità
 applica i vincoli referenziali RESTRICT del nodo 14 mantenendo associazioni nullable
+applica le FK parent e le guardie di ciclo R02 alle gerarchie stabili M05/T1
 delega interpretazione, matching e scelta semantica a Retool
 applica anche protezioni lifecycle e accesso
 riceve dati più coerenti dopo Normalization Layer Base
@@ -1284,7 +1302,7 @@ Conferme:
 La fonte canonica per i dettagli Retool è LOGOS_RETOOL_RUNTIME_REAL.
 La fonte canonica per lo schema DB è 05_LOGOS_Database_Schema.
 
-## Revisione corrente
+## Revisione storica v8
 
 v8 — 2026-10-28 — Consolidamento proposto della fotografia post-nodo 14: FK events/project ed events/entity validate, RESTRICT, nullable e snapshot post-T8; prove trasferite, nessuna nuova lettura live. Applicazione e pubblicazione documentali non attestate.
 
@@ -1421,3 +1439,5 @@ v6 — 2026-05-25
 - nessuna anticipazione output / KPI / dashboard
 
 v9 — 2026-11-12 — N20/DOC-01, candidato PREPARE. Conservata la fotografia DB dei default, integrato uso Retool di type/status e documentate le SELECT N20 circoscritte.
+
+v10 — 2026-11-27 — Acquisita la configurazione effettiva R02. Rettificate Projects ed Entities e registrate le prove, il cleanup e i limiti. La revisione R02 rettifica anche i raccordi interni interessati.

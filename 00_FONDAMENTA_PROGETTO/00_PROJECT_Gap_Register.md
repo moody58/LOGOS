@@ -1,23 +1,13 @@
 # 00_PROJECT_Gap_Register
-Versione: v32
+Versione: v33
 
-DATA: 2026-11-21
+DATA: 2026-11-27
 
-## Raccordo corrente — M04 PASS tecnico-funzionale, G11 parziale
+## Raccordo corrente — G11 integrato parziale
 
-**M04 PASS tecnico-funzionale per CF-02/VF-02**, nei confini e con i limiti accettati di Q4. **G11 resta INTEGRATO PARZIALE**: gerarchie, parent, metadata, relazioni avanzate, alias e merge non sono qualificati dal PASS M04 e non vengono chiusi.
+M04 è PASS qualificato per CF-02/VF-02, consolidato e pubblicato. Core ufficiale 42%, baseline v1.0 invariata. G11 recepisce la tranche D-M05-01 di M05/T1, con le gerarchie stabili in Supabase e nella Draft Retool. Il dettaglio del residuo è nella voce G11 di questo registro. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-Questa revisione è una candidata PREPARE per review. M04 è PASS tecnico-funzionale qualificato; il consolidamento documentale non è ancora applicato né pubblicato. Il valore ufficiale corrente resta 35%; 42% è lo stato successivo soltanto dopo sostituzione autorizzata, verifica documentale assistita e pubblicazione manuale verificata. Nessuna Apply o nuova verifica LIVE è attestata.
-
-R-A2-01 resta accettato dopo STP: omonimie concorrenti non protette atomicamente; A2-C non autorizzata. GET di preflight e POST/PATCH restano separati; lock locale, freshness e consume-once non attestano idempotenza universale multi-tab/client o atomicità DB.
-
-G11 resta INTEGRATO PARZIALE per gerarchie, metadata e funzioni avanzate; P1-01 conserva i residui esterni alla tranche di integrità M04 già qualificata. G35, R2 Dirty, N22, UX-A/B/C/D e lint restano distinti e non chiusi. M05, M10, M12, M14 e le altre milestone non ricevono nuovi PASS.
-
-Nessun nuovo ID gap, chiusura di debiti estranei o attivazione di backlog. La tranche M04 di P1-01 è qualificata; ciò non chiude automaticamente l'intera macro-voce. La baseline v1.0 resta di 15 milestone/100 punti; i 7 punti M04 portano a 42% soltanto dopo il gate, senza trasferire il PASS a G11 o agli altri residui.
-
-Fonte: checkpoint esterno LOGOS_M04_Q4_CHECKPOINT_ACCETTAZIONE_20261120.md, 20 novembre 2026, nodo CP-LOGOS-M04-CF02-VF02-ACCEPTANCE-20261120-Q4. Artefatto della discussione ChatGPT fornito dall'utente, SHA-256 67430c79c37af6fa13d8a904ec9b6d73132d88ec649238c0fa5674654d48f301; pubblicazione GitHub Q4 non attestata. Fonti canoniche di riferimento: moody58/LOGOS, main, 799fe8217af810dba0daa2d34e14e516f99bbcc9.
-
-Le fotografie Q2 e precedenti restano storiche: le loro formulazioni M04 PARZIALE/Core 35% non sono riscritte.
+R-A2-01 resta accettato. A2-C, G35, R2 Dirty, N22, UX-A/B/C/D, lint e i residui P1-01 esterni alla tranche M04 restano distinti. Le fotografie Q2 e precedenti mantengono i propri stati e il Core storico 35%.
 
 ## Snapshot Q2 — tranche UX-06 su G11
 
@@ -733,7 +723,7 @@ NOME:
 Data Structure / Entity Hierarchy
 
 STATO:
-INTEGRATO PARZIALE — N16/N18/N20/N21 E UX-06 Q2 COLLAUDATI NEI RISPETTIVI PERIMETRI
+INTEGRATO PARZIALE — Editor Base, Stato, matching, UX-06 e gerarchie stabili M05/T1 nei rispettivi perimetri
 
 DESCRIZIONE:
 
@@ -745,7 +735,7 @@ La policy stabilisce:
 - Entity = soggetto coinvolto nell’evento
 - type = natura dell’oggetto, non ruolo occasionale
 - chiavi DB type in inglese + label UI italiane
-- parent_project_id / parent_entity_id = capacità dormienti per gerarchie stabili future
+- parent_project_id / parent_entity_id = gerarchie stabili monogenitore della stessa classe, disponibili nel perimetro M05/T1
 - metadata = campo strategico per profili guidati futuri
 - duplicati = prevenzione base N16 tramite snapshot; atomicità fra UUID distinti non implementata, nessun merge automatico
 - alias = futuro modello dedicato, non parent
@@ -761,10 +751,10 @@ Fotografia storica dell'export Supabase recepito nel giugno 2026
 - eventi con riferimenti project/entity non orfani
 - system_logs minimale
 
-Decisioni operative:
+Decisioni operative della policy storica e del consolidamento:
 
-- non eseguire migrazione DB ora
-- non usare parent automaticamente
+- il nodo decisionale originario non prevedeva migrazioni. R02 è stato installato successivamente in M05/T1
+- parent si assegna esplicitamente nell'Editor anagrafico, senza inferenza automatica
 - non valorizzare metadata da input evento rapido
 - non introdurre type verticali hard-coded
 - non aprire alias engine
@@ -799,10 +789,11 @@ Perimetro storico emerso dalla Readiness, ora da distinguere dall'implementazion
 - Select con chiavi DB e label italiane; nessuna attestazione di modifica
   generalizzata delle query insert o della gestione Stato dei nuovi record
 
-N21 amplia la tranche applicativa di G11: il riconoscimento considera il repertorio integrale; nel perimetro B2/R01 le nuove FK ordinarie richiedono ACTIVE e la FK storica invariata è conservata. UX distingue Stato non definito, inattività e alternative già presenti. [Contratto e limiti del preflight](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-evento-dopo-n21b2-r01) e [prove Gate B](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-n21--matching-preflight-e-ux-nella-draft-15-novembre-2026). Q2 attua e collauda UX-06: l’eccezione INACTIVE richiede consenso esplicito, indipendente per Project ed Entity, nei casi ammessi; NULL resta escluso dalle nuove eccezioni. La Readiness G11 è completata come decisione; Q4 qualifica M04 PASS tecnico-funzionale per CF-02/VF-02. Il macro-gap G11 rimane **INTEGRATO PARZIALE** per gerarchie, metadata e funzioni avanzate. Le omonimie concorrenti non atomiche restano il limite R-A2-01 accettato dopo STP; A2-C non autorizzata. G35, R2 Dirty (tab locale `projects_list`) e Δ5 legacy `input_raw.change` rimangono separati. Nessun nuovo gap o nodo implicito.
+N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezione INACTIVE esplicita e conservazione della FK storica. M05/T1 attua le relazioni stabili intra-tipo. Il caso concorrente principale è collaudato per ciascun grafo. Direzioni inverse, abort di A, deadlock esteso e confronto integrale delle impronte storiche rimangono limiti delle evidenze T1.
 
-Fuori scope della prima tranche:
-- parent operativo completo
+**Residuo grafico accettato** — su Safari iPhone alcune righe di pulsanti si sovrappongono o cambiano posizione. Disposizione e leggibilità, in chiaro e dark adattiva, restano non verificate e sono rinviate al perfezionamento grafico. Il PASS funzionale Safari 7/7 resta valido. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+
+**Residuo G11** — correlazioni avanzate delle decisioni D-M05-02…06 e gli ambiti seguenti. La Draft T1 resta distinta dalla pubblicazione.
 - metadata avanzato
 - merge duplicati
 - alias engine
@@ -915,7 +906,7 @@ G10A resta macro-gap futuro solo per evoluzioni più ampie del Match Engine:
 - fuzzy matching
 - alias
 - confidence score strutturale
-- gerarchie
+- uso delle relazioni nel matching avanzato
 - deduplicazione
 - partial ambiguity avanzata
 - filtering contestuale delle select
@@ -1456,13 +1447,13 @@ ORDINE CONSIGLIATO GAP / NODI
 ------------------------------------------------
 
 Nel REENTRY storico non era stato assegnato un prossimo nodo.
-L'ordine di backlog precedente resta un riferimento storico. Lo snapshot N20 documenta il consolidamento N20/DOC-01; il raccordo in apertura riporta il delta N21. Nessun nodo funzionale
+L'ordine di backlog precedente resta un riferimento storico. Lo snapshot N20 documenta il consolidamento N20/DOC-01. Il raccordo in apertura riporta lo stato corrente. Nessun nodo funzionale
 successivo è assegnato da questo elenco.
 
-Readiness G11: COMPLETATA nella tranche di definizione e verifica del perimetro. Il macro-gap G11 è INTEGRATO PARZIALE dopo le tranche N16, N18, N20, N21 e UX-06 Q2; i residui sono indicati nella riga G11 sotto.
+Readiness G11 completata. Il macro-gap resta INTEGRATO PARZIALE dopo N16, N18, N20, N21, UX-06 Q2 e M05/T1. Lo stato e i residui sono nella voce G11.
 
 Backlog non attivato:
-1. G11 — Editor N16/N20, N21 e UX-06 Q2 già collaudati nei rispettivi perimetri; restano concorrenza omonimie, gerarchie/metadata e altri residui avanzati da valutare in mandati confermati
+1. G11 — valutare nei mandati pertinenti i residui della voce G11, inclusi omonimie concorrenti e metadata guidato.
 2. G35 — Status Semantics Alignment
 3. G38 — Preview / Missing Association Notice Cleanup
 4. G17 — Preview Model / Hint State Consolidation
@@ -2288,3 +2279,5 @@ v31 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti 
 
 
 v32 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzionale CF-02/VF-02 e misura 35% → 42% subordinata al consolidamento; residui e snapshot storici preservati. Nessuna propria copia, verifica documentale assistita, commit/push o pubblicazione attestata.
+
+v33 — 2026-11-27 — Aggiornati perimetro e residui G11 con il PASS funzionale M05/T1. Separati riserva probatoria e revisione grafica. La revisione R02 rettifica anche i raccordi interni interessati.

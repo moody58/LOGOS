@@ -1,4 +1,5 @@
 # LOGOS — Event Operating System
+Versione: v1.0
 
 ---
 
@@ -251,11 +252,7 @@ The backend stores data.
 
 ## 7. Current Status
 
-LOGOS is currently:
-
-* fully functional end-to-end
-* usable in real-world scenarios
-* stable and deterministic
+The official Core completion is **42%** on baseline v1.0. M04 is technically accepted and its documentation is published. M05 remains open. T1 qualifies stable Project and Entity hierarchies within the agreed scope. SQL R02 is installed and the Retool implementation has passed the functional checks in Draft. See the [current project state](00_FONDAMENTA_PROGETTO/00_PROJECT_State.md).
 
 ---
 
@@ -267,7 +264,7 @@ LOGOS is currently:
 
 ---
 
-### System maturity
+### Initial maturity snapshot
 
 * Data structure: ~20%
 * Engine: 0%
@@ -278,7 +275,7 @@ LOGOS is currently:
 ### Current limitations
 
 * data not fully normalized
-* no entity hierarchy
+* advanced role-based relationships and two-parent genealogy are outside the single-parent hierarchy delivered in M05/T1
 * no processing engine
 * no analytics layer
 
@@ -351,3 +348,5 @@ LOGOS acts as the data and analysis engine of the system.
 
 If you find this interesting or want to explore integrations,
 feel free to reach out.
+
+v1.0 — 2026-11-27 — Prima versione dichiarata del README. Aggiornato lo stato M04/M05 e rettificato il limite storico sulla gerarchia.

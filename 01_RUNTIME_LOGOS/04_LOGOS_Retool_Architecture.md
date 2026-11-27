@@ -1,9 +1,9 @@
 # 04_LOGOS_Retool_Architecture
-Versione: v32
+Versione: v33
 
-DATA: 2026-11-20
+DATA: 2026-11-27
 
-Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
+**Fotografia editoriale del 20 novembre 2026.** La rettifica Q2/STEP 4 era in PREPARE alla data della nota e riguardava i raccordi e i confini degli snapshot. Per lo stato corrente della Draft vedere l’Editor M05/T1 qui sotto e Retool Runtime.
 
 ## Contratto finale Q2 — wiring inline
 
@@ -376,7 +376,7 @@ Il solo export finale non prova un delta integrale degli altri handler
 Home/Eventi: non attribuire loro modifiche N16 non documentate.
 I due insert anagrafici preesistenti non sono le PATCH dell'Editor.
 
-### Query del percorso anagrafico
+### Query anagrafiche N16/N20 — configurazione storica precedente a T1
 
 Tutte le otto query della tabella seguente usano nell'export la risorsa
 `supabase_api_secure_test` (UUID `8630d849-f250-4840-a005-47810223f6ea`).
@@ -407,45 +407,26 @@ storica attestata da R03, non un cleanup eseguito in A4.
 
 Le opzioni sono «Mantieni stato attuale» (`__KEEP_STATUS__`), «Attivo» (`ACTIVE`) e «Inattivo» (`INACTIVE`). La sentinella è solo UI. Il default vale anche su record con status NULL. Il Select permette ACTIVE ↔ INACTIVE e la classificazione esplicita NULL → ACTIVE/INACTIVE. Il Select non offre il ritorno a NULL. I due testi storici mostrano lo Stato originale e gli avvisi, Annulla chiude senza PATCH e la riapertura azzera la scelta.
 
-Le query PATCH e snapshot N16 sono riutilizzate senza modifiche. N18 resta il percorso INSERT con ACTIVE esplicito. L'intervento riguarda solo gli Editor esistenti. UX-06, filtri INACTIVE/NULL, policy di matching, lifecycle eventi, G35 e R2 Dirty projects_list restano fuori dal delta. Per collaudi e provenienza vedere `LOGOS_RETOOL_RUNTIME_REAL.md`.
+N20 aveva riusato le query PATCH e snapshot N16 senza modifiche. N18
+resta il percorso INSERT con ACTIVE esplicito. I collaudi N20, dietro
+questo confine storico, sono conservati in LOGOS_RETOOL_RUNTIME_REAL.md.
 
-### Contratto corrente dei due handler Salva (R03 esteso da N20)
+### Editor anagrafico corrente — gerarchie M05/T1
 
-1. Acquisizione di source, selectedId, Nome, Tipologia e scelta Stato; UUID valido,
-   proprietà originali name/type/status presenti, selezione coerente.
-   Nessuna richiesta concorrente locale in corso su PATCH/snapshot/duplicati.
-2. Rifiuto di valori storici non preservabili e di collisioni dei valori
-   type originari con le sentinelle UI. La Select ordinaria non ammette
-   custom. Per Stato i due handler accettano soltanto __KEEP_STATUS__,
-   ACTIVE e INACTIVE.
-3. Una sola PATCH con i soli campi modificati name/type/status. Nome vuoto
-   o soli spazi rifiutato se modificato, senza trim automatico. Status
-   entra nel body soltanto per scelta esplicita diversa dalla preimage.
-   Un salvataggio del solo Nome o della sola Tipologia conserva anche NULL.
-   No-op interrompe prima della GET di salvataggio.
-4. GET pre-save qualificata: HTTP 200/206, project-ref atteso, count=exact
-   applicato, content-range coerente, totale uguale alle righe e <=1000,
-   UUID validi e univoci, campi presenti, una sola riga corrente identica
-   a name/type/status della preimage. Risposta incompleta blocca il Save.
-5. Solo in caso di rinomina: confronto case-insensitive, rimozione accenti
-   NFD e spazi normalizzati; UUID corrente escluso. Altro omonimo blocca
-   prima della PATCH. Il testo informativo UI non autorizza un override.
-6. Dopo la GET ricontrollo selezione, state, valori dei campi e scelta Stato, quindi
-   PATCH filtrata per id e preimage name/type/status. R03 usa is.null per
-   NULL e "eq." + encodeURIComponent(value) per altri valori; nessuna
-   coppia supplementare di virgolette codificate.
-7. PATCH: HTTP 200, project-ref corretto, return=representation applicato,
-   array con una sola riga dell'UUID e valori attesi. Zero righe significa
-   conflitto di preimage; più righe/esito non qualificato sono anomalie.
-8. Nuova GET qualificata per i valori attesi, poi refresh della lista e
-   conferma del record. Solo se il refresh è coerente e lo stesso UUID è
-   ancora selezionato, lo state Editor viene azzerato; selezione preservata.
-   La notifica positiva segue questa fase. Se la persistenza è verificata
-   ma il refresh fallisce: «Salvato, elenco da ricaricare», senza chiusura
-   automatica né falsa attestazione di aggiornamento della lista.
-9. Eccezioni 409/412: conflitto; altri 4xx: rifiuto; errore di rete/5xx o
-   risposta non qualificabile: esito incerto. Una GET post-save fallita
-   non prova rollback della PATCH. Nessun retry o rollback automatico.
+Nella Draft `Logos`, `page1`, i due elenchi espongono il riepilogo gerarchico sotto Nome. Una selezione carica il dettaglio per UUID. Il pulsante Gerarchia apre un pannello compatto con superiore, figli diretti e navigazione per ogni ramo, con risalita tramite Indietro. Apertura e cambio selezione inizializzano gli stati locali `state_hierarchy_project_anag` e `state_hierarchy_entity_anag`. La consultazione non salva dati. Il clic sulla colonna Nome di Entities seleziona il record e non invoca PATCH.
+
+`projects_list` e `entities_list` restano Global, restituiscono anche la colonna parent e ordinano per nome. Il rispettivo Success attiva la GET gerarchica **Global** soltanto nella vista Anagrafiche. Le nuove GET manuali richiedono `Prefer: count=exact`, ordinamento UUID e limite 1000, restituiscono `{ data, metadata }` e hanno entrambe le notifiche disattivate. Gli snapshot Save restano query locali distinte, per la rilettura prima e dopo la scrittura. Le PATCH locali preesistenti ricevono `patchPath` e `patchBody` via `additionalScope` e restituiscono rappresentazione e metadata. Definizioni integrali in [Retool Runtime](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t1).
+
+I transformer locali `hierarchy_project_view_anag` e `hierarchy_entity_view_anag` qualificano in modalità fail-closed lo snapshot e il confronto con la lista. Controllano esito, metadati del progetto, completezza, forma dei record, UUID e consistenza della catena. Le opzioni per la scelta del superiore sono filtrate per evitare il record stesso e i discendenti. Un modello non verificabile disabilita i Select interessati.
+
+In Modifica il pulsante R04.1 mostra il superiore attuale o il primo livello. Il nuovo Select, tra Gerarchia e Annulla, propone Mantieni (`__KEEP_PARENT__`), rimozione del superiore (`__NO_PARENT__`, persistita come `NULL`) o un UUID valido dello stesso tipo. Le scelte Stato e Superiore rimangono indipendenti, quindi cambiare soltanto parent conserva Nome, Tipologia e Stato. Lo Stato legacy NULL rimane tale se mantenuto. Annulla chiude senza PATCH.
+
+### Salvataggio T1 — confronto, PATCH condizionale e verifica
+
+1. Acquisisce UUID e preimage con `name`, `type`, `status` e colonna parent. Calcola il solo delta effettivo, con parent presente nel body solo quando modificato. Un no-op termina prima della PATCH.
+2. Rilegge lo snapshot qualificato per UUID, nome, tipologia, stato e parent. Richiede completezza e coerenza del risultato. Conserva il controllo delle omonimie normalizzate per la rinomina. Per nuova assegnazione non nulla percorre gli antenati e respinge il proprio UUID, un ciclo o una catena non verificabile.
+3. Ricontrolla selezione, preimage e input dopo la GET. Invia una sola PATCH filtrata su UUID e sui quattro valori originali, con `is.null` per i null e `eq.` con valore codificato per gli altri. La guardia SQL decide l’invariante concorrente del grafo.
+4. Richiede HTTP 200, progetto atteso, `return=representation` e una sola riga dell’UUID con i valori attesi. Rilegge lo snapshot e aggiorna l’elenco. La chiusura dell’Editor segue l’esito verificato e il refresh coerente. Conflitto o esito non qualificabile generano feedback distinto, senza retry o rollback automatico.
 
 Limite architetturale: il confronto UUID+preimage tutela il record corrente,
 non serializza due rinomine di UUID diversi verso nomi normalizzati uguali.
@@ -453,7 +434,7 @@ Rischio concorrente accettato in A2, protezione atomica NON implementata.
 Il limite 1000 non significa che le righe oltre soglia siano ignorate come
 se il controllo fosse completo: la mancata qualifica impedisce il Save.
 
-### Provenienza delle prove e rinvii
+### Provenienza delle prove N16 e rinvii storici
 
 Q1/Q2A/Q2B: costruzione progressiva UI e validazioni; R03: persistenza Nome,
 filtri e UX post-save; A1: Tipologia persistita con SELECT indipendente;
@@ -3167,7 +3148,7 @@ Non implementato:
 
 - fuzzy matching
 - alias system
-- gerarchia entity/project
+- uso delle relazioni gerarchiche nelle decisioni di matching
 - deduplicazione
 - guided mode completa project/entity (distinta dai percorsi UI base di creazione già documentati e dall'Editor Base N16)
 - ranking avanzato
@@ -5991,7 +5972,7 @@ UI:
 
 DATA:
 
-⚠ nessuna gerarchia entity
+✔ gerarchia stabile Entity e Project disponibile in Anagrafiche nella Draft M05/T1
 ⚠ dati storici non retro-normalizzati
 ⚠ payload non usato
 
@@ -6010,7 +5991,7 @@ ARCHITETTURA:
 ✔ matching project/entity unificato a primo livello controllato  
 ✔ hint matching project/entity state-driven  
 ⚠ match engine avanzato separato non implementato  
-⚠ alias / gerarchie / deduplicazione non implementati  
+⚠ alias e deduplicazione avanzata da attuare  
 ✔ creazione guidata project/entity implementata a primo livello controllato
 ✔ command intent create project/entity implementato a primo livello controllato
 ⚠ command intent avanzato non implementato
@@ -6178,7 +6159,7 @@ STATO ARCHITETTURA
 ⚠ non completamente stabile nei layer evolutivi
 ⚠ preview ancora ibrida
 ⚠ match engine avanzato separato non implementato
-⚠ alias / gerarchie / deduplicazione non implementati
+⚠ alias e deduplicazione avanzata da attuare
 ✔ creazione guidata project/entity implementata a primo livello controllato
 ⚠ command intent avanzato non implementato
 ✔ input_analysis_result implementato come layer compositivo per Hidden principali del flow input
@@ -10676,3 +10657,5 @@ v30 — 2026-11-15 — N21, candidato PREPARE documentale. Contratto e prove nel
 v31 — 2026-11-16 — N21/DOC PREPARE R03: allineati inventario, Select, suggestion e ordine delle operazioni Conferma.
 
 v32 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
+
+v33 — 2026-11-27 — Riconciliato il contratto corrente dell'Editor con M05/T1, mantenendo il wiring di Q2 e le evidenze N16/N20 come storico. La revisione R02 rettifica anche i raccordi interni interessati.

@@ -1,25 +1,19 @@
 # 00_PROJECT_State
-Versione: v47
+Versione: v48
 
-DATA: 2026-11-21
+DATA: 2026-11-27
 
-## Stato corrente — accettazione M04-Q4, consolidamento proposto
+## Stato corrente — M04 pubblicato e M05/T1 verificato
 
-**M04 PASS tecnico-funzionale qualificato per CF-02/VF-02**, secondo la decisione Q4 del 20 novembre 2026, senza ricalcolo di Q1–Q3 o dei collaudi N14–N21/Q2. Identità UUID, creazione Nome/Tipologia/ACTIVE, Editor Nome/Tipologia/Stato, selezione/disambiguazione, associazioni ammesse e FK RESTRICT sono accettati nei limiti delle prove trasferite. La conservazione ordinaria usa INACTIVE; DELETE amministrativo eccezionale e legacy nullable non richiedono qui migrazioni o nuove funzioni.
+**Core ufficiale 42% · baseline v1.0 · 15 milestone, 100 punti · 7 PASS, 8 non-PASS.** M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02 e il consolidamento Q4 è pubblicato. I suoi 7 punti hanno portato il Core dal 35% al 42%. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-Questa revisione è una candidata PREPARE per review. M04 è PASS tecnico-funzionale qualificato; il consolidamento documentale non è ancora applicato né pubblicato. Il valore ufficiale corrente resta 35%; 42% è lo stato successivo soltanto dopo sostituzione autorizzata, verifica documentale assistita e pubblicazione manuale verificata. Nessuna Apply o nuova verifica LIVE è attestata.
+**M05 è aperta.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. D-M05-02…06 sono da attuare nei rispettivi perimetri. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
-**Baseline Core v1.0 invariata: 15 milestone, 100 punti.** M04 pesa 7 punti: transizione proposta **35% → 42%, +7 punti percentuali**, con **7 PASS e 8 non-PASS** dopo il consolidamento verificato. Criteri e pesi immutati; il PASS tecnico non anticipa il nuovo valore ufficiale.
+La Regia ha accettato il rinvio della resa grafica mobile. Restano circoscritti i limiti delle prove concorrenti e il mancato confronto integrale con le impronte storiche. Evidenze nel checkpoint e nelle madri tecniche. La revisione documentale T1 è proposta per review, con verifica della sostituzione e pubblicazione Git pendenti. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-G11 resta INTEGRATO PARZIALE per gerarchie, metadata e funzioni avanzate; P1-01 conserva i residui esterni alla tranche di integrità M04 già qualificata. G35, R2 Dirty, N22, UX-A/B/C/D e lint restano distinti e non chiusi. M05, M10, M12, M14 e le altre milestone non ricevono nuovi PASS.
+Q4 ha recepito CF-02/VF-02 con i limiti R-A2-01 e GET→write non atomica. A2-C resta fuori dall'autorizzazione. L08 conserva il successivo PASS manuale riportato dall'utente. La decisione Q3 è trasferita dalla Regia. G35, R2 Dirty, N22, UX-A/B/C/D, lint e residui P1-01 esterni alla tranche M04 restano distinti.
 
-R-A2-01 resta accettato dopo STP: omonimie concorrenti non protette atomicamente; A2-C non autorizzata. GET di preflight e POST/PATCH restano separati; lock locale, freshness e consume-once non attestano idempotenza universale multi-tab/client o atomicità DB.
-
-Q4 è PASS analitica READ-ONLY, senza nuovi accessi Retool/Supabase o Publish. L08 conserva la successiva prova manuale utente PASS riportata da Q4, senza retrodatare il precedente limite Q2. L'originale autonomo Q3 non è stato acquisito direttamente: la decisione già valida è trasferita dalla Regia, come dichiarato nel checkpoint Q4.
-
-Fonte: checkpoint esterno LOGOS_M04_Q4_CHECKPOINT_ACCETTAZIONE_20261120.md, 20 novembre 2026, nodo CP-LOGOS-M04-CF02-VF02-ACCEPTANCE-20261120-Q4. Artefatto della discussione ChatGPT fornito dall'utente, SHA-256 67430c79c37af6fa13d8a904ec9b6d73132d88ec649238c0fa5674654d48f301; pubblicazione GitHub Q4 non attestata. Fonti canoniche di riferimento: moody58/LOGOS, main, 799fe8217af810dba0daa2d34e14e516f99bbcc9.
-
-Obiettivo della microsessione: review di questo lotto documentale; nessun nuovo nodo funzionale. Il prossimo nodo di sviluppo resta da decidere separatamente in Regia. Le sezioni storiche sottostanti, inclusi i richiami al precedente obiettivo Q2, conservano le condizioni della propria data.
+Prova Q4 conservata in `LOGOS_M04_Q4_CHECKPOINT_ACCETTAZIONE_20261120.md`, nodo `CP-LOGOS-M04-CF02-VF02-ACCEPTANCE-20261120-Q4`, SHA-256 `67430c79c37af6fa13d8a904ec9b6d73132d88ec649238c0fa5674654d48f301`. Gli snapshot seguenti mantengono l'istante e il perimetro originali.
 
 ## Snapshot editoriale Q2 — 20 novembre 2026
 
@@ -598,10 +592,9 @@ Projects type base futuro:
 - internal → Interno
 - generic → Generico
 
-Parent:
+Parent — fotografia storica della policy Data Structure, precedente a M05/T1:
 
-- parent_project_id e parent_entity_id sono capacità dormienti, non inutili
-- oggi non sono usati perché manca una modalità UI per valorizzarli
+- In quello snapshot `parent_project_id` e `parent_entity_id` erano dormienti e senza Editor dedicato.
 - parent significa gerarchia stabile
 - parent non significa alias, duplicato, nome simile o match generico
 - parent non deve essere assegnato automaticamente da matching testuale
@@ -1153,7 +1146,7 @@ Matching / entity structure:
 - fuzzy matching non implementato
 - alias system non implementato
 - policy data structure / entity hierarchy completata a livello decisionale
-- gerarchie project/entity non operative
+- correlazioni e ruoli D-M05-02…06 ancora da attuare. Le gerarchie stabili D-M05-01 sono operative nel perimetro T1, con SQL installato e interfaccia nella Draft.
 - guided mode project/entity non implementata
 - deduplicazione avanzata non implementata
 - select options non filtrate in caso di ambiguità
@@ -1306,7 +1299,7 @@ STATO COMPLESSIVO STORICO (PERIMETRO PRECEDENTE):
 
 ~95%
 
-Non usare il ~95% come valore di LOGOS Core Global Completion. DA BASELINARE era il riferimento della fotografia precedente; N16/A4 aveva conservato Core v1.0 al 35%; N18 mantiene il 35% e M04 PARZIALE, come indicato in apertura.
+Non usare il ~95% come valore di LOGOS Core Global Completion. DA BASELINARE era il riferimento della fotografia precedente; N16/A4 aveva conservato Core v1.0 al 35%; La fotografia N18 conservava il 35% e M04 PARZIALE. La misura corrente è riportata in apertura.
 
 ------------------------------------------------
 FASE DELLA FOTOGRAFIA STORICA PRE-N16
@@ -1652,7 +1645,7 @@ Scopo:
 - ranking globale
 - fuzzy matching
 - alias
-- gerarchie
+- uso delle relazioni nel matching avanzato
 - deduplicazione
 - confidence score strutturale
 
@@ -1765,7 +1758,7 @@ Vincoli:
 Scopo:
 
 - mantenere G10A come nodo futuro solo per casi realmente avanzati
-- valutare ranking globale, fuzzy matching, alias, gerarchie, deduplicazione o confidence score strutturale
+- valutare ranking globale, fuzzy matching, alias, uso delle relazioni nel matching, deduplicazione o confidence score strutturale
 - non riaprire G22 salvo regressione reale
 
 Vincoli:
@@ -1829,7 +1822,7 @@ Vincoli:
 
 Scopo:
 
-- valutare gerarchie
+- valutare le evoluzioni delle relazioni oltre D-M05-01 secondo il contratto P1-02
 - valutare alias
 - valutare deduplicazione
 - valutare relazioni entity-project
@@ -2983,3 +2976,5 @@ v46 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti 
 
 
 v47 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzionale CF-02/VF-02 e misura 35% → 42% subordinata al consolidamento; residui e snapshot storici preservati. Nessuna propria copia, verifica documentale assistita, commit/push o pubblicazione attestata.
+
+v48 — 2026-11-27 — Consolidato D-M05-01 nel percorso minimo T1. Recepiti pubblicazione M04-Q4 e residui T1 con Core 42%. La revisione R02 rettifica anche i raccordi interni interessati.

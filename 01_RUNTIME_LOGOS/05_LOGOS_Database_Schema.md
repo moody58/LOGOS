@@ -1,9 +1,9 @@
 # 05_LOGOS_Database_Schema
-Versione: v14
+Versione: v15
 
-DATA: 2026-11-12
+DATA: 2026-11-27
 
-## Integrità referenziale minima degli eventi — nodo 14
+## Snapshot del nodo 14 — integrità referenziale minima degli eventi
 
 La tranche minima P1-01 del nodo `CP-LOGOS-CORE-REF-INTEGRITY-20261028-14`
 ha introdotto nel progetto `logos_template` (`utvwefciuxtwoqvvcwel`), schema
@@ -40,19 +40,18 @@ FK validate e zero riferimenti orfani; conteggi e NULL sono fotografati in
 revisione. Nessuna modifica a colonne, RPC, policy RLS, trigger lifecycle,
 codice Retool o altre tabelle è attribuita al nodo 14.
 
-Le FK della tranche referenziale preservano l’identità tramite UUID. Gli Editor N16/N20 e la creazione N18 operano sui campi esistenti. I residui G11, incluse le regole avanzate sui duplicati, restano distinti. M04 rimane PARZIALE;
-CF-02/VF-02 ricevono la sola evidenza referenziale. La baseline globale non
-acquista una nuova milestone PASS. Ulteriori modifiche DB richiedono il
-proprio mandato; questo aggiornamento documentale non esegue DDL.
+Alla data del nodo 14, l'evidenza contribuiva a CF-02/VF-02 e M04 era
+parziale. Le FK preservano gli UUID. Editor N16/N20 e creazione N18
+usano i campi esistenti. Residui G11 e protezione avanzata dai duplicati
+sono distinti. Per lo stato M04 pubblicato e M05/T1 vedere State.
 
 ### Provenienza documentale
 
 Preimage locale completa v12, coerente con il blob canonico di
 `moody58/LOGOS`, `main`, SHA `dfd05371a9ee1951a417522cf75de8b5c878463c`.
-La presente v13 è una postimage proposta: applicazione documentale,
-verifica successiva e pubblicazione restano gate separati.
-Le sezioni di policy/export e lo storico successivi conservano il proprio
-istante; le affermazioni storiche di schema invariato non si estendono
+La v13 era una postimage proposta del nodo 14. Le iscrizioni storiche
+di schema invariato valgono per i singoli interventi indicati, alla
+propria data.
 alla migrazione referenziale del nodo 14.
 
 ## Sicurezza e protezioni database consolidate dai nodi 07/08
@@ -171,7 +170,7 @@ C (Completezza): 10/10
 - politica core neutra ma vertical-ready documentata
 - policy project/entity/type/parent/metadata consolidata senza modifiche schema
 - stato reale export Supabase projects/entities/events/system_logs recepito in forma sintetica
-- confermato che parent_project_id e parent_entity_id sono capacità dormienti non operative
+- acquisita la fotografia anteriore a M05/T1, quando parent_project_id e parent_entity_id erano dormienti
 - confermato che metadata è campo strategico futuro ma non valorizzato dall’input evento rapido
 - confermata distinzione tra duplicate alert futuro e merge/deduplicazione non attivi
 
@@ -271,7 +270,7 @@ Il documento descrive:
 - policy data structure project/entity post checkpoint
 - distinzione project/entity come contenitore operativo vs soggetto coinvolto
 - type project/entity come natura dell’oggetto
-- parent_project_id / parent_entity_id come capacità dormienti per gerarchie stabili future
+- parent_project_id / parent_entity_id come riferimenti monogenitore attivi per D-M05-01, con definizioni R02 e vincoli nel contratto delle gerarchie stabili
 - metadata come campo strategico per profili guidati futuri
 - duplicati / alias / data hygiene come limiti e sviluppi futuri non attivi
 - conferma che il checkpoint è temporaneo e assorbito nei documenti canonici
@@ -647,7 +646,7 @@ Conseguenze:
 - mantenere il core abbastanza neutro da sostenere più istanze
 
 ------------------------------------------------
-STATO REALE EXPORT SUPABASE — SINTESI
+FOTOGRAFIA STORICA DELL’EXPORT SUPABASE — GIUGNO 2026
 ------------------------------------------------
 
 Export analizzati:
@@ -859,62 +858,186 @@ Questi elementi possono essere supportati in futuro tramite:
 Non devono diventare type base del core.
 
 ------------------------------------------------
-PARENT PROJECT / ENTITY — POLICY
-------------------------------------------------
+## Gerarchie stabili — contratto D-M05-01
 
-parent_project_id e parent_entity_id non sono inutili.
+D-M05-01, approvata in P1-02 e attuata in M05/T1, usa `projects.parent_project_id` verso `projects.id` e `entities.parent_entity_id` verso `entities.id`. Ogni figlio ha zero o un superiore e ogni superiore zero o più figli. Gli UUID restano le identità. `NULL` identifica il primo livello. Nel perimetro T1 si leggono superiore, figli diretti e discendenti senza cambiare identità o classificazione. Un superiore inattivo o con stato non definito non viene staccato automaticamente.
 
-Sono capacità dormienti perché oggi manca una modalità utente
-per valorizzarli.
+Il legame esprime una struttura stabile, per esempio un contenitore e un sottocontenitore. Alias, omonimie, similarità testuali, ruolo occasionale, correlazioni di operazione e genealogia a due genitori appartengono a contratti separati. `metadata` resta descrittivo. Le FK primarie degli eventi non cambiano. D-M05-02…06 sono decisioni logiche approvate da attuare fuori T1. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
-Decisione:
+### Vincoli e concorrenza
 
-parent va preparato per il futuro,
-ma non attivato automaticamente ora.
+- Entrambe le FK sono validate, nullable e `ON UPDATE RESTRICT ON DELETE RESTRICT`. Il riferimento a UUID inesistente e il DELETE di un superiore ancora referenziato sono respinti con `23503`. Indici B-tree parziali sulle colonne parent, per i soli valori non nulli.
+- Entrambi i CHECK respingono l'auto-parent. I trigger `BEFORE INSERT OR UPDATE FOR EACH ROW` invocano la guardia condivisa. Il ramo UPDATE a parent identico e il ramo parent NULL, incluse le rimozioni, rientrano prima dei controlli di isolamento e del lock.
+- Nuove assegnazioni non nulle passano solo in `READ COMMITTED`, con visibilità integrale del grafo. La funzione è `SECURITY INVOKER`, `VOLATILE` e con `search_path` vuoto. Se `row_security_active` è vero per il ruolo effettivo, rifiuta l'assegnazione invece di validare una catena parziale. RLS è abilitata sulle tabelle.
+- Il lock transaction-level `pg_advisory_xact_lock(910415, 1)` per Projects e `pg_advisory_xact_lock(910415, 2)` per Entities precede la CTE ricorsiva sugli antenati. Il confronto con l'UUID figlio e il controllo dei già visitati rifiutano cicli con `23514`. Le prove coprono un caso concorrente principale per grafo. Varianti inverse, abort di A e deadlock esteso non eseguiti. [Verifiche Supabase](LOGOS_SUPABASE_RUNTIME_REAL.md#verifica-supabase-m05t1).
+- La migrazione revoca `EXECUTE` a `PUBLIC`. Nel catalogo effettivo sono presenti gli assignment espliciti di `postgres`, `anon`, `authenticated` e `service_role`. Ciò descrive l'ACL effettiva della funzione trigger e non sostituisce le regole di visibilità o i grant delle tabelle.
 
-Regola:
+### DDL R02 installata
 
-parent significa gerarchia stabile.
+Migrazione `20261124205352`, `logos_m05_t1_parent_guards_r02`, su `logos_template`. Il wrapper storico assicurava timeout locali, lock esclusivo delle due tabelle e colonne parent ancora vuote, nella transazione del runner. Qui sono riportate le istruzioni di schema effettivamente registrate, separate dal wrapper e dai commenti procedurali. Il corpo della funzione corrisponde byte per byte alla colonna `pg_proc.prosrc` (SHA-256 `c90ba60e9bc53493498eee64b6b12585123ab37b8a8c427263f87a8c6f988161`). Statement integrale del ledger SHA-256 `cb3a82e8be07d0c198718117bea3081bf847972001668148fcbff29083bf0f1a`. Definizioni, stato e ricevuta in [Supabase Runtime](LOGOS_SUPABASE_RUNTIME_REAL.md#verifica-supabase-m05t1).
 
-Parent NON significa:
+```sql
+ALTER TABLE public.projects
+  ADD CONSTRAINT projects_parent_not_self
+  CHECK (parent_project_id IS NULL OR parent_project_id <> id);
 
-- alias
-- duplicato
-- nome simile
-- match generico
-- relazione occasionale
-- ruolo cliente/fornitore
+ALTER TABLE public.entities
+  ADD CONSTRAINT entities_parent_not_self
+  CHECK (parent_entity_id IS NULL OR parent_entity_id <> id);
 
-parent_project_id:
+ALTER TABLE public.projects
+  ADD CONSTRAINT projects_parent_project_fkey
+  FOREIGN KEY (parent_project_id)
+  REFERENCES public.projects(id)
+  ON UPDATE RESTRICT ON DELETE RESTRICT;
 
-da usare in futuro per relazione contenitore → sotto-contenitore.
+ALTER TABLE public.entities
+  ADD CONSTRAINT entities_parent_entity_fkey
+  FOREIGN KEY (parent_entity_id)
+  REFERENCES public.entities(id)
+  ON UPDATE RESTRICT ON DELETE RESTRICT;
 
-Esempi possibili:
+CREATE INDEX projects_parent_project_id_idx
+  ON public.projects (parent_project_id)
+  WHERE parent_project_id IS NOT NULL;
 
-- Casa → Casa Mare
-- ASPRI → Cucciolata Marzo 2026
-- ADEXIMA → Cantiere X
-- Villa → Villa Sierri, solo se Villa è davvero contenitore stabile
+CREATE INDEX entities_parent_entity_id_idx
+  ON public.entities (parent_entity_id)
+  WHERE parent_entity_id IS NOT NULL;
 
-parent_entity_id:
+-- Una sola guardia universale, vincolata a questi due trigger/tabelle.
+-- SECURITY INVOKER: la lettura dell'intera catena richiede visibilità
+-- completa delle righe al ruolo scrivente. Verificare questo gate nell'uso
+-- applicativo effettivo e nelle future istanze con RLS differente.
+-- La serializzazione advisory riduce il rischio di write skew fra due
+-- aggiornamenti parent in transazioni READ COMMITTED. La garanzia
+-- concorrente deve essere ancora verificata con due sessioni reali.
 
-da usare in futuro per relazione soggetto principale → soggetto collegato,
-solo se stabile.
+CREATE FUNCTION public.logos_parent_cycle_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_parent uuid;
+  v_old_parent uuid;
+  v_parent_column text;
+  v_table text;
+  v_graph integer;
+  v_has_cycle boolean;
+BEGIN
+  IF TG_TABLE_SCHEMA <> 'public' THEN
+    RAISE EXCEPTION 'LOGOS_PARENT: unsupported schema'
+      USING ERRCODE = '23514';
+  END IF;
 
-Esempi possibili:
+  IF TG_TABLE_NAME = 'projects' THEN
+    v_table := 'projects';
+    v_parent_column := 'parent_project_id';
+    v_graph := 1;
+    v_parent := NEW.parent_project_id;
+    IF TG_OP = 'UPDATE' THEN
+      v_old_parent := OLD.parent_project_id;
+    END IF;
+  ELSIF TG_TABLE_NAME = 'entities' THEN
+    v_table := 'entities';
+    v_parent_column := 'parent_entity_id';
+    v_graph := 2;
+    v_parent := NEW.parent_entity_id;
+    IF TG_OP = 'UPDATE' THEN
+      v_old_parent := OLD.parent_entity_id;
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'LOGOS_PARENT: unsupported table'
+      USING ERRCODE = '23514';
+  END IF;
 
-- Organizzazione → Referente
-- Allevamento → Animale, se la policy futura lo conferma
-- Cliente principale → componente collegato, se realmente gerarchico
+  IF TG_OP NOT IN ('INSERT', 'UPDATE') THEN
+    RAISE EXCEPTION 'LOGOS_PARENT: unsupported operation'
+      USING ERRCODE = '23514';
+  END IF;
 
-Vincolo:
+  IF TG_OP = 'UPDATE' AND v_parent IS NOT DISTINCT FROM v_old_parent THEN
+    RETURN NEW;
+  END IF;
 
-non usare parent per:
+  -- L'assenza di padre e la rimozione volontaria non possono creare cicli.
+  IF v_parent IS NULL THEN
+    RETURN NEW;
+  END IF;
 
-- risolvere duplicati
-- gestire alias
-- dedurre gerarchie solo da somiglianza testuale
-- correggere match imperfetti
+  IF v_parent = NEW.id THEN
+    RAISE EXCEPTION 'LOGOS_PARENT: self-parent forbidden'
+      USING ERRCODE = '23514';
+  END IF;
+
+  -- Non attestare protezione concorrente con snapshot stale.
+  IF pg_catalog.current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'LOGOS_PARENT: parent writes require READ COMMITTED'
+      USING ERRCODE = '23514';
+  END IF;
+
+  -- Fail-closed: una policy RLS attiva potrebbe rendere invisibili
+  -- alcuni antenati e consentire falsi negativi nella ricerca dei cicli.
+  -- Con ruoli RLS-attivi il percorso parent è bloccato finché il modello
+  -- di autorizzazione non viene qualificato esplicitamente.
+  IF pg_catalog.row_security_active(
+    (CASE WHEN v_graph = 1
+          THEN 'public.projects'::regclass
+          ELSE 'public.entities'::regclass
+     END)::oid
+  ) THEN
+    RAISE EXCEPTION 'LOGOS_PARENT: full ancestor visibility required'
+      USING ERRCODE = '23514';
+  END IF;
+
+  -- Lock transaction-level, distinta per il grafo Project ed Entity.
+  PERFORM pg_catalog.pg_advisory_xact_lock(910415, v_graph);
+
+  EXECUTE pg_catalog.format($walk$
+    WITH RECURSIVE ancestors (id, parent_id, visited, loop) AS (
+      SELECT p.id, p.%1$I, ARRAY[p.id], FALSE
+      FROM public.%2$I AS p
+      WHERE p.id = $1
+
+      UNION ALL
+
+      SELECT p.id,
+             p.%1$I,
+             a.visited || p.id,
+             p.id = ANY(a.visited)
+      FROM public.%2$I AS p
+      JOIN ancestors AS a ON p.id = a.parent_id
+      WHERE NOT a.loop
+    )
+    SELECT COALESCE(BOOL_OR(id = $2 OR loop), FALSE)
+    FROM ancestors
+  $walk$, v_parent_column, v_table)
+  INTO v_has_cycle
+  USING v_parent, NEW.id;
+
+  IF v_has_cycle THEN
+    RAISE EXCEPTION 'LOGOS_PARENT: cycle forbidden'
+      USING ERRCODE = '23514';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER projects_parent_guard
+BEFORE INSERT OR UPDATE ON public.projects
+FOR EACH ROW
+EXECUTE FUNCTION public.logos_parent_cycle_guard();
+
+CREATE TRIGGER entities_parent_guard
+BEFORE INSERT OR UPDATE ON public.entities
+FOR EACH ROW
+EXECUTE FUNCTION public.logos_parent_cycle_guard();
+
+REVOKE EXECUTE ON FUNCTION public.logos_parent_cycle_guard() FROM PUBLIC;
+```
 
 ------------------------------------------------
 METADATA — POLICY
@@ -1600,7 +1723,7 @@ id (uuid, PK)
 
 name (text, UNIQUE)
 
-parent_project_id (uuid, non utilizzato)
+parent_project_id (uuid, nullable; FK validata verso projects.id, CHECK anti-self e guardia anti-ciclo)
 
 type (text, nullable; usato negli Editor e nella creazione Retool)
 
@@ -1616,7 +1739,7 @@ UTILIZZO REALE:
 ✔ alimenta select_project tramite singleMatch  
 ✔ project_id salvato su events quando selezionato  
 ✔ priority match minimo gestito lato Retool  
-✔ nessuna gerarchia attiva  
+✔ consultazione ed editing delle gerarchie stabili Project in Anagrafiche secondo D-M05-01
 ✔ popolabile tramite insert_project lato Retool
 ✔ `update_project_anag` riusata da N20 per PATCH condizionale su UUID e preimage; nessuna nuova DDL
 ✔ creazione inline project validata
@@ -1628,8 +1751,7 @@ UTILIZZO REALE:
 NOTE:
 
 name univoco = base matching
-parent_project_id presente ma non operativo
-relazioni avanzate non implementate
+Il superiore Project è esplicito. Ruoli o correlazioni avanzate restano fuori T1.
 
 
 Nota post Data Structure / Entity Hierarchy — Policy Decision Model:
@@ -1650,13 +1772,7 @@ Type project futuro consigliato:
 - internal → Interno
 - generic → Generico
 
-parent_project_id resta capacità dormiente.
-
-Non è inutile: non viene usato perché manca una modalità guidata per valorizzarlo.
-
-Va usato in futuro solo per gerarchie stabili contenitore → sotto-contenitore.
-
-Non va usato per alias, duplicati, somiglianze testuali o correzioni di matching.
+Per il significato, le regole e la DDL di parent_project_id vedere [Gerarchie stabili — contratto D-M05-01](#gerarchie-stabili--contratto-d-m05-01).
 
 metadata project non è presente come campo dedicato in projects.
 Se serviranno profili project/location/job, l’uso di metadata richiederà valutazione schema o modello dedicato.
@@ -1688,7 +1804,7 @@ Regole runtime:
 - nessun command_intent_state persistito
 - nessun command_intent_payload salvato
 - nessuna gerarchia assegnata automaticamente
-- parent_project_id resta null salvo gestione manuale/futura
+- la creazione lascia parent_project_id a NULL. La scelta volontaria del superiore avviene nell’Editor anagrafico
 - controllo duplicati base gestito lato frontend
 - nessuna deduplicazione strutturale DB introdotta
 
@@ -1724,7 +1840,7 @@ name (text)
 
 type (text, nullable; usato negli Editor e nella creazione Retool)
 
-parent_entity_id (uuid, non utilizzato)
+parent_entity_id (uuid, nullable; FK validata verso entities.id, CHECK anti-self e guardia anti-ciclo)
 
 status (text, nullable, senza default DB documentato). N18 invia ACTIVE esplicito anche per Entity. N20 conserva i NULL legacy salvo classificazione esplicita ad ACTIVE/INACTIVE.
 
@@ -1742,7 +1858,7 @@ UTILIZZO REALE:
 ✔ alimenta select_entity tramite singleMatch  
 ✔ entity_id salvato su events quando selezionato  
 ✔ priority match minimo gestito lato Retool  
-✔ nessuna gerarchia attiva  
+✔ consultazione ed editing delle gerarchie stabili Entity in Anagrafiche secondo D-M05-01
 ✔ popolabile tramite insert_entity lato Retool
 ✔ `update_entity_anag` riusata da N20 per PATCH condizionale su UUID e preimage; nessuna nuova DDL
 ✔ creazione inline entity validata
@@ -1756,8 +1872,7 @@ LIMITI:
 nessun vincolo UNIQUE su name
 controllo duplicati base demandato al frontend
 possibili duplicati
-nessuna gerarchia attiva
-parent_entity_id non operativo
+La gerarchia stabile ha un solo superiore. La genealogia con due ruoli distinti è fuori T1.
 metadata non usato in modo strutturale
 
 
@@ -1786,11 +1901,7 @@ Ikea è organization anche se può agire da fornitore.
 Mario è person anche se può agire da cliente, tecnico o referente.
 Alfie è animal anche se usato in un contesto ASPRI.
 
-parent_entity_id resta capacità dormiente.
-
-Va usato in futuro solo per gerarchie stabili soggetto principale → soggetto collegato.
-
-Non va usato per alias, duplicati o somiglianze testuali.
+Per il significato, le regole e la DDL di parent_entity_id vedere [Gerarchie stabili — contratto D-M05-01](#gerarchie-stabili--contratto-d-m05-01).
 
 metadata è campo strategico futuro.
 
@@ -1851,7 +1962,7 @@ Regole runtime:
 - nessun command_intent_state persistito
 - nessun command_intent_payload salvato
 - nessuna gerarchia assegnata automaticamente
-- parent_entity_id resta null salvo gestione manuale/futura
+- la creazione lascia parent_entity_id a NULL. La scelta volontaria del superiore avviene nell’Editor anagrafico
 - metadata resta {}
 - type/status non vengono valorizzati automaticamente da Command Intent
 - controllo duplicati base gestito lato frontend
@@ -2848,7 +2959,6 @@ Non implementato anche:
 
 - modalità guidata project/entity completa
 - valorizzazione type project/entity da UI
-- valorizzazione parent_project_id / parent_entity_id da UI
 - valorizzazione metadata guidata
 - profili metadata operativi
 - duplicate alert strutturato nel create flow
@@ -2921,8 +3031,8 @@ match state non persistito
 singleMatch non persistito
 moreSpecificMatches non persistito
 
-ENTITY NON STRUTTURATE
-nessuna gerarchia
+ENTITY — GERARCHIE E LIMITI DEL MATCHING
+gerarchia stabile monogenitore disponibile secondo D-M05-01
 ambiguità possibile
 duplicati possibili
 priority match minimo implementato lato Retool
@@ -3052,7 +3162,7 @@ non usare payload per stati UI/readiness senza decisione architetturale dedicata
 non creare project/entity automaticamente lato DB
 non aggiungere audit trail project/entity senza nodo dedicato
 
-non attivare parent_project_id / parent_entity_id senza modalità guidata
+assegnare, cambiare o rimuovere il superiore mediante l’Editor anagrafico e le guardie D-M05-01
 non usare parent per alias, duplicati o somiglianze testuali
 non valorizzare metadata da input evento rapido senza nodo dedicato
 non usare metadata come contenitore caotico di relazioni core
@@ -3080,7 +3190,6 @@ Project / Entity Guided Mode — Readiness & Minimum Scope
 Project / Entity Guided Mode — Name + Type + Duplicate Alert Base
 valorizzazione controllata type project/entity
 label UI italiane per type tecnici DB
-parent guidato per gerarchie stabili
 metadata guidato con schema_version
 profili metadata location/person/organization/animal
 duplicate alert esatto
@@ -3100,8 +3209,7 @@ eventuale bonifica type storico
 
 ENTITY:
 
-gerarchie
-relazioni
+correlazioni e relazioni avanzate secondo il contratto P1-02
 entity-project link
 alias project/entity
 deduplicazione
@@ -3202,7 +3310,7 @@ type classification base lato Retool
 insert/update validati su casi reali
 raw_input preservato per debug/correzione futura
 
-## Revisione corrente
+## Revisione storica v13
 
 v13 — 2026-10-28 — Consolidamento proposto della tranche P1-01 referenziale del nodo 14: due FK evento validate, RESTRICT e nullable conservati; prove tecniche trasferite, nessun nuovo test live. Applicazione e pubblicazione documentali non attestate.
 
@@ -3423,4 +3531,6 @@ v11 — 2026-06-23
 - esplicitato che guided mode completa non deve essere aperta come nodo unico troppo ampio
 
 v14 — 2026-11-12 — N20/DOC-01, candidato PREPARE. Allineati campi type/status, default DB e ACTIVE applicativo; preservata la separazione tra schema, valori legacy e uso Retool.
+
+v15 — 2026-11-27 — Sostituita la policy parent dormiente con il contratto effettivo D-M05-01. Integrata la migrazione R02 verificata e circoscritto lo storico. La revisione R02 rettifica anche i raccordi interni interessati.
 

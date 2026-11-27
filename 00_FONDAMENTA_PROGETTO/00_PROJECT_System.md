@@ -1,19 +1,15 @@
 # 00_PROJECT_System
-Versione: v14
+Versione: v15
 
-DATA: 2026-11-21
+DATA: 2026-11-27
 
-## Raccordo corrente — accettazione M04-Q4
+## Raccordo corrente — Core e gerarchie stabili
 
-M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02, con limiti accettati e senza modifica dell'architettura o dei contratti tecnici. G11 resta INTEGRATO PARZIALE per gerarchie/metadata e funzioni avanzate; il PASS non si estende a M05, M10 o alla release/replica.
+M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Il Core ufficiale è 42% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-Questa revisione è una candidata PREPARE per review. M04 è PASS tecnico-funzionale qualificato; il consolidamento documentale non è ancora applicato né pubblicato. Il valore ufficiale corrente resta 35%; 42% è lo stato successivo soltanto dopo sostituzione autorizzata, verifica documentale assistita e pubblicazione manuale verificata. Nessuna Apply o nuova verifica LIVE è attestata.
+Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta e le correlazioni D-M05-02…06 restano da attuare. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-Per valore corrente, baseline v1.0 e transizione condizionata 35% → 42% vedere State e Roadmap. R-A2-01 rimane accettato, senza protezione atomica delle omonimie concorrenti; A2-C non autorizzata. G35, R2 Dirty e N22 restano distinti.
-
-Fonte: checkpoint esterno LOGOS_M04_Q4_CHECKPOINT_ACCETTAZIONE_20261120.md, 20 novembre 2026, nodo CP-LOGOS-M04-CF02-VF02-ACCEPTANCE-20261120-Q4. Artefatto della discussione ChatGPT fornito dall'utente, SHA-256 67430c79c37af6fa13d8a904ec9b6d73132d88ec649238c0fa5674654d48f301; pubblicazione GitHub Q4 non attestata. Fonti canoniche di riferimento: moody58/LOGOS, main, 799fe8217af810dba0daa2d34e14e516f99bbcc9.
-
-Il contratto architetturale Q2 seguente resta valido nel suo perimetro; la nota editoriale Q2 conserva la propria data e non descrive lo stato di pubblicazione di questa candidata Q4.
+R-A2-01, G35, R2 Dirty e N22 restano distinti. Release, replica e integrazioni avanzate mantengono i propri gate.
 
 ## Nota editoriale Q2 — snapshot del 20 novembre 2026
 
@@ -25,7 +21,7 @@ La conferma degli eventi è coordinata da confirm_event, separata dalla rapprese
 
 La vecchia interfaccia modale è rimossa; lo stato interno event_confirmation resta condiviso dal coordinatore. Toggle e suggerimenti sono presentazione, non un secondo sistema di associazioni. Il coordinatore mantiene command/no-op, preflight, fingerprint, lock e consume-once con un solo INSERT/UPDATE. GET e scrittura restano richieste distinte, senza garanzia atomica universale.
 
-Fonti: [Input](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md), [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md), [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md), [Preview](../01_RUNTIME_LOGOS/06_LOGOS_View_Preview_System.md) e [fotografia Runtime](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). Nessun inventario di codice duplicato in System. Tecnico Q2 concluso nei limiti provati; M04 successivamente accettata PASS tecnico-funzionale in Q4. Il raccordo Q4 in apertura distingue il Core ufficiale 35% dal 42% condizionato al consolidamento. Nessun Publish o nuova verifica LIVE qui; release/replica e ambiti avanzati invariati.
+Fonti: [Input](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md), [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md), [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md), [Preview](../01_RUNTIME_LOGOS/06_LOGOS_View_Preview_System.md) e [fotografia Runtime](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). Il perimetro Q2 resta quello della conferma degli eventi. Il raccordo corrente e il layer Anagrafiche descrivono il delta successivo M05/T1.
 
 ------------------------------------------------
 IDENTITÀ SISTEMA
@@ -99,10 +95,9 @@ Deve restare documento di architettura alta.
 
 Il contratto funzionale non sostituisce System e System non ne duplica i
 requisiti. La loro descrizione non prova implementazione, collaudo o readiness.
-Per LOGOS Core Global Completion il metodo risiede nel contratto funzionale;
-State conserva valore corrente, baseline e istante; Roadmap milestone,
-dipendenze e residui. L'indicatore nasceva DA BASELINARE; il valore corrente risiede nello State,
-che per N16 conserva 35% sulla baseline v1.0, M04 PARZIALE.
+Per LOGOS Core Global Completion il metodo risiede nel contratto funzionale.
+State conserva valore corrente, baseline e istante. Roadmap governa milestone,
+dipendenze e residui. Il 35% di N16 appartiene alla fotografia storica.
 
 Le sezioni tecniche conservano la baseline sistemica del 25 maggio 2026 dove espressamente qualificata; non ricertificano database o runtime storici. Le revisioni successive descrivono anche capacità N16 e il contratto corrente Q2 nel layer INSERT/UPDATE, con rinvii alle madri e alle fonti finali. Non tutte le parti sotto sono quindi lo stesso snapshot storico: rispettare il perimetro dichiarato di ciascuna. Il FLOW COMPLETO esplicitamente PRE-N16 resta storico. Questa rettifica non esegue verifiche LIVE né aggiorna layer estranei.
 
@@ -376,14 +371,14 @@ LIVELLI ATTUALI:
 13. PROCESSING LAYER
 14. UX MOBILE / NAVIGATION / FEEDBACK LAYER
 15. DOCUMENTATION ARCHITECTURE / CANONICAL SOURCES LAYER
-16. PROJECT / ENTITY MANAGEMENT BASE — N16, creazione N18 ed Editor Stato N20
+16. PROJECT / ENTITY MANAGEMENT — Editor Base N16, creazione N18, Editor Stato N20 e gerarchie stabili M05/T1
 
 LIVELLI FUTURI:
 
 17. PREVIEW MODEL / HINT STATE CONSOLIDATION
 18. INPUT ANALYSIS MODEL / SINGLE INTERPRETATION LAYER
 19. MATCH ENGINE EVOLUTION ADVANCED — OLTRE IL PRIMO LIVELLO
-20. DATA STRUCTURE / ENTITY HIERARCHY — GERARCHIE E METADATA AVANZATI
+20. DATA STRUCTURE / ENTITY HIERARCHY — CORRELAZIONI E METADATA AVANZATI
 21. ECONOMIC DIRECTION ADVANCED
 22. OUTPUT / ANALYTICS LAYER
 
@@ -391,8 +386,7 @@ La gestione anagrafica Base è attiva nei perimetri N16/N18/N20. Nella
 Draft N21, il matching B1, i filtri ACTIVE di B2/R01 per le nuove associazioni
 e la guida UX su Stati, alternative e omonimi sono implementati e verificati
 nei rispettivi casi di collaudo. Il Publish Retool non è attestato.
-G11 resta INTEGRATO PARZIALE per le funzionalità avanzate, comprese gerarchie
-e metadata, distinte dal PASS tecnico-funzionale M04 qualificato in Q4.
+M05/T1 aggiunge le gerarchie stabili al layer Anagrafiche. G11 resta INTEGRATO PARZIALE per i suoi residui, tra cui il metadata guidato. Q4 ha qualificato il PASS tecnico-funzionale M04, poi pubblicato.
 UX-06 è attuata e collaudata nella tranche Q2. La protezione dalle
 omonimie concorrenti rimane non atomica.
 
@@ -796,7 +790,7 @@ Limiti:
 match engine avanzato separato non implementato
 nessun fuzzy matching
 nessun alias system
-nessuna gerarchia entity/project
+il matching non usa le gerarchie Project/Entity come criterio di associazione
 nessuna deduplicazione
 Il Match Engine non crea anagrafiche Project/Entity. La creazione guidata è gestita dal livello separato di suggestion e dai flussi canonici N18.
 nessun ranking avanzato
@@ -1288,7 +1282,7 @@ Regole:
 - container_app_nav non abilita output/KPI
 
 ------------------------------------------------
-16 — PROJECT / ENTITY MANAGEMENT BASE — N16
+16 — PROJECT / ENTITY MANAGEMENT — EDITOR E GERARCHIE STABILI
 ------------------------------------------------
 
 Capacità architetturale documentata: consultare, ricercare e selezionare
@@ -1320,6 +1314,15 @@ Fotografie e prove: [Retool Runtime Real](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTI
   Il [preflight applicativo](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md)
   precede la scrittura con una lettura separata, con il limite di concorrenza
   documentato per N21.
+
+- M05/T1 aggiunge consultazione del superiore e dei figli, navigazione per
+  discendenza ed editing esplicito sul singolo UUID. Un record ha al più
+  un superiore dello stesso tipo. Il DB protegge riferimenti e cicli.
+- Il legame è stabile e non esprime ruoli occasionali, genealogia a due
+  genitori, identità di un'operazione o rettifiche del ledger. Le FK
+  primarie degli eventi restano un percorso distinto.
+- Contratto e SQL effettivo nello [Schema](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#gerarchie-stabili--contratto-d-m05-01).
+  Flusso di consultazione e salvataggio in [Retool Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#editor-anagrafico-corrente--gerarchie-m05t1).
 
 FLOW COMPLETO SISTEMA — SNAPSHOT STORICO DEL FLOW EVENTI PRE-N16
 
@@ -1704,7 +1707,7 @@ alias guida edit generici non implementati
 creazione guidata project/entity implementata a primo livello controllato
 suggestion create vs edit consistency da verificare
 project creation override con match generico non implementato
-alias / gerarchie / deduplicazione non implementati
+alias e deduplicazione avanzata da attuare. Le relazioni al di fuori delle gerarchie stabili D-M05-01 seguono D-M05-02…06.
 
 DIREZIONE EVOLUTIVA
 
@@ -1745,7 +1748,7 @@ Candidati non immediati:
 
 - PREVIEW MODEL / HINT STATE CONSOLIDATION
 - INPUT ANALYSIS MODEL / SINGLE INTERPRETATION LAYER
-- DATA STRUCTURE / ENTITY HIERARCHY
+- DATA STRUCTURE / ENTITY HIERARCHY — capacità residue oltre D-M05-01
 - ECONOMIC DIRECTION ADVANCED
 - ALIAS / SYNONYMS CONTROLLED MATCHING
 - MATCH CONFIDENCE / RANKING ADVANCED
@@ -2004,3 +2007,5 @@ v12 — 2026-11-16 — N21/DOC, proposta PREPARE. Riconciliati Architettura Funz
 v13 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
 
 v14 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzionale CF-02/VF-02 e misura 35% → 42% subordinata al consolidamento; residui e snapshot storici preservati. Nessuna propria copia, verifica documentale assistita, commit/push o pubblicazione attestata.
+
+v15 — 2026-11-27 — Integrato il confine architetturale D-M05-01 nel layer Anagrafiche. Riallineata la lettura della baseline pubblicata M04-Q4. La revisione R02 rettifica anche i raccordi interni interessati.
