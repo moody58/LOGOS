@@ -1,13 +1,96 @@
 # 00_PROJECT_Roadmap
-Versione: v38
+Versione: v39
 
-DATA: 2026-11-27
+DATA: 2026-11-29
+
+## Road to Core v1.0
+
+La Regia R02 ha approvato il completamento del Core universale prima delle installazioni operative ASPRI e ADEXIMA, in quest'ordine. Il percorso usa Retool e Supabase, il Modello A e il contratto C1/C2. Le installazioni indipendenti condividono lo stesso Core versionato e hanno dati, risorse e binding fissi e separati, con blocco in caso di configurazione incoerente. La baseline v1.0 parte da **42/100** con sette milestone PASS e otto residue. M05/T1 è concluso e vale zero punti aggiuntivi.
+
+**Grado di approvazione.** L'orientamento e il gate BI sono approvati. La sequenza delle 14 microsessioni, i criteri di uscita e le stime sono qualificati come piano indicativo, con assenso di massima. La Regia conferma i singoli mandati secondo le dipendenze effettive. M05/T2 è il primo candidato, ancora da confermare.
+
+### Sequenza indicativa
+
+| # | Fase | Microsessione | Criterio di uscita da qualificare nel mandato | Ore |
+|---:|:---:|---|---|---:|
+| 1 | A | M05/T2 · Identità delle operazioni | Identità opaca persistente, ancora anche senza incasso, correlazione 1:N, trattamento dei legacy e separazione dalla rettifica | 5–8 |
+| 2 | A | M05/T3 · Partecipazioni con ruolo | Relazioni esplicite con FK, ambito, ruoli e storico, mantenendo le FK primarie | 6–10 |
+| 3 | A | M05/T4 · Relazioni stabili multiple | Due posizioni genitoriali rappresentabili nel Core con ruoli distinti, recuperabilità e conteggio univoco | 4–7 |
+| 4 | A | M05 · Accettazione CF-03 | VF-03, VF-04 e VF-06 verificati riusando le prove valide e integrando il residuo | 2–4 |
+| 5 | B | M06 · Economia e tempo | Importi, unità, date, durata e classificazione interrogabili, con spese e incassi distinguibili | 5–9 |
+| 6 | B | M10/T1 · Rettifiche | Correzione dei fatti definitivi con originale, lineage ed efficacia coerente | 5–9 |
+| 7 | B | M10/T2 · Idempotenza e atomicità | Garanzie nei flussi necessari al ledger, con verifica degli effetti duplicati | 4–7 |
+| 8 | B | M07 · Obbligazioni, versamenti e scadenze | Rapporto rappresentabile anche senza pagamento, con prezzo, acconti, saldo e scadenze coerenti | 8–14 |
+| 9 | C | M12 · Revisione NEW e UX funzionale | Revisione del dato destinato a persistenza, leggibilità e operatività su mobile | 5–8 |
+| 10 | C | M13 · Proiezioni e aggregazioni | Dati efficaci affidabili per progetto, entità, periodo, correlazioni e rettifiche | 6–10 |
+| 11 | C | M13/BI · Qualificazione analitica | Piattaforma scelta, integrata e collaudata con Dashboard Base dimostrativa | 4–8 |
+| 12 | D | M14/T1 · Release e configurazione | Artefatti versionati, compatibilità schema e risorse/binding configurabili | 5–9 |
+| 13 | D | M14/T2 · Replica e ripristino | Replica di qualificazione indipendente, isolamento e ripristino comprovati | 4–7 |
+| 14 | D | M15 · Accettazione integrata | VF-01–08 nei casi Core pertinenti, VF-09 qualificato in M14 e assenza di impedimenti obbligatori | 5–8 |
+
+| Fase | Ore ordinarie | Proiezione Core a PASS effettivi |
+|---|---:|---:|
+| A · Struttura e correlazioni | 17–29 | 42% → 52% |
+| B · Economia e affidabilità | 22–39 | 52% → 78% |
+| C · Utilizzabilità e analisi | 15–26 | 78% → 89% |
+| D · Release e accettazione | 14–24 | 89% → 100% |
+
+**Stima ordinaria 68–118 ore, budget prudenziale 85–150 ore.** Le ore sono indicative e comprendono il collaudo e il consolidamento ordinari. Registrare a ogni chiusura esito tecnico, pubblicazione, milestone PASS, percentuale ufficiale, ore effettive, residuo, rischi e prossimo passo. La fotografia iniziale è 0/14 tranche del piano e nessun consuntivo acquisito. Aggiornare le stime sul residuo effettivo e contabilizzare separatamente l'eventuale lavoro documentale straordinario fuori budget.
+
+### Dipendenze e criteri di variazione
+
+- Acquisire la fonte applicativa autorevole P0-01 prima di ogni modifica Retool pertinente. Preservare le garanzie P0-02 di lifecycle e sicurezza. Trattare i residui P1-01 nei mandati che ne dipendono.
+- P1-02/M05 precede i flussi che usano identità di operazione e partecipazioni. In M05/T2 qualificare D-M05-02, D-M05-05 e D-M05-06. L'identità ha un'autorità persistente per installazione, distinta da Event e Project, con 0..1 operazioni per evento e 1..N eventi per operazione, ancora utilizzabile prima degli incassi e distinta dal lineage delle rettifiche. Qualificare valori legacy, NULL, integrità, collisioni e compatibilità con ruoli futuri. Il binding fisico e il perimetro UI restano da decidere nel mandato T2. Partecipazioni, genealogia, saldi e rettifiche hanno mandati propri.
+- M06 precede le aggregazioni e i flussi che ne usano la classificazione. Qualificare semantica delle rettifiche e garanzie ledger P1-03/P1-04 prima dei flussi economici dipendenti. M10 prima di M07 è l'ordine proposto per ridurre rilavorazioni. Adeguarlo alle dipendenze concrete.
+- M13/P1-05 usa le semantiche economiche, le obbligazioni e le rettifiche pertinenti. Il collaudo BI segue le proiezioni affidabili e precede la release per le istanze. M14/P2 copre rilascio, compatibilità, separazione dei binding, replica e backup/ripristino. M15 integra le verifiche rappresentative usando le prove riutilizzabili.
+- Accorpare collaudi solo se il mandato copre requisiti e prove di entrambe le uscite. Segmentare per rischio, dipendenze o limiti di contesto. Il passaggio operativo ad ASPRI richiede **Core al 100% secondo baseline**, capacità universali obbligatorie verificate, impedimenti bloccanti chiusi, release/replica C1/C2 qualificata e gate BI superato. Ogni installazione richiede un mandato proprio.
+
+### Gate BI prima delle istanze
+
+La scelta, l'integrazione e il collaudo reale di una piattaforma BI sono obbligatori prima delle istanze operative. Il gate si raccorda a M13 e M14, con una Dashboard Base dimostrativa su proiezioni qualificate. I risultati CF-07/VF-07 si verificano secondo il contratto funzionale. La BI aggiunge zero punti alla baseline e le dashboard grafiche avanzate o verticali sono rinviabili.
+
+**Criteri candidati per il collaudo.**
+
+1. Connessione a Supabase/PostgreSQL con binding dedicati e minimo privilegio in lettura. Verificare isolamento e protezione delle credenziali.
+2. Verificare assenza di costi ricorrenti obbligatori per l'uso previsto e funzionamento online senza dipendenza da un PC locale a regime.
+3. Usare il percorso reale iPhone/browser con report salvati e filtri per progetto, entità, periodo e correlazioni pertinenti.
+4. Verificare prima nota dimostrativa e KPI di costi, incassi, saldi e tempi contro risultati attesi su casi noti.
+5. Misurare la freschezza effettiva dopo una variazione controllata. Qualificare una soglia nell'ordine dei minuti.
+6. Provare l'accesso da LOGOS. Scegliere la modalità di integrazione nel mandato.
+7. Verificare replicabilità di report e configurazione e separazione effettiva di endpoint e credenziali tra installazioni, in raccordo con M14.
+8. Motivare la scelta del prodotto e documentare limiti e manutenzione.
+
+Looker Studio è il candidato preferenziale. In P4 è riportata la connettività PostgreSQL via Session Pooler, distinta dalla risorsa REST Retool. La freschezza su dati variabili è ancora da dimostrare. Preset/Apache Superset è l'alternativa storica, da valutare se i requisiti restano scoperti. Il checkpoint R02 qualifica la provenienza conversazionale di queste prove storiche.
+
+### Residui e criteri anti-loop proposti
+
+| Trattamento candidato | Residui |
+|---|---|
+| Necessari | Residuo G11 e D-M05-02…06, G13, P1-03/P1-04, P1-05, P2, G24 per la qualificazione BI e requisiti obbligatori del contratto |
+| Condizionati all'impatto sul Core | P1-01 residuo, G08A, G17/G35/G38, UX-A/B/C/D, N22/G25, lint/R2, G32/G34 |
+| Rinviabili se estranei ai criteri di uscita | G10A, G28, G23, G05/G06, dashboard avanzate o verticali e refactor migliorativi. G29/G39 si riesaminano su nuovo impatto pertinente. |
+
+Classificare ogni anomalia come bloccante per sicurezza, integrità o requisito obbligatorio, funzionale pertinente, residuo accettabile motivato o miglioramento futuro. Preservare le osservazioni sulla visibilità dei campi in «Modifica associazioni», la priorità dei Dati evento, leggibilità, sovrapposizioni e linting storico. I singoli stati dei gap restano nel [Gap Register](00_PROJECT_Gap_Register.md).
+
+| Rif. nel checkpoint | Criterio candidato |
+|---|---|
+| AL-01 | Riutilizzare prove complete valide a condizioni immutate e verificare il delta con le regressioni pertinenti. |
+| AL-02 | Formulare una domanda discriminante per ogni diagnosi, con nuova evidenza attesa e criterio di arresto. |
+| AL-03 | Rivalutare dopo al massimo due tentativi motivati o indicativamente 30–45 minuti senza nuova evidenza discriminante. Le soglie attivano il riesame, con i gate ancora vincolanti. |
+| AL-04 | Fermare la sola azione estranea o incompatibile e conservare la prova. |
+| AL-05 | Valutare l'UX che impedisce l'uso corretto e programmare separatamente il perfezionamento estetico. |
+| AL-06 | Motivare e qualificare il cambio di percorso. Fallback, retry, cleanup e rollback richiedono autorizzazione pertinente. |
+| AL-07 | Riutilizzare le autorizzazioni organizzative ancora valide e rinnovare quelle tecniche consumate quando necessario. |
+| AL-08 | Riesaminare residuo, prove, dipendenze e stima quando si supera il budget del nodo. |
+| AL-09 | Assegnare PASS soltanto quando i risultati obbligatori sono verificati. |
+
+I riferimenti AL sono quelli del checkpoint strategico e restano proposte LOGOS soggette ai protocolli e alle autorizzazioni del progetto. Provenienza del piano: Regia LOGOS R02, 29 novembre 2026, checkpoint `CHECKPOINT_LOGOS_ROAD_TO_CORE_V1_0_REGIA_R02_20261129.md`, SHA-256 `0334a2a76a190eade1499467be8fd80c1a0b77e7dd587b04f38a808c90826511`. [Checkpoint strategico R02](https://chatgpt.com/library?file_id=libfile_f2ad04c166d08191b7422d9d1cc197e5&account_id=personal)
 
 ## Raccordo corrente — M04 pubblicato e tranche M05/T1
 
 **Core ufficiale 42%**, baseline v1.0 invariata. M04 PASS per CF-02/VF-02 e pubblicazione Q4 verificata. La matrice sottostante mantiene 15 milestone, 100 punti, 7 PASS e 8 non-PASS. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-P1-02 ha approvato D-M05-01…06. **M05/T1** ha attuato D-M05-01 nelle gerarchie monogenitore Project/Entity, con PASS funzionale nel perimetro concordato. **M05 resta aperta**. Il consolidamento T1 segue review, sostituzione assistita e pubblicazione Git distinte. G11 rimane INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+P1-02 ha approvato D-M05-01…06. **M05/T1** ha attuato D-M05-01 nelle gerarchie monogenitore Project/Entity, con PASS funzionale nel perimetro concordato. **M05 resta aperta**. Il consolidamento documentale R02 della tranche T1 è pubblicato su main. La Regia riferisce verifica documentale assistita PASS su 9/9 file. G11 rimane INTEGRATO PARZIALE. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3) [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 Residuo attuativo di M05: identità di operazione D-M05-02, partecipazioni a ruolo D-M05-03, due genitori con ruoli distinti D-M05-04, ancora di prenotazione indipendente dall'incasso D-M05-05 e confine correlazione/rettifica D-M05-06. Restano da qualificare implementazione e prove pertinenti. Nessuna ridefinizione di precedenze o pesi.
 
@@ -129,7 +212,7 @@ La presente baseline definisce 15 milestone verificabili per 100 punti percentua
 | M02 | Comandi di primo livello distinti da eventi ordinari; comandi puri non persistiti come eventi, edit flow protetto da comandi riconosciuti | CF-01 | 4% | PASS storico | Input System v20, Retool Architecture v24, prove Command Intent e Input Context Consistency; solo primo livello controllato | Nuovi comandi solo quando richiesti da capacità approvate |
 | M03 | Matching Project/Entity, single-match e disambiguazione controllata funzionano nei casi di test; nessuna selezione ambigua salvata senza decisione | CF-02; VF-02 limitata | 7% | PASS storico | Match Engine v12 e G22 come prove storiche. [Contratto Match Engine N21](../01_RUNTIME_LOGOS/02_LOGOS_Match_Engine.md) e collaudi B1/UX precisano la disambiguazione; le protezioni FK e i limiti di concorrenza rientrano in M04 | Integrità e CRUD in M04 |
 | M04 | Progetti/entità gestibili con identificativi stabili, name/type/status pertinenti, associazioni ammesse e protezione da riferimenti errati/duplicati incontrollati | CF-02; VF-02 | 7% | PASS qualificato, pubblicato in Q4 | Q4 accetta CF-02/VF-02 sulla base di N14/Q1, Editor N16/N20, creazione N18, parità N19, disambiguazione/filtri N21 e consenso INACTIVE Q2; prove pregresse riusate senza nuovi test LIVE. Decisione Q3 trasferita dalla Regia, originale autonomo non acquisito direttamente | R-A2-01 e GET→write non atomici accettati; A2-C non autorizzata. G11 avanzato/M05, M10, G35, R2 Dirty, N22 e residui P1-01 distinti e non chiusi |
-| M05 | Gerarchie e correlazioni con semantica e cardinalità esplicite; contenitori/figli, ruoli e legami occasionali recuperabili senza confusione; genealogia con due genitori rappresentabile | CF-03; VF-03, VF-04, VF-06 | 10% | PARZIALE e aperta | P1-02 approvata. T1/D-M05-01 PASS funzionale su gerarchie Project/Entity, SQL installato e Retool in Draft | D-M05-02…06 da attuare. Consolidamento e pubblicazione del materiale T1 seguono il proprio gate |
+| M05 | Gerarchie e correlazioni con semantica e cardinalità esplicite; contenitori/figli, ruoli e legami occasionali recuperabili senza confusione; genealogia con due genitori rappresentabile | CF-03; VF-03, VF-04, VF-06 | 10% | PARZIALE e aperta | P1-02 approvata. T1/D-M05-01 PASS funzionale su gerarchie Project/Entity, SQL installato e Retool in Draft. Consolidamento documentale T1 R02 pubblicato | D-M05-02…06 da attuare. Il Publish della Draft segue un gate distinto |
 | M06 | Eventi economicamente e temporalmente classificati, importi/unità/date/durate sufficienti e interrogabili; spesa e incasso distinguibili in aggregazione | CF-04; VF-01, VF-07 limitate | 8% | PARZIALE | Parsing/amount/duration/type base documentati; la semantica analitica non è interamente verificata | Distinzione economica e persistenza strutturata per casi approvati, M13 |
 | M07 | Prezzo concordato, più versamenti, saldo residuo, stati delle obbligazioni e scadenze future rappresentabili e collegati agli oggetti giusti | CF-04; VF-05; scenari CF §7–8 | 9% | MANCANTE come funzione qualificata | Requisiti definiti nel contratto funzionale, non un modello persistente verificato | Relazioni M05, struttura obbligazioni/tempi, casi ASPRI |
 | M08 | Guardie verificabili per INSERT NEW, update NEW, stati terminali e protezione delle transizioni previste dal ledger | CF-05; VF-08 limitata | 8% | PASS storico | Nodo 07: 17 prove SQL transazionali con ROLLBACK e migrazione guardie; DELETE NEW consentito ai ruoli idonei, TRUNCATE non provato | Rettifiche definitive e idempotenza separatamente in M10 |
@@ -854,7 +937,7 @@ Backlog di riferimento post Readiness; ordine precedente conservato senza riconf
 8. DURATION ADVANCED — GIORNI / SETTIMANE
 9. CLEANUP OBSOLETE UI GUARDS / UI VISIBILITY STATE DECOMMISSION
 10. AZIONI RAPIDE OPERATIVE
-11. DASHBOARD BASE
+11. DASHBOARD BASE — vedi G24 e [gate BI](#gate-bi-prima-delle-istanze)
 12. ICON SYSTEM / MOBILE POLISH FINALE
 
 Nota:
@@ -909,7 +992,7 @@ La sequenza deve evitare loop tra:
 - Preview Model / Hint State Consolidation
 Candidati non immediati:
 
-- DASHBOARD BASE
+- DASHBOARD BASE — qualificazione prima delle istanze secondo il [gate BI](#gate-bi-prima-delle-istanze)
 - ICON SYSTEM / MOBILE POLISH FINALE, salvo sessioni brevi di solo polish
 - ISTANZE / MODULI VERTICALI ASPRI / ADEXIMA / MAURIZIOLAB
 
@@ -1549,7 +1632,7 @@ NON ATTIVO
 
 Motivo:
 
-Output, dashboard, KPI e istanze verticali restano bloccati finché non saranno sufficientemente consolidati:
+La qualificazione di output, Dashboard Base e KPI richiede dati e proiezioni affidabili. I fattori da valutare per i casi pertinenti sono:
 
 - data structure / entity hierarchy
 - economic direction
@@ -1560,13 +1643,13 @@ Output, dashboard, KPI e istanze verticali restano bloccati finché non saranno 
 
 Divieto:
 
-non attivare Dashboard/KPI/reportistica prima del consolidamento Core Event System.
+Usare proiezioni qualificate per Dashboard Base e report dimostrativi. Per la dipendenza tra collaudo BI, release e istanze operative vale il [gate BI](#gate-bi-prima-delle-istanze).
 
 ------------------------------------------------
 VINCOLO DI AVANZAMENTO
 ------------------------------------------------
 
-Il sistema NON può avanzare allo STEP 7 finché non vengono completati o valutati almeno:
+Per qualificare lo STEP 7, verificare la pertinenza delle seguenti dipendenze rispetto ai risultati richiesti in M13 e M13/BI:
 
 1. Dipendenze residue di Data Structure / Entity Hierarchy pertinenti all’output. D-M05-01 è già attuata nel perimetro T1.
 2. Economic Direction Advanced
@@ -1600,7 +1683,7 @@ Le logiche complete restano nei documenti canonici.
 NODO ATTIVO / PROSSIMO NODO OPERATIVO
 ------------------------------------------------
 
-CP-LOGOS-M05-GERARCHIE-STABILI-20261121-T1 — consolidamento documentale per review, a valle del PASS funzionale concordato per D-M05-01. M04 è PASS e pubblicata. Core ufficiale 42%, baseline v1.0. M05 resta aperta. La scelta di un nuovo nodo operativo compete alla Regia.
+CP-LOGOS-M05-GERARCHIE-STABILI-20261121-T1 — PASS funzionale concordato per D-M05-01 e consolidamento documentale R02 pubblicato. M04 è PASS e pubblicata. Core ufficiale 42%, baseline v1.0. M05 resta aperta. M05/T2 resta il prossimo candidato alla conferma della Regia. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3)
 
 ------------------------------------------------
 BACKLOG POST READINESS — NESSUN PROSSIMO NODO PREASSEGNATO
@@ -1764,7 +1847,7 @@ Obiettivo:
 
 Obiettivo:
 
-- attivare solo dopo sufficiente consolidamento Core Event System e qualità dati
+- qualificare la Dashboard Base sulle proiezioni affidabili secondo [G24](00_PROJECT_Gap_Register.md#g24--dashboard-base-e-qualificazione-bi) e il [gate BI](#gate-bi-prima-delle-istanze)
 
 ---
 
@@ -1786,7 +1869,7 @@ NON ATTIVO.
 
 Regola:
 
-le istanze verticali restano future e dipendono dal consolidamento del Core Event System.
+Il passaggio operativo ad ASPRI e poi ad ADEXIMA segue i criteri di uscita della [Road to Core v1.0](#road-to-core-v10). MaurizioLab resta una derivazione futura.
 
 ------------------------------------------------
 REGOLE OPERATIVE
@@ -1842,6 +1925,7 @@ La roadmap può essere aggiornata SOLO se:
 - emerge un blocco strutturale
 - audit evidenzia errore critico
 - un checkpoint operativo è stato completato
+- la Regia approva un orientamento o un nuovo vincolo di pianificazione da recepire
 
 ---
 
@@ -1882,8 +1966,7 @@ poi renderli analizzabili.
 
 Principio strategico confermato:
 
-Prima consolidare il Core Event System,
-poi aprire viste, moduli o istanze verticali.
+Prima qualificare dati e proiezioni, poi collaudare la Dashboard Base. Le istanze operative seguono la qualificazione del Core e della release/replica e il superamento del [gate BI](#gate-bi-prima-delle-istanze).
 
 LOGOS non deve diventare un gestionale verticale prematuro.
 ASPRI, ADEXIMA e MaurizioLab sono istanze future del core,
@@ -1893,9 +1976,9 @@ non direzioni operative da anticipare ora.
 BLOCCO ATTUALE / VINCOLO DI AVANZAMENTO
 ------------------------------------------------
 
-Blocco verso STEP 7 — OUTPUT:
+Rimando operativo allo STEP 7 — OUTPUT e al [gate BI](#gate-bi-prima-delle-istanze).
 
-LOGOS non può avanzare a Dashboard/KPI/reportistica finché non saranno completati o valutati:
+Elenco storico dei fattori di maturità da valutare nei soli casi pertinenti:
 
 1. Dipendenze residue di Data Structure / Entity Hierarchy pertinenti all’output. D-M05-01 è già attuata nel perimetro T1.
 2. Economic Direction Advanced
@@ -1937,8 +2020,7 @@ Residui non bloccanti ma rilevanti:
 
 Regola:
 
-i residui sopra orientano i prossimi nodi,
-ma non autorizzano output, dashboard, KPI o istanze verticali.
+I residui sopra orientano la qualifica nei mandati pertinenti. Per la sequenza corrente e i criteri di uscita vale la [Road to Core v1.0](#road-to-core-v10).
 
 ------------------------------------------------
 CHANGELOG
@@ -2732,3 +2814,5 @@ v36 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti 
 v37 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzionale CF-02/VF-02 e misura 35% → 42% subordinata al consolidamento; residui e snapshot storici preservati. Nessuna propria copia, verifica documentale assistita, commit/push o pubblicazione attestata.
 
 v38 — 2026-11-27 — Matrice v1.0 e raccordi allineati alla pubblicazione Q4. Registrata la tranche M05/T1 e preservati criteri, pesi e dipendenze. La revisione R02 rettifica anche i raccordi interni interessati.
+
+v39 — 2026-11-29 — Road to Core v1.0, sequenza indicativa, dipendenze, stime, criteri anti-loop e gate BI. Riconciliata la pubblicazione pregressa M05/T1 R02. M05/T2 da confermare, matrice e pesi v1.0 preservati. Riconciliati STEP 7, vincoli, backlog e politica di aggiornamento con il gate BI.

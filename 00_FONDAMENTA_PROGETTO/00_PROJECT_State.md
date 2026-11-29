@@ -1,7 +1,15 @@
 # 00_PROJECT_State
-Versione: v48
+Versione: v49
 
-DATA: 2026-11-27
+DATA: 2026-11-29
+
+## Orientamento strategico — Road to Core v1.0
+
+La Regia R02 ha approvato il completamento del Core universale prima delle installazioni operative ASPRI e ADEXIMA, in quest'ordine. Stack, Modello A e contratto C1/C2 seguono la baseline architetturale v1.0. La misura ufficiale è **42% (7 milestone PASS, 8 residue)**. Il consolidamento documentale ha variazione pari a zero punti percentuali.
+
+La [Roadmap](00_PROJECT_Roadmap.md#road-to-core-v10) descrive l'ordine indicativo delle 14 microsessioni, con 68–118 ore ordinarie e budget prudenziale 85–150 ore. Sequenza, stime e criteri anti-loop sono qualificati con assenso di massima. La Regia deve ancora confermare **M05/T2** come prossimo nodo.
+
+Prima delle istanze servono il Core qualificato e la scelta, integrazione e prova reale della piattaforma BI. Il gate BI si raccorda a M13/M14, vale zero punti aggiuntivi e lascia rinviabili le dashboard avanzate o verticali. [Gap G24](00_PROJECT_Gap_Register.md#g24--dashboard-base-e-qualificazione-bi)
 
 ## Stato corrente — M04 pubblicato e M05/T1 verificato
 
@@ -9,7 +17,7 @@ DATA: 2026-11-27
 
 **M05 è aperta.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. D-M05-02…06 sono da attuare nei rispettivi perimetri. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
-La Regia ha accettato il rinvio della resa grafica mobile. Restano circoscritti i limiti delle prove concorrenti e il mancato confronto integrale con le impronte storiche. Evidenze nel checkpoint e nelle madri tecniche. La revisione documentale T1 è proposta per review, con verifica della sostituzione e pubblicazione Git pendenti. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+La Regia ha accettato il rinvio della resa grafica mobile. Restano circoscritti i limiti delle prove concorrenti e il mancato confronto integrale con le impronte storiche. Evidenze nel checkpoint e nelle madri tecniche. Il consolidamento documentale R02 della tranche T1 è pubblicato su main. La Regia riferisce verifica documentale assistita PASS su 9/9 file. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3) [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 Q4 ha recepito CF-02/VF-02 con i limiti R-A2-01 e GET→write non atomica. A2-C resta fuori dall'autorizzazione. L08 conserva il successivo PASS manuale riportato dall'utente. La decisione Q3 è trasferita dalla Regia. G35, R2 Dirty, N22, UX-A/B/C/D, lint e residui P1-01 esterni alla tranche M04 restano distinti.
 
@@ -158,7 +166,7 @@ nessun nuovo nodo è aperto e il recap per Regia rimane da trasferire.
 Gli snapshot seguenti conservano il testo e le condizioni dei nodi di
 origine, incluse le formulazioni allora candidate della baseline e i
 riferimenti DA BASELINARE. Non sostituiscono il quadro corrente sopra.
-La sezione OBIETTIVO IMMEDIATO riporta il Prepare finale Q2; le condizioni di pubblicazione della baseline nei riquadri precedenti sono fotografie storiche.
+La sezione OBIETTIVO IMMEDIATO segue l'orientamento Road to Core. Le condizioni di pubblicazione descritte negli snapshot appartengono ai rispettivi nodi.
 
 ## Snapshot precedente — LOGOS Core Global Completion, baseline v1.0 (nodo 13)
 
@@ -766,7 +774,7 @@ STATO GENERALE SISTEMA — BASELINE STORICA PRE-HARDENING
 
 Le attestazioni, percentuali e catene sotto descrivono la baseline funzionale
 precedente. Il quadro corrente, le guardie DB e i limiti produttivi sono nella
-sezione iniziale «Stato corrente — Q2 conferma INACTIVE inline» e nei documenti tecnici competenti. La fotografia N21 del 15 novembre resta storica; i collaudi Q2 pertinenti sono del 18–20 novembre 2026, con i limiti dei rispettivi checkpoint. Codice e prove finali sono tracciati in [Retool Runtime Real](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). «produzione reale», «DB invariato» e «storage passivo»
+sezione iniziale «Stato corrente — M04 pubblicato e M05/T1 verificato» e nei documenti tecnici competenti. La fotografia N21 del 15 novembre resta storica; i collaudi Q2 pertinenti sono del 18–20 novembre 2026, con i limiti dei rispettivi checkpoint. Codice e prove finali sono tracciati in [Retool Runtime Real](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). «produzione reale», «DB invariato» e «storage passivo»
 non costituiscono attestazioni correnti. I candidati non sono nodi attivati.
 
 Sistema funzionante end-to-end:
@@ -848,7 +856,7 @@ Debiti principali:
 
 Fonte completa:
 
-- SNAPSHOT FUNZIONALE CONSOLIDATO in questo documento per la baseline storica pre-N16; stato corrente nella sezione iniziale «Stato corrente — Q2 conferma INACTIVE inline»
+- SNAPSHOT FUNZIONALE CONSOLIDATO in questo documento per la baseline storica pre-N16; stato corrente nella sezione iniziale «Stato corrente — M04 pubblicato e M05/T1 verificato»
 - 01_LOGOS_Input_System per input/parser/input_analysis_result
 - 02_LOGOS_Match_Engine per matching
 - 03_LOGOS_Event_Lifecycle per lifecycle
@@ -864,7 +872,7 @@ SNAPSHOT FUNZIONALE CONSOLIDATO — BASELINE STORICA PRE-N16
 
 La numerazione dei layer sottostante conserva la fotografia precedente;
 non include l'Editor N16 né il delta N18. Capacità corrente nella sezione
-«Stato corrente — Q2 conferma INACTIVE inline»; struttura generale
+«Stato corrente — M04 pubblicato e M05/T1 verificato»; struttura generale
 in 00_FONDAMENTA_PROGETTO/00_PROJECT_System.md e contratto tecnico in 04_LOGOS_Retool_Architecture.md.
 Nessun ricalcolo delle percentuali storiche dei singoli layer.
 
@@ -1351,7 +1359,7 @@ nel nodo DOCUMENTATION ARCHITECTURE AUDIT / REDUNDANCY REDUCTION.
 OBIETTIVO IMMEDIATO
 ------------------------------------------------
 
-Completare la review del lotto documentale M04-Q4 sulle preimage locali preservate. La sostituzione personale dell'utente, la verifica documentale assistita e l'eventuale pubblicazione Git manuale restano passaggi distinti, con ricontrollo di HEAD, indice, stato Git e hash prima della copia. Nessuna Apply nativa, riapertura della Draft, nuovo collaudo o nuovo nodo funzionale.
+Consolidare e pubblicare il delta documentale della Road to Core v1.0. La verifica documentale assistita precede la pubblicazione manuale. Dopo il rebind al commit pubblicato, la Regia valuta la conferma di M05/T2. M04-Q4 e M05/T1 sono già pubblicati.
 
 ------------------------------------------------
 NOTE STRATEGICHE
@@ -1706,9 +1714,7 @@ Scopo:
 
 Scopo:
 
-- attivare la voce Dashboard solo quando Core Event System e data quality saranno sufficientemente consolidati
-- definire prime viste aggregate
-- evitare KPI prematuri
+- qualificare la Dashboard Base sulle proiezioni affidabili secondo il [gate BI della Roadmap](00_PROJECT_Roadmap.md#gate-bi-prima-delle-istanze)
 
 ------------------------------------------------
 
@@ -1876,9 +1882,7 @@ Scopo:
 
 Scopo:
 
-- attivare la voce Dashboard solo quando Core Event System e data quality saranno sufficientemente consolidati
-- definire prime viste aggregate
-- evitare KPI prematuri
+- qualificare la Dashboard Base sulle proiezioni affidabili secondo il [gate BI della Roadmap](00_PROJECT_Roadmap.md#gate-bi-prima-delle-istanze)
 
 ---
 
@@ -2978,3 +2982,5 @@ v46 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti 
 v47 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzionale CF-02/VF-02 e misura 35% → 42% subordinata al consolidamento; residui e snapshot storici preservati. Nessuna propria copia, verifica documentale assistita, commit/push o pubblicazione attestata.
 
 v48 — 2026-11-27 — Consolidato D-M05-01 nel percorso minimo T1. Recepiti pubblicazione M04-Q4 e residui T1 con Core 42%. La revisione R02 rettifica anche i raccordi interni interessati.
+
+v49 — 2026-11-29 — Recepito l’orientamento Road to Core v1.0 con rimando alla Roadmap. Riconciliata la pubblicazione M05/T1 R02. Core 42%, prossimo candidato M05/T2 da confermare. Riallineati obiettivo immediato e rimandi nel corpo.

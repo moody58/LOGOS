@@ -1,7 +1,7 @@
 # 00_PROJECT_Gap_Register
-Versione: v33
+Versione: v34
 
-DATA: 2026-11-27
+DATA: 2026-11-29
 
 ## Raccordo corrente — G11 integrato parziale
 
@@ -1023,25 +1023,27 @@ Fonte canonica:
 
 ---
 
+### G24 — Dashboard Base e qualificazione BI
+
 ID: G24
 
 NOME:
 Dashboard Base
 
 STATO:
-VALIDATO — NODO FUTURO NON IMMEDIATO
+VALIDATO — QUALIFICAZIONE BI PENDENTE, OBBLIGATORIA PRIMA DELLE ISTANZE
 
 DESCRIZIONE:
 
-Dashboard presente in Navigation dock ma disabilitata.
+Dashboard predisposta e disabilitata nel Navigation dock secondo la fotografia documentale. L'orientamento approvato dalla Regia R02 richiede una piattaforma BI scelta, integrata e collaudata realmente prima delle installazioni operative ASPRI e ADEXIMA.
 
 Azione:
 
-attivare solo dopo consolidamento Core Event System e qualità dati sufficiente.
+Qualificare la piattaforma dopo il consolidamento delle proiezioni e della qualità dati. Usare una Dashboard Base dimostrativa per la verifica del percorso utente, della correttezza e freschezza dei dati, degli accessi e della replicabilità, in raccordo con M13/M14. Le dashboard avanzate e verticali restano rinviabili. Il gate BI vale zero punti aggiuntivi nella baseline del Core. La modalità di accesso da LOGOS e i criteri operativi puntuali si qualificano nel mandato BI.
 
-Fonte canonica:
-- 00_PROJECT_Roadmap
-- 05_LOGOS_Database_Schema
+Fonti:
+- [Roadmap — gate BI prima delle istanze](00_PROJECT_Roadmap.md#gate-bi-prima-delle-istanze)
+- [Schema database](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md)
 
 ---
 
@@ -1107,12 +1109,7 @@ Significa:
 
 Azione:
 
-mantenere vincolo anti-deriva.
-
-Divieto:
-
-non aprire dashboard ASPRI, CRM ADEXIMA, gestione MaurizioLab o moduli verticali
-prima del consolidamento Core Event System e della qualità dati sufficiente.
+Preservare la neutralità del Core. Il passaggio operativo ad ASPRI e poi ad ADEXIMA segue la Road to Core v1.0, incluso il gate G24. Dashboard specifiche, CRM e altri moduli verticali restano nei rispettivi mandati futuri.
 
 Fonte canonica:
 - 00_PROJECT_Roadmap
@@ -1463,13 +1460,13 @@ Backlog non attivato:
 8. G08A — Duration Advanced / Giorni-Settimane
 9. G32 / G34 — Cleanup Obsolete UI Guards / ui_visibility_state Decommission
 10. G23 — Azioni Rapide Operative
-11. G24 — Dashboard Base
+11. G24 — [Dashboard Base e qualificazione BI](#g24--dashboard-base-e-qualificazione-bi). La posizione in questo elenco è storica. Per le dipendenze vale la Roadmap.
 12. G04 — Logging / Versioning
 13. G05 — Input Modes
 14. G06 — Multi-source Input
 
 I vincoli preesistenti sulle dipendenze e sull'anti-deriva restano validi.
-Non pianificare parent, metadata avanzato, alias, merge, Data Hygiene, G10A, dashboard/KPI o istanze verticali nel presente ciclo.
+Questo elenco appartiene al backlog storico. Per parent e correlazioni vedere G11. Per Dashboard Base, BI e istanze operative valgono G24 e la [Road to Core v1.0](00_PROJECT_Roadmap.md#road-to-core-v10).
 
 Nota Data Hygiene:
 
@@ -2281,3 +2278,5 @@ v31 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti 
 v32 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzionale CF-02/VF-02 e misura 35% → 42% subordinata al consolidamento; residui e snapshot storici preservati. Nessuna propria copia, verifica documentale assistita, commit/push o pubblicazione attestata.
 
 v33 — 2026-11-27 — Aggiornati perimetro e residui G11 con il PASS funzionale M05/T1. Separati riserva probatoria e revisione grafica. La revisione R02 rettifica anche i raccordi interni interessati.
+
+v34 — 2026-11-29 — G24 raccordato al gate strategico BI prima delle installazioni. Dashboard Base dimostrativa distinta dalle dashboard avanzate e verticali rinviabili. Stati e priorità degli altri gap preservati. Raccordati G20 e l’ordine storico a G24.
