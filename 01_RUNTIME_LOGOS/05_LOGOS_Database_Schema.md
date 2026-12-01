@@ -1,7 +1,24 @@
 # 05_LOGOS_Database_Schema
-Versione: v15
+Versione: v16
 
-DATA: 2026-11-27
+DATA: 2026-12-01
+
+## M05/T2 — identità delle operazioni e correlazione degli eventi
+
+D-M05-02, D-M05-05 e D-M05-06 qualificano un'identità UUID persistente e non riciclabile per installazione, utilizzabile anche senza incasso. L'operazione è distinta da Event, Project e dalle rettifiche. Ogni evento ha zero o una operazione. Ogni operazione persistita ha almeno un evento, incluso un eventuale `ERROR` come fatto persistito. Correlazione facoltativa ed esplicita, senza backfill.
+
+### Delta R03 installato
+
+Migrazione `20261130211923 / logos_m05_t2_operation_identity_r03` su `logos_template`, secondo il [Verify storico Supabase](LOGOS_SUPABASE_RUNTIME_REAL.md#verifica-storica-supabase-m05t2). Sorgente congelato `LOGOS_M05_T2_SQL_R03_NON_ESEGUIRE_SU_REMOTO.sql`, 12.686 byte, SHA-256 `631d37af2a51d2ae4955082988cfd7ad8420583e6a4442fbe9917f1ec320feeb`.
+
+- La [scheda di `public.operations`](#tabella-operations) descrive i campi, la persistenza e l’utilizzo previsto.
+- `events.reference_id` UUID nullable senza default. FK `events_reference_id_fkey` verso `operations.id` con ON UPDATE e ON DELETE RESTRICT. Indice `events_reference_id_idx` sui soli riferimenti non NULL.
+- `events_operation_lock` presidia le variazioni di correlazione in READ COMMITTED con lock advisory transazionali. I tre constraint trigger differiti `operations_has_event_on_create`, `events_operation_has_event_on_delete` e `events_operation_has_event_on_update` controllano la cardinalità a fine transazione. Lo spostamento o la rimozione dell'ultimo legame falliscono.
+- `logos_t2_start_operation` crea atomicamente la nuova operazione con il primo NEW, anche a partire da un NEW esistente. `logos_t2_set_event_reference` cambia o rimuove esplicitamente il legame di un NEW. I percorsi su NEW esistente confrontano il riferimento atteso. Le RPC usano SECURITY INVOKER, con EXECUTE per `service_role` e revoca a PUBLIC, anon e authenticated.
+- L'edit ordinario previsto omette `reference_id` e preserva il legame. Lifecycle e `update_event_status` restano applicabili. Gli eventi terminali conservano l'immutabilità. La concorrenza sul solo contenuto e l'idempotenza globale restano fuori dalla copertura qualificata.
+
+Il PASS strutturale storico riguarda il catalogo PostgreSQL. Il gate Data API ha bloccato l'Apply Retool. Stato attuale NON VERIFICATO LIVE. [Checkpoint T2 R01](../05_WORKSPACE/CHECKPOINT_LOGOS_M05_T2_BLOCCO_REST_20261201.md)
+
 
 ## Snapshot del nodo 14 — integrità referenziale minima degli eventi
 
@@ -1361,6 +1378,7 @@ Tabelle principali:
 - events
 - projects
 - entities
+- operations (installata con R03 per la correlazione facoltativa degli eventi)
 
 ---
 
@@ -1409,7 +1427,7 @@ amount (numeric)
 
 unit (text)
 
-reference_id (text, non utilizzato)
+reference_id (uuid, NULL, FK verso operations.id dalla R03; integrazione Retool T2 bloccata sul gate REST)
 
 source (text, non utilizzato)
 
@@ -1638,11 +1656,15 @@ modifica evento
 → nessuna modifica DB
 → routing UI verso Lista eventi
 
+CORRELAZIONE OPERATIVA M05/T2
+
+`events.reference_id` è persistito nello schema PostgreSQL come UUID nullable con FK verso `operations.id`. Il percorso Retool T2 per assegnare o correggere esplicitamente la correlazione resta candidato, in attesa del gate REST. [Contratto SQL R03](#delta-r03-installato)
+
+
 CAMPI NON UTILIZZATI O NON CONSOLIDATI:
 
 Campi esistenti ma non consolidati / non utilizzati:
 
-reference_id
 source
 payment_method
 notes
@@ -1972,6 +1994,27 @@ Esempi validati:
 
 Command Final Entity 2
 
+## TABELLA: operations
+
+**Funzione nel Core.** `public.operations` è il registro delle identità operative. Una riga rappresenta un’operazione alla quale si possono correlare più eventi, anche a partire da un evento senza incasso. L’UUID identifica l’operazione per tutta la sua vita. L’evento conserva il proprio UUID e il proprio ruolo di fatto registrato. Project ed Entity restano rispettivamente il contenitore e il soggetto associati all’evento tramite riferimenti distinti. La correlazione operativa è indipendente dalla rilevanza economica e dal legame fra un fatto e la sua eventuale rettifica.
+
+**Campi installati**
+
+| Campo | Tipo e nullabilità | Default e vincoli | Significato, valorizzazione e uso |
+| --- | --- | --- | --- |
+| `id` | `uuid`, NOT NULL | `gen_random_uuid()`, chiave primaria univoca | Identità opaca, persistente e non riciclabile. Nel percorso qualificato il database la genera alla creazione e la RPC la restituisce come `operation_id`. Gli eventi collegati la memorizzano in `reference_id`. Il candidato Retool la usa per selezionare un’operazione e verificarne l’identità in rilettura. |
+| `created_at` | `timestamptz`, NOT NULL | `now()` | Istante tecnico assegnato da PostgreSQL all’inserimento della riga nel percorso qualificato. Documenta la creazione del record operativo. Il Prepare Retool non legge questo campo da `operations`. La consultazione candidata usa le date degli eventi associati. |
+
+**Chiavi, indici e cardinalità.** La PK di `operations.id` dispone del proprio indice univoco. R03 non definisce altri indici su `operations`. Sul lato eventi, `events.reference_id` è un UUID nullable senza default e la FK `events_reference_id_fkey` punta a `operations.id` con `ON UPDATE RESTRICT` e `ON DELETE RESTRICT`. L’indice parziale `events_reference_id_idx` copre i soli riferimenti non NULL. Un evento può appartenere a zero o una operazione. Ogni operazione persistita deve avere almeno un evento al termine della transazione. Anche un evento `ERROR` conta per la cardinalità.
+
+**Creazione, persistenza e modifica**
+
+1. `logos_t2_start_operation` crea l’operazione e il primo legame nella stessa transazione. Può inserire un nuovo evento `NEW` oppure partire da un `NEW` esistente, conservandone l’ID e confrontando il riferimento precedente atteso.
+2. Un nuovo evento può essere associato esplicitamente a un’operazione esistente. Su un `NEW`, il contratto di correzione esplicito confronta il riferimento precedente e consente assegnazione, sostituzione o sgancio. L’edit ordinario conserva il legame. Le guardie lifecycle preservano gli eventi terminali.
+3. Le guardie di `operations` rifiutano `UPDATE`, `DELETE` e `TRUNCATE`. Anche quando una modifica o una cancellazione di un evento è compatibile con il suo lifecycle, il controllo differito impedisce di lasciare l’operazione senza eventi.
+
+**Uso e limiti.** Il contratto SQL risulta installato con la migrazione R03 `20261130211923`. La verifica storica riportava zero operazioni e tutti i `reference_id` NULL, senza backfill. Il percorso Retool rimane candidato e congelato. La ripresa richiede il gate REST superato oppure un percorso alternativo qualificato e approvato. Le estensioni future della correlazione restano da qualificare nei rispettivi mandati. [Inventario fisico e protezioni R03](LOGOS_SUPABASE_RUNTIME_REAL.md#inventario-postgresql-r03) · [Contratto applicativo candidato](04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-candidato-per-r03)
+
 TABELLA: system_logs
 
 Funzione:
@@ -1991,6 +2034,10 @@ tramite project_id opzionale, protetto dalla FK validata events_project_id_fkey
 events → entities
 
 tramite entity_id opzionale, protetto dalla FK validata events_entity_id_fkey
+
+events → operations
+
+tramite reference_id opzionale, protetto dalla FK events_reference_id_fkey. Ogni operazione mantiene almeno un evento.
 
 Nota:
 
@@ -3534,3 +3581,8 @@ v14 — 2026-11-12 — N20/DOC-01, candidato PREPARE. Allineati campi type/statu
 
 v15 — 2026-11-27 — Sostituita la policy parent dormiente con il contratto effettivo D-M05-01. Integrata la migrazione R02 verificata e circoscritto lo storico. La revisione R02 rettifica anche i raccordi interni interessati.
 
+v16 — 2026-12-01 — Documentato il delta DB M05/T2 R03 installato e raccordato il modello dati corrente. Fotografie storiche preservate. Registrato il blocco REST applicativo.
+
+Rettifica documentale R02 della candidata v16 — 2026-12-01 — Spostato il riferimento operativo nella sezione di competenza, con persistenza SQL e stato applicativo espliciti.
+
+Rettifica documentale R03 della candidata v16 — 2026-12-01 — Aggiunta la scheda organica di operations nel modello dati. Versione candidata e storico preservati.

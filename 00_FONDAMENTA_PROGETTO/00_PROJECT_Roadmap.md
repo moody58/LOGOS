@@ -1,13 +1,13 @@
 # 00_PROJECT_Roadmap
-Versione: v39
+Versione: v40
 
-DATA: 2026-11-29
+DATA: 2026-12-01
 
 ## Road to Core v1.0
 
 La Regia R02 ha approvato il completamento del Core universale prima delle installazioni operative ASPRI e ADEXIMA, in quest'ordine. Il percorso usa Retool e Supabase, il Modello A e il contratto C1/C2. Le installazioni indipendenti condividono lo stesso Core versionato e hanno dati, risorse e binding fissi e separati, con blocco in caso di configurazione incoerente. La baseline v1.0 parte da **42/100** con sette milestone PASS e otto residue. M05/T1 è concluso e vale zero punti aggiuntivi.
 
-**Grado di approvazione.** L'orientamento e il gate BI sono approvati. La sequenza delle 14 microsessioni, i criteri di uscita e le stime sono qualificati come piano indicativo, con assenso di massima. La Regia conferma i singoli mandati secondo le dipendenze effettive. M05/T2 è il primo candidato, ancora da confermare.
+**Grado di approvazione.** L'orientamento e il gate BI sono approvati. La sequenza delle 14 microsessioni, i criteri di uscita e le stime restano un piano indicativo con assenso di massima. La Regia conferma i singoli mandati secondo le dipendenze effettive. M05/T2 è stato confermato il 29 novembre 2026 ed è **BLOCCATO**.
 
 ### Sequenza indicativa
 
@@ -40,7 +40,7 @@ La Regia R02 ha approvato il completamento del Core universale prima delle insta
 ### Dipendenze e criteri di variazione
 
 - Acquisire la fonte applicativa autorevole P0-01 prima di ogni modifica Retool pertinente. Preservare le garanzie P0-02 di lifecycle e sicurezza. Trattare i residui P1-01 nei mandati che ne dipendono.
-- P1-02/M05 precede i flussi che usano identità di operazione e partecipazioni. In M05/T2 qualificare D-M05-02, D-M05-05 e D-M05-06. L'identità ha un'autorità persistente per installazione, distinta da Event e Project, con 0..1 operazioni per evento e 1..N eventi per operazione, ancora utilizzabile prima degli incassi e distinta dal lineage delle rettifiche. Qualificare valori legacy, NULL, integrità, collisioni e compatibilità con ruoli futuri. Il binding fisico e il perimetro UI restano da decidere nel mandato T2. Partecipazioni, genealogia, saldi e rettifiche hanno mandati propri.
+- P1-02/M05 precede i flussi che usano identità di operazione e partecipazioni. In T2 il contratto D-M05-02, D-M05-05 e D-M05-06 è qualificato. Autorità persistente per installazione, distinta da Event, Project e rettifiche, utilizzabile prima degli incassi. Cardinalità 0..1 operazioni per evento e 1..N eventi per operazione. SQL R03 installato e percorso Retool congelato in attesa del gate REST. Partecipazioni, genealogia, saldi e rettifiche hanno mandati propri.
 - M06 precede le aggregazioni e i flussi che ne usano la classificazione. Qualificare semantica delle rettifiche e garanzie ledger P1-03/P1-04 prima dei flussi economici dipendenti. M10 prima di M07 è l'ordine proposto per ridurre rilavorazioni. Adeguarlo alle dipendenze concrete.
 - M13/P1-05 usa le semantiche economiche, le obbligazioni e le rettifiche pertinenti. Il collaudo BI segue le proiezioni affidabili e precede la release per le istanze. M14/P2 copre rilascio, compatibilità, separazione dei binding, replica e backup/ripristino. M15 integra le verifiche rappresentative usando le prove riutilizzabili.
 - Accorpare collaudi solo se il mandato copre requisiti e prove di entrambe le uscite. Segmentare per rischio, dipendenze o limiti di contesto. Il passaggio operativo ad ASPRI richiede **Core al 100% secondo baseline**, capacità universali obbligatorie verificate, impedimenti bloccanti chiusi, release/replica C1/C2 qualificata e gate BI superato. Ogni installazione richiede un mandato proprio.
@@ -62,7 +62,7 @@ La scelta, l'integrazione e il collaudo reale di una piattaforma BI sono obbliga
 
 Looker Studio è il candidato preferenziale. In P4 è riportata la connettività PostgreSQL via Session Pooler, distinta dalla risorsa REST Retool. La freschezza su dati variabili è ancora da dimostrare. Preset/Apache Superset è l'alternativa storica, da valutare se i requisiti restano scoperti. Il checkpoint R02 qualifica la provenienza conversazionale di queste prove storiche.
 
-### Residui e criteri anti-loop proposti
+### Residui e criteri anti-loop approvati
 
 | Trattamento candidato | Residui |
 |---|---|
@@ -72,7 +72,7 @@ Looker Studio è il candidato preferenziale. In P4 è riportata la connettività
 
 Classificare ogni anomalia come bloccante per sicurezza, integrità o requisito obbligatorio, funzionale pertinente, residuo accettabile motivato o miglioramento futuro. Preservare le osservazioni sulla visibilità dei campi in «Modifica associazioni», la priorità dei Dati evento, leggibilità, sovrapposizioni e linting storico. I singoli stati dei gap restano nel [Gap Register](00_PROJECT_Gap_Register.md).
 
-| Rif. nel checkpoint | Criterio candidato |
+| Rif. della Regia | Criterio approvato per LOGOS |
 |---|---|
 | AL-01 | Riutilizzare prove complete valide a condizioni immutate e verificare il delta con le regressioni pertinenti. |
 | AL-02 | Formulare una domanda discriminante per ogni diagnosi, con nuova evidenza attesa e criterio di arresto. |
@@ -84,15 +84,27 @@ Classificare ogni anomalia come bloccante per sicurezza, integrità o requisito 
 | AL-08 | Riesaminare residuo, prove, dipendenze e stima quando si supera il budget del nodo. |
 | AL-09 | Assegnare PASS soltanto quando i risultati obbligatori sono verificati. |
 
-I riferimenti AL sono quelli del checkpoint strategico e restano proposte LOGOS soggette ai protocolli e alle autorizzazioni del progetto. Provenienza del piano: Regia LOGOS R02, 29 novembre 2026, checkpoint `CHECKPOINT_LOGOS_ROAD_TO_CORE_V1_0_REGIA_R02_20261129.md`, SHA-256 `0334a2a76a190eade1499467be8fd80c1a0b77e7dd587b04f38a808c90826511`. [Checkpoint strategico R02](https://chatgpt.com/library?file_id=libfile_f2ad04c166d08191b7422d9d1cc197e5&account_id=personal)
+Il checkpoint strategico R02 conserva la proposta originaria, SHA-256 `0334a2a76a190eade1499467be8fd80c1a0b77e7dd587b04f38a808c90826511`. [Checkpoint R02](../05_WORKSPACE/CHECKPOINT_LOGOS_ROAD_TO_CORE_V1_0_REGIA_R02_20261129.md)
 
-## Raccordo corrente — M04 pubblicato e tranche M05/T1
+La Regia ha approvato **AL-01…AL-09** il 29 novembre e **AL-10** il 1° dicembre 2026 per LOGOS, nel rispetto di protocolli, protezioni, Source Guard e autorizzazioni.
+
+**AL-10 — Qualificazione anticipata delle dipendenze reali.** Verificare disponibilità e idoneità di servizi, risorse e capacità esecutive prima delle attività dipendenti. Per nuove strutture SQL utilizzate tramite Data API:
+
+1. Qualificare la dipendenza REST esistente.
+2. Preparare e installare SQL con l'autorizzazione pertinente.
+3. Verificare subito l'esposizione dei nuovi oggetti con un gate dedicato.
+4. Implementare le funzionalità applicative dipendenti.
+5. Eseguire il collaudo funzionale integrato.
+
+Il controllo preliminare riguarda le superfici esistenti. L'esposizione degli oggetti nuovi si accerta al gate dedicato. L'impedimento T2 segnala un rischio potenzialmente trasversale. Un malfunzionamento generalizzato resta da dimostrare. [Checkpoint T2 R01](../05_WORKSPACE/CHECKPOINT_LOGOS_M05_T2_BLOCCO_REST_20261201.md)
+
+## Raccordo corrente — M04 pubblicato, M05/T1 concluso e M05/T2 bloccato
 
 **Core ufficiale 42%**, baseline v1.0 invariata. M04 PASS per CF-02/VF-02 e pubblicazione Q4 verificata. La matrice sottostante mantiene 15 milestone, 100 punti, 7 PASS e 8 non-PASS. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
 P1-02 ha approvato D-M05-01…06. **M05/T1** ha attuato D-M05-01 nelle gerarchie monogenitore Project/Entity, con PASS funzionale nel perimetro concordato. **M05 resta aperta**. Il consolidamento documentale R02 della tranche T1 è pubblicato su main. La Regia riferisce verifica documentale assistita PASS su 9/9 file. G11 rimane INTEGRATO PARZIALE. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3) [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-Residuo attuativo di M05: identità di operazione D-M05-02, partecipazioni a ruolo D-M05-03, due genitori con ruoli distinti D-M05-04, ancora di prenotazione indipendente dall'incasso D-M05-05 e confine correlazione/rettifica D-M05-06. Restano da qualificare implementazione e prove pertinenti. Nessuna ridefinizione di precedenze o pesi.
+Residuo M05. D-M05-02, D-M05-05 e D-M05-06 hanno contratto qualificato e SQL R03 installato. Gate REST, integrazione Retool e collaudo T2 restano pendenti. D-M05-03 e D-M05-04 seguono mandati propri. Stime e pesi della baseline v1.0 preservati.
 
 R-A2-01 e GET→write non atomica restano limiti accettati. A2-C, G35, R2 Dirty, N22, UX-A/B/C/D, lint e residui P1-01 restano nei propri perimetri. Le fotografie Q2 e precedenti conservano valori e limiti della propria data.
 
@@ -212,7 +224,7 @@ La presente baseline definisce 15 milestone verificabili per 100 punti percentua
 | M02 | Comandi di primo livello distinti da eventi ordinari; comandi puri non persistiti come eventi, edit flow protetto da comandi riconosciuti | CF-01 | 4% | PASS storico | Input System v20, Retool Architecture v24, prove Command Intent e Input Context Consistency; solo primo livello controllato | Nuovi comandi solo quando richiesti da capacità approvate |
 | M03 | Matching Project/Entity, single-match e disambiguazione controllata funzionano nei casi di test; nessuna selezione ambigua salvata senza decisione | CF-02; VF-02 limitata | 7% | PASS storico | Match Engine v12 e G22 come prove storiche. [Contratto Match Engine N21](../01_RUNTIME_LOGOS/02_LOGOS_Match_Engine.md) e collaudi B1/UX precisano la disambiguazione; le protezioni FK e i limiti di concorrenza rientrano in M04 | Integrità e CRUD in M04 |
 | M04 | Progetti/entità gestibili con identificativi stabili, name/type/status pertinenti, associazioni ammesse e protezione da riferimenti errati/duplicati incontrollati | CF-02; VF-02 | 7% | PASS qualificato, pubblicato in Q4 | Q4 accetta CF-02/VF-02 sulla base di N14/Q1, Editor N16/N20, creazione N18, parità N19, disambiguazione/filtri N21 e consenso INACTIVE Q2; prove pregresse riusate senza nuovi test LIVE. Decisione Q3 trasferita dalla Regia, originale autonomo non acquisito direttamente | R-A2-01 e GET→write non atomici accettati; A2-C non autorizzata. G11 avanzato/M05, M10, G35, R2 Dirty, N22 e residui P1-01 distinti e non chiusi |
-| M05 | Gerarchie e correlazioni con semantica e cardinalità esplicite; contenitori/figli, ruoli e legami occasionali recuperabili senza confusione; genealogia con due genitori rappresentabile | CF-03; VF-03, VF-04, VF-06 | 10% | PARZIALE e aperta | P1-02 approvata. T1/D-M05-01 PASS funzionale su gerarchie Project/Entity, SQL installato e Retool in Draft. Consolidamento documentale T1 R02 pubblicato | D-M05-02…06 da attuare. Il Publish della Draft segue un gate distinto |
+| M05 | Gerarchie e correlazioni con semantica e cardinalità esplicite, con contenitori/figli, ruoli e legami occasionali recuperabili senza confusione e genealogia con due genitori rappresentabile | CF-03; VF-03, VF-04, VF-06 | 10% | PARZIALE e aperta | P1-02 approvata. T1/D-M05-01 PASS funzionale, SQL installato e Retool in Draft, consolidamento documentale T1 R02 pubblicato. T2/D-M05-02, D-M05-05 e D-M05-06 qualificati a contratto, SQL R03 installato e Verify strutturale PASS storico | T2 BLOCCATO sul gate REST. Restano Apply e collaudo Retool, T3/T4 nei rispettivi mandati e accettazione integrata CF-03. Publish con gate distinto |
 | M06 | Eventi economicamente e temporalmente classificati, importi/unità/date/durate sufficienti e interrogabili; spesa e incasso distinguibili in aggregazione | CF-04; VF-01, VF-07 limitate | 8% | PARZIALE | Parsing/amount/duration/type base documentati; la semantica analitica non è interamente verificata | Distinzione economica e persistenza strutturata per casi approvati, M13 |
 | M07 | Prezzo concordato, più versamenti, saldo residuo, stati delle obbligazioni e scadenze future rappresentabili e collegati agli oggetti giusti | CF-04; VF-05; scenari CF §7–8 | 9% | MANCANTE come funzione qualificata | Requisiti definiti nel contratto funzionale, non un modello persistente verificato | Relazioni M05, struttura obbligazioni/tempi, casi ASPRI |
 | M08 | Guardie verificabili per INSERT NEW, update NEW, stati terminali e protezione delle transizioni previste dal ledger | CF-05; VF-08 limitata | 8% | PASS storico | Nodo 07: 17 prove SQL transazionali con ROLLBACK e migrazione guardie; DELETE NEW consentito ai ruoli idonei, TRUNCATE non provato | Rettifiche definitive e idempotenza separatamente in M10 |
@@ -1611,7 +1623,7 @@ Consolidamento corrente e capacità rinviate:
 
 - consolidamento documentale N16/A4 dell'Editor Base già collaudato; nessuna nuova implementazione implicita
 - Readiness già completata: nessuna implementazione prodotta dal nodo
-- parent guidato M05/T1 per Project ed Entity in Anagrafiche. D-M05-02…06 approvate in P1-02 e da attuare nei rispettivi perimetri.
+- parent guidato M05/T1 per Project ed Entity in Anagrafiche. Per D-M05-02, D-M05-05 e D-M05-06 il SQL R03 è installato in T2. Il percorso applicativo è bloccato sul gate REST. D-M05-03 e D-M05-04 conservano i rispettivi mandati.
 - metadata guidato in nodo successivo dedicato
 - alias/dedup/merge solo con nodi futuri specifici
 
@@ -1683,7 +1695,7 @@ Le logiche complete restano nei documenti canonici.
 NODO ATTIVO / PROSSIMO NODO OPERATIVO
 ------------------------------------------------
 
-CP-LOGOS-M05-GERARCHIE-STABILI-20261121-T1 — PASS funzionale concordato per D-M05-01 e consolidamento documentale R02 pubblicato. M04 è PASS e pubblicata. Core ufficiale 42%, baseline v1.0. M05 resta aperta. M05/T2 resta il prossimo candidato alla conferma della Regia. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3)
+`CP-LOGOS-M05-IDENTITA-OPERAZIONI-20261129-T2` — T2 confermato il 29 novembre e **BLOCCATO**. Ripresa dopo gate REST superato o percorso alternativo qualificato e approvato. Core ufficiale 42%, baseline v1.0. [Stato e condizioni di ripresa](00_PROJECT_State.md#m05t2--stato-parziale-e-condizioni-di-ripresa)
 
 ------------------------------------------------
 BACKLOG POST READINESS — NESSUN PROSSIMO NODO PREASSEGNATO
@@ -2816,3 +2828,5 @@ v37 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzio
 v38 — 2026-11-27 — Matrice v1.0 e raccordi allineati alla pubblicazione Q4. Registrata la tranche M05/T1 e preservati criteri, pesi e dipendenze. La revisione R02 rettifica anche i raccordi interni interessati.
 
 v39 — 2026-11-29 — Road to Core v1.0, sequenza indicativa, dipendenze, stime, criteri anti-loop e gate BI. Riconciliata la pubblicazione pregressa M05/T1 R02. M05/T2 da confermare, matrice e pesi v1.0 preservati. Riconciliati STEP 7, vincoli, backlog e politica di aggiornamento con il gate BI.
+
+v40 — 2026-12-01 — Registrati conferma e blocco M05/T2, stato parziale della milestone, criteri AL approvati e gate di ripresa. Pesi e baseline v1.0 preservati.

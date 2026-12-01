@@ -1,7 +1,59 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v10
+Versione: v11
 
-DATA: 2026-11-27
+DATA: 2026-12-01
+
+## Verifica storica Supabase M05/T2
+
+Il checkpoint T2 documenta PostgreSQL 17.6 su `logos_template` (`utvwefciuxtwoqvvcwel`). Apply una sola volta tramite `apply_migration`, esito SUCCESS, migrazione `20261130211923 / logos_m05_t2_operation_identity_r03`. Verify strutturale indipendente PASS per tabella `operations`, UUID nullable `events.reference_id`, FK, indice, sei trigger, cinque funzioni (incluse due RPC), RLS e privilegi. [Dettaglio R03](05_LOGOS_Database_Schema.md#m05t2--identità-delle-operazioni-e-correlazione-degli-eventi)
+
+**Baseline storica, 1° dicembre 2026 alle 15:50 CET.** Verify di 38 Projects, 33 Entities, 272 Events, zero operations e tutti i 272 `reference_id` NULL. Impronte e protezioni LOGOS preservate.
+
+| Oggetto | MD5 storico |
+| --- | --- |
+| Projects | `722f8af91a92bc7b723c47efbd575ccf` |
+| Entities | `f71aa1e73f609d46e96ed93668c88b30` |
+| Events | `639b3edf4d05ee8c48cdb4751fe99823` |
+| Guardia lifecycle | `910bc4cd3b8c949de2fda112e2f8a41d` |
+| RPC `update_event_status` | `04c9ebd176ef8bfbb68c7da2c6a625f0` |
+
+### Inventario PostgreSQL R03
+
+Il sorgente R03 originale identifica le definizioni sotto. Il checkpoint attesta il PASS strutturale indipendente sul target nel perimetro riportato. Questa rettifica usa il sorgente per firme, binding e ACL e il checkpoint per gli esiti gestiti. Le ricevute native separate di Apply, Verify e gate REST rimangono non reperite. [Provenienza e sorgente R03](05_LOGOS_Database_Schema.md#delta-r03-installato) · [Checkpoint T2 R01, §§ 4 e 7](../05_WORKSPACE/CHECKPOINT_LOGOS_M05_T2_BLOCCO_REST_20261201.md)
+
+| Funzione installata in `public` | Ritorno | Responsabilità |
+| --- | --- | --- |
+| `logos_t2_guard_operation_identity()` | `trigger` | Rifiuta UPDATE, DELETE e TRUNCATE del registro delle operazioni. |
+| `logos_t2_lock_event_operation()` | `trigger` | Presidia le variazioni di correlazione in READ COMMITTED con controllo di visibilità e lock advisory transazionali sulle operazioni interessate. |
+| `logos_t2_check_operation_has_event()` | `trigger` | Controlla a fine transazione che l'operazione inserita o privata di un legame abbia almeno un evento. |
+| `logos_t2_start_operation(p_raw_input text, p_type text, p_amount numeric, p_unit text, p_event_date date, p_project_id uuid, p_entity_id uuid, p_existing_event_id uuid DEFAULT NULL, p_expected_reference_id uuid DEFAULT NULL)` | `TABLE(operation_id uuid, event_id uuid)` | Crea atomicamente l'operazione e il primo NEW. Se parte da un NEW esistente, confronta il riferimento atteso e conserva l'ID evento. |
+| `logos_t2_set_event_reference(p_event_id uuid, p_expected_reference_id uuid, p_new_reference_id uuid)` | `TABLE(event_id uuid, reference_id uuid)` | Cambia il legame di un NEW dopo confronto NULL-safe con il valore atteso. Tutti e tre gli argomenti sono obbligatori. Un nuovo valore NULL indica lo sgancio e un atteso NULL richiede un evento scollegato. |
+
+Tutte e cinque le funzioni sono PL/pgSQL, `SECURITY INVOKER` e con `search_path` vuoto. La funzione di cardinalità è dichiarata `VOLATILE` e imposta `row_security = off`. La lettura fallisce se soggetta a RLS. L'impostazione non conferisce privilegi.
+
+| Trigger | Oggetto e attivazione | Binding |
+| --- | --- | --- |
+| `operations_identity_row_guard` | `public.operations` · BEFORE UPDATE OR DELETE · per riga | `logos_t2_guard_operation_identity()` |
+| `operations_identity_truncate_guard` | `public.operations` · BEFORE TRUNCATE · per statement | `logos_t2_guard_operation_identity()` |
+| `events_operation_lock` | `public.events` · BEFORE INSERT OR UPDATE OR DELETE · per riga | `logos_t2_lock_event_operation()` |
+| `operations_has_event_on_create` | `public.operations` · AFTER INSERT · per riga, differibile e inizialmente differito | `logos_t2_check_operation_has_event()` |
+| `events_operation_has_event_on_delete` | `public.events` · AFTER DELETE · per riga se `OLD.reference_id IS NOT NULL`, differibile e inizialmente differito | `logos_t2_check_operation_has_event()` |
+| `events_operation_has_event_on_update` | `public.events` · AFTER UPDATE · per riga se il riferimento precedente non è NULL e cambia, differibile e inizialmente differito | `logos_t2_check_operation_has_event()` |
+
+**RLS e privilegi.** R03 abilita RLS su `public.operations` e non introduce policy sulla nuova tabella. Revoca i privilegi sulla tabella a `PUBLIC`, `anon`, `authenticated` e `service_role`, poi concede SELECT e INSERT a `service_role`. L'esecuzione diretta delle tre funzioni trigger è revocata agli stessi quattro ruoli. Per le due RPC la migrazione revoca i privilegi a `PUBLIC`, `anon` e `authenticated` e concede EXECUTE a `service_role`. Il controllo ACL R03 verifica anche l'assenza degli accessi incompatibili tramite privilegi effettivi nei ruoli previsti. Le policy preesistenti di `events` sono preservate.
+
+**Dipendenze e protezioni.** La correlazione usa la FK e l'indice documentati nello Schema. Il lock controlla che la modifica effettiva del legame avvenga in READ COMMITTED e con visibilità integrale su `events`. Una contesa advisory rifiuta l'operazione con `55P03`. Il vincolo differito preserva almeno un evento per operazione e permette la creazione atomica del primo legame. Le guardie lifecycle e `update_event_status` restano quelle preesistenti. R03 non introduce backfill, idempotenza globale o protezione dalla concorrenza sul solo contenuto.
+
+
+### Impedimento storico della Data API
+
+- `events_new` esponeva `reference_id`. GET `/rest/v1/operations?limit=1&select=id` restituiva HTTP 404/PGRST205. Ultima discovery OpenAPI (HTTP 200, Swagger 2.0) senza `/operations`, `/rpc/logos_t2_start_operation` e `/rpc/logos_t2_set_event_reference`. Oggetti e privilegi previsti per `service_role` presenti nel catalogo. Nessuna RPC T2 invocata sul target.
+- Un reload autorizzato è risultato inefficace. Ricezione della notifica riportata dalla revisione indipendente, con completamento del reload non confermato. Il controllo della coda notifiche ha restituito 0.
+- Su PostgREST 14.5, transazione aperta da circa 85 giorni già bloccante per Storage. Terminazione mirata del solo PID 699736 autorizzata, eseguita una sola volta e verificata. Blocco Storage cessato, integrità LOGOS preservata, esito finale dell'indice Storage non verificato.
+- GET successivo ancora HTTP 404/PGRST205, discovery non ripetuta. **Causa radice NON IDENTIFICATA**. Relazione con la transazione terminata e attribuzione al fornitore o alla configurazione da dimostrare.
+
+SQL 22/22, REST 19/19 e atomicità 7/7 PASS nei rispettivi laboratori. Stato attuale Supabase e Retool **NON VERIFICATO LIVE**. Escalation approvata, segnalazione predisposta, invio non attestato. [Checkpoint T2 R01](../05_WORKSPACE/CHECKPOINT_LOGOS_M05_T2_BLOCCO_REST_20261201.md)
+
 
 ## Verifica Supabase M05/T1
 
@@ -327,6 +379,7 @@ CORE:
 - events
 - projects
 - entities
+- operations (installata con R03, esposizione REST bloccata nell'ultima verifica storica)
 
 SUPPORT:
 
@@ -356,7 +409,7 @@ amount (numeric, NULL)
 
 unit (text, NULL)
 
-reference_id (text, NULL)
+reference_id (uuid, NULL, FK verso operations.id dalla R03)
 
 source (text, NULL)
 
@@ -415,9 +468,10 @@ Campi popolati:
 
 ---
 
+`events.reference_id` è disponibile nel catalogo PostgreSQL dalla R03 ed era visibile nell'ultima lettura qualificata di `events_new`. La correlazione esplicita nella Draft Retool resta candidata.
+
 Campi non utilizzati o non consolidati:
 
-- reference_id
 - source
 - payment_method
 - notes
@@ -1176,10 +1230,10 @@ system_logs:
 presente
 inattivo
 
-RPC:
+RPC NEL CATALOGO POSTGRESQL E VISIBILITÀ DATA API
 
-update_event_status attiva per status
-non usata per editing contenuto evento
+- `update_event_status` resta la RPC preesistente per le transizioni di stato. L'editing ordinario del contenuto segue il percorso `update_event`.
+- `logos_t2_start_operation` e `logos_t2_set_event_reference` risultano installate con R03. Entrambe erano assenti dall'ultima discovery qualificata della Data API e non sono state invocate sul target remoto. [Firme e privilegi](#inventario-postgresql-r03) · [Esito REST storico](#impedimento-storico-della-data-api)
 
 LIMITI SUPABASE ATTUALI
 DB CON PROTEZIONI LIFECYCLE E ACCESSO
@@ -1441,3 +1495,7 @@ v6 — 2026-05-25
 v9 — 2026-11-12 — N20/DOC-01, candidato PREPARE. Conservata la fotografia DB dei default, integrato uso Retool di type/status e documentate le SELECT N20 circoscritte.
 
 v10 — 2026-11-27 — Acquisita la configurazione effettiva R02. Rettificate Projects ed Entities e registrate le prove, il cleanup e i limiti. La revisione R02 rettifica anche i raccordi interni interessati.
+
+v11 — 2026-12-01 — Registrati migrazione R03, Verify strutturale storico, baseline dati e impedimento Data API M05/T2 con i relativi limiti.
+
+Rettifica documentale R02 della candidata v11 — 2026-12-01 — Integrati firme, trigger e privilegi R03 e riconciliati catalogo PostgreSQL e visibilità Data API.

@@ -1,9 +1,38 @@
 # 04_LOGOS_Retool_Architecture
-Versione: v33
+Versione: v34
 
-DATA: 2026-11-27
+DATA: 2026-12-01
 
 **Fotografia editoriale del 20 novembre 2026.** La rettifica Q2/STEP 4 era in PREPARE alla data della nota e riguardava i raccordi e i confini degli snapshot. Per lo stato corrente della Draft vedere l’Editor M05/T1 qui sotto e Retool Runtime.
+
+## M05/T2 — contratto applicativo candidato per R03
+
+**PREPARE PASS — NON APPLICATO.** Delta congelato su Classic `Logos`, pagina `page1`. I controlli dei membri del manifest sono 50/50 PASS e le simulazioni isolate 22/22 PASS. L'export 55 è byte-identico alla preimage 54. Il candidato interessa 17 componenti esistenti e aggiunge 16 elementi. La fotografia della Draft effettiva resta nel [Retool Runtime](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t1).
+
+### Binding e dipendenze
+
+Il candidato riusa la risorsa REST server-side `supabase_api_secure_test` (UUID `8630d849-f250-4840-a005-47810223f6ea`) già rilevata nell'export 54. Il piano T2 si riferisce all'ambiente Retool `production` e al target Supabase `logos_template`. La qualifica del binding effettivo, dei parametri e degli header globali resta parte del gate applicativo. Il percorso dipende dalla presenza di `reference_id` nelle righe di `events_new`, da `/operations` per catalogo e readback e dalle RPC `/rpc/logos_t2_start_operation` e `/rpc/logos_t2_set_event_reference`. [Checkpoint T2 R01, §§ 4 e 7](../05_WORKSPACE/CHECKPOINT_LOGOS_M05_T2_BLOCCO_REST_20261201.md)
+
+### Comportamento previsto
+
+La scelta di correlazione è esplicita in Sintesi, con pannello chiuso all'apertura. Il flusso ordinario mantiene il legame e omette `reference_id` dal payload ordinario. La consultazione delle operazioni parte su richiesta e distingue gli eventi ERROR. `confirm_event` conserva il coordinamento, lo snapshot e il controllo del no-op, includendo scelta e riferimento nel confronto.
+
+| Intenzione | Percorso candidato |
+| --- | --- |
+| Salvataggio ordinario | POST di un NEW senza riferimento oppure PATCH del contenuto su ID e stato NEW, con legame preservato. |
+| Nuova operazione | RPC di apertura con primo evento o a partire da un NEW. Nel secondo percorso confronta ID e riferimento precedente atteso. |
+| Associazione di un nuovo evento | POST del NEW con UUID dell'operazione scelto esplicitamente. |
+| Sola correzione della correlazione | RPC di correzione su NEW, con valore atteso e nuovo valore espliciti. |
+| Contenuto e correlazione di un NEW | Una sola PATCH con ID, stato e riferimento precedente nello stesso predicato. Il body porta entrambi i delta. |
+
+Ogni conferma produce al massimo una richiesta di scrittura. Il successo richiede rappresentazione, cardinalità e identificativi attesi più readback nei rami previsti. Una PATCH con `200 []` indica conflitto. Con risposta inattesa, contesa o esito incerto, conservare l'input e riconciliare il contesto prima di un nuovo invio deciso dall'operatore. Nessun retry automatico. Il confronto non copre modifiche concorrenti al solo contenuto.
+
+### Sorgente congelato e gate di ripresa
+
+Archivio locale `LOGOS_M05_T2_RETOOL_PREPARE_20261130.zip`, SHA-256 `8ebf97a676bbb35707a1483b976b1a7ff543877a102e1c0d232e903c5b826afe`. Membri `fonti/CONTRATTO_RETOOL_R03.md` per il contratto, `preimage/` e `postimage/` per i sorgenti, `DIFF_PREIMAGE_POSTIMAGE.diff` per il delta completo e `ORDINE_APPLY_RETOOL.json` per l'ordine congelato. L'archivio è reperibile localmente e non è tracciato su GitHub allo SHA di riferimento. [Checkpoint T2 R01, §§ 4 e 7](../05_WORKSPACE/CHECKPOINT_LOGOS_M05_T2_BLOCCO_REST_20261201.md)
+
+T2 rimane **BLOCCATO**. Ripresa dopo gate REST superato oppure percorso alternativo qualificato e approvato. L'ultima discovery qualificata non esponeva `operations` né le due RPC e il GET successivo ha confermato PGRST205 su `operations`. [Impedimento storico](LOGOS_SUPABASE_RUNTIME_REAL.md#impedimento-storico-della-data-api). Apply Retool, fixture UAT, Verify applicativo desktop/iPhone e Publish non eseguiti. Le simulazioni hanno qualificato il candidato in isolamento. Stato attuale **NON VERIFICATO LIVE**.
+
 
 ## Contratto finale Q2 — wiring inline
 
@@ -10659,3 +10688,5 @@ v31 — 2026-11-16 — N21/DOC PREPARE R03: allineati inventario, Select, sugges
 v32 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
 
 v33 — 2026-11-27 — Riconciliato il contratto corrente dell'Editor con M05/T1, mantenendo il wiring di Q2 e le evidenze N16/N20 come storico. La revisione R02 rettifica anche i raccordi interni interessati.
+
+v34 — 2026-12-01 — Documentato il Prepare congelato M05/T2, con binding, contratto candidato e gate REST. Fotografia della Draft e wiring storico preservati.

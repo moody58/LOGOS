@@ -1,11 +1,13 @@
 # 00_PROJECT_Gap_Register
-Versione: v34
+Versione: v35
 
-DATA: 2026-11-29
+DATA: 2026-12-01
 
 ## Raccordo corrente — G11 integrato parziale
 
 M04 è PASS qualificato per CF-02/VF-02, consolidato e pubblicato. Core ufficiale 42%, baseline v1.0 invariata. G11 recepisce la tranche D-M05-01 di M05/T1, con le gerarchie stabili in Supabase e nella Draft Retool. Il dettaglio del residuo è nella voce G11 di questo registro. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+
+M05/T2 ha qualificato il contratto operativo e installato SQL R03. La fruizione applicativa della correlazione è bloccata dal gate REST. G11 rimane **INTEGRATO PARZIALE**. [Stato e condizioni di ripresa](00_PROJECT_State.md#m05t2--stato-parziale-e-condizioni-di-ripresa)
 
 R-A2-01 resta accettato. A2-C, G35, R2 Dirty, N22, UX-A/B/C/D, lint e i residui P1-01 esterni alla tranche M04 restano distinti. Le fotografie Q2 e precedenti mantengono i propri stati e il Core storico 35%.
 
@@ -793,7 +795,7 @@ N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezion
 
 **Residuo grafico accettato** — su Safari iPhone alcune righe di pulsanti si sovrappongono o cambiano posizione. Disposizione e leggibilità, in chiaro e dark adattiva, restano non verificate e sono rinviate al perfezionamento grafico. Il PASS funzionale Safari 7/7 resta valido. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-**Residuo G11** — correlazioni avanzate delle decisioni D-M05-02…06 e gli ambiti seguenti. La Draft T1 resta distinta dalla pubblicazione.
+**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. Restano bloccati l'integrazione Retool della correlazione e il collaudo funzionale T2. Le partecipazioni con ruolo D-M05-03 e la genealogia D-M05-04 restano nei rispettivi mandati. La Draft T1 resta distinta dalla pubblicazione. Altri ambiti residui:
 - metadata avanzato
 - merge duplicati
 - alias engine
@@ -802,6 +804,9 @@ N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezion
 - guided event mode completa
 - dashboard / KPI / output
 - istanze verticali
+
+**Rischio potenziale Data API.** La mancata esposizione di oggetti T2 può incidere sulle attività con la stessa dipendenza. Il riscontro è circoscritto alle superfici e agli istanti acquisiti su `logos_template`. Causa radice non identificata, guasto generalizzato non dimostrato e stato corrente NON VERIFICATO LIVE. Mitigazione metodologica [AL-10](00_PROJECT_Roadmap.md#residui-e-criteri-anti-loop-approvati).
+
 
 I conteggi e i dati export recepiti nella policy sono quelli della sessione Data Structure del giugno 2026, non una nuova verifica live.
 
@@ -2280,3 +2285,5 @@ v32 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzio
 v33 — 2026-11-27 — Aggiornati perimetro e residui G11 con il PASS funzionale M05/T1. Separati riserva probatoria e revisione grafica. La revisione R02 rettifica anche i raccordi interni interessati.
 
 v34 — 2026-11-29 — G24 raccordato al gate strategico BI prima delle installazioni. Dashboard Base dimostrativa distinta dalle dashboard avanzate e verticali rinviabili. Stati e priorità degli altri gap preservati. Raccordati G20 e l’ordine storico a G24.
+
+v35 — 2026-12-01 — Raccordato G11 allo stato parziale M05/T2 e registrato il rischio potenziale della dipendenza Data API. Stato del gap, Core 42% e storico preservati.

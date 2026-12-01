@@ -1,27 +1,44 @@
 # 00_PROJECT_State
-Versione: v49
+Versione: v50
 
-DATA: 2026-11-29
+DATA: 2026-12-01
 
 ## Orientamento strategico — Road to Core v1.0
 
 La Regia R02 ha approvato il completamento del Core universale prima delle installazioni operative ASPRI e ADEXIMA, in quest'ordine. Stack, Modello A e contratto C1/C2 seguono la baseline architetturale v1.0. La misura ufficiale è **42% (7 milestone PASS, 8 residue)**. Il consolidamento documentale ha variazione pari a zero punti percentuali.
 
-La [Roadmap](00_PROJECT_Roadmap.md#road-to-core-v10) descrive l'ordine indicativo delle 14 microsessioni, con 68–118 ore ordinarie e budget prudenziale 85–150 ore. Sequenza, stime e criteri anti-loop sono qualificati con assenso di massima. La Regia deve ancora confermare **M05/T2** come prossimo nodo.
+La [Roadmap](00_PROJECT_Roadmap.md#road-to-core-v10) descrive l'ordine indicativo delle 14 microsessioni, con 68–118 ore ordinarie e budget prudenziale 85–150 ore. Sequenza e stime hanno assenso di massima. La Regia ha confermato **M05/T2** e approvato AL-01…AL-09 il 29 novembre 2026. La microsessione T2 è **BLOCCATA**.
 
 Prima delle istanze servono il Core qualificato e la scelta, integrazione e prova reale della piattaforma BI. Il gate BI si raccorda a M13/M14, vale zero punti aggiuntivi e lascia rinviabili le dashboard avanzate o verticali. [Gap G24](00_PROJECT_Gap_Register.md#g24--dashboard-base-e-qualificazione-bi)
 
-## Stato corrente — M04 pubblicato e M05/T1 verificato
+## Stato corrente — M04 pubblicato, M05/T1 verificato, M05/T2 bloccato
 
 **Core ufficiale 42% · baseline v1.0 · 15 milestone, 100 punti · 7 PASS, 8 non-PASS.** M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02 e il consolidamento Q4 è pubblicato. I suoi 7 punti hanno portato il Core dal 35% al 42%. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-**M05 è aperta.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. D-M05-02…06 sono da attuare nei rispettivi perimetri. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
+**M05 è aperta.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. In T2, D-M05-02, D-M05-05 e D-M05-06 hanno contratto qualificato e attuazione parziale. D-M05-03 e D-M05-04 restano nei mandati successivi. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
 La Regia ha accettato il rinvio della resa grafica mobile. Restano circoscritti i limiti delle prove concorrenti e il mancato confronto integrale con le impronte storiche. Evidenze nel checkpoint e nelle madri tecniche. Il consolidamento documentale R02 della tranche T1 è pubblicato su main. La Regia riferisce verifica documentale assistita PASS su 9/9 file. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3) [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 Q4 ha recepito CF-02/VF-02 con i limiti R-A2-01 e GET→write non atomica. A2-C resta fuori dall'autorizzazione. L08 conserva il successivo PASS manuale riportato dall'utente. La decisione Q3 è trasferita dalla Regia. G35, R2 Dirty, N22, UX-A/B/C/D, lint e residui P1-01 esterni alla tranche M04 restano distinti.
 
 Prova Q4 conservata in `LOGOS_M04_Q4_CHECKPOINT_ACCETTAZIONE_20261120.md`, nodo `CP-LOGOS-M04-CF02-VF02-ACCEPTANCE-20261120-Q4`, SHA-256 `67430c79c37af6fa13d8a904ec9b6d73132d88ec649238c0fa5674654d48f301`. Gli snapshot seguenti mantengono l'istante e il perimetro originali.
+
+## M05/T2 — stato parziale e condizioni di ripresa
+
+**SESSIONE BLOCCATA · nodo aperto** `CP-LOGOS-M05-IDENTITA-OPERAZIONI-20261129-T2`. Contratto funzionale e identità operativa qualificati. Apply SQL R03 e Verify strutturale indipendente PASS storici su `logos_template`, migrazione `20261130211923`. Baseline verificata di 38 Projects, 33 Entities, 272 Events, zero operations e tutti i 272 `reference_id` NULL, con impronte e protezioni preservate. Dettagli nel [Supabase Runtime](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#verifica-storica-supabase-m05t2).
+
+**Prove acquisite.** SQL locale 22/22 PASS sui casi con esito, con un caso extra-laboratorio NON VERIFICATO. REST locale 19/19 PASS, atomicità 7/7 PASS. Prepare Retool congelato, manifest 50/50 PASS e simulazioni 22/22 PASS. Delta candidato di 16 aggiunte e 17 componenti esistenti interessati. Source Guard export 55 = 54 PASS.
+
+**Impedimento.** GET `operations` ha restituito persistentemente HTTP 404/PGRST205. In ultima discovery mancavano anche le due RPC. Causa radice NON IDENTIFICATA. Lo stato attuale dei servizi è NON VERIFICATO LIVE.
+
+**Ripresa.** Gate REST superato oppure percorso alternativo qualificato e approvato. Restano Apply Retool, fixture UAT, verifica desktop/iPhone e Publish. Conservare il Prepare congelato e i consensi validi nei rispettivi perimetri. Le autorizzazioni tecniche consumate non sono riutilizzabili. Il 1° dicembre la Regia ha approvato consolidamento, escalation Supabase e AL-10. Segnalazione predisposta, invio non attestato. Nessuna nuova diagnostica autorizzata. Confermata la corsia C con preparazione diretta Codex per questo solo lotto. [AL-10](00_PROJECT_Roadmap.md#residui-e-criteri-anti-loop-approvati) · [Checkpoint T2 R01](../05_WORKSPACE/CHECKPOINT_LOGOS_M05_T2_BLOCCO_REST_20261201.md)
+
+### Valutazione della Regia sul pilota
+
+Risultato operativo insoddisfacente. Orchestrazione autonoma non dimostrata e coordinamento in parte a carico dell'utente. Frammentazione delle discussioni e consumo Work insoddisfacenti. Qualificazione Data API tardiva. PGRST202 in T1 sottovalutato nella pianificazione T2, identità della causa non dimostrata. Nessuna prova che il pilota abbia causato il malfunzionamento.
+
+Preservare la qualificazione specialistica Codex, l'uso del connettore Supabase e la revisione indipendente. Un coordinamento più semplice resta un indirizzo da valutare nel quadro dei protocolli AIOS vigenti.
+
 
 ## Snapshot editoriale Q2 — 20 novembre 2026
 
@@ -1154,7 +1171,7 @@ Matching / entity structure:
 - fuzzy matching non implementato
 - alias system non implementato
 - policy data structure / entity hierarchy completata a livello decisionale
-- correlazioni e ruoli D-M05-02…06 ancora da attuare. Le gerarchie stabili D-M05-01 sono operative nel perimetro T1, con SQL installato e interfaccia nella Draft.
+- Correlazioni D-M05-02, D-M05-05 e D-M05-06: contratto qualificato e SQL R03 installato in T2. Integrazione bloccata dal gate REST. D-M05-03 e D-M05-04 hanno mandati distinti. Le gerarchie stabili D-M05-01 sono operative nel perimetro T1, con SQL installato e interfaccia nella Draft.
 - guided mode project/entity non implementata
 - deduplicazione avanzata non implementata
 - select options non filtrate in caso di ambiguità
@@ -1359,7 +1376,7 @@ nel nodo DOCUMENTATION ARCHITECTURE AUDIT / REDUNDANCY REDUCTION.
 OBIETTIVO IMMEDIATO
 ------------------------------------------------
 
-Consolidare e pubblicare il delta documentale della Road to Core v1.0. La verifica documentale assistita precede la pubblicazione manuale. Dopo il rebind al commit pubblicato, la Regia valuta la conferma di M05/T2. M04-Q4 e M05/T1 sono già pubblicati.
+Consolidare lo stato parziale di M05/T2. Per riprendere il lavoro funzionale serve il superamento del gate REST o un percorso alternativo qualificato e approvato. L'escalation Supabase è approvata. Il Core resta al 42% sulla baseline v1.0.
 
 ------------------------------------------------
 NOTE STRATEGICHE
@@ -2984,3 +3001,5 @@ v47 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzio
 v48 — 2026-11-27 — Consolidato D-M05-01 nel percorso minimo T1. Recepiti pubblicazione M04-Q4 e residui T1 con Core 42%. La revisione R02 rettifica anche i raccordi interni interessati.
 
 v49 — 2026-11-29 — Recepito l’orientamento Road to Core v1.0 con rimando alla Roadmap. Riconciliata la pubblicazione M05/T1 R02. Core 42%, prossimo candidato M05/T2 da confermare. Riallineati obiettivo immediato e rimandi nel corpo.
+
+v50 — 2026-12-01 — Registrato il consolidamento parziale M05/T2, con R03 installata, impedimento REST, ripresa condizionata e decisioni della Regia. Nodo aperto e Core ufficiale 42%, baseline v1.0.
