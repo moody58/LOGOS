@@ -1,8 +1,8 @@
-# 02_LOGOS_Match_Engine_v16
-Versione: v16
-DATA: 2026-12-05
+# 02_LOGOS_Match_Engine_v17
+Versione: v17
+DATA: 2026-12-07
 
-Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
+**Nota editoriale storica Q2, 20 novembre 2026.** La rettifica STEP 4 dell’epoca riguardava i raccordi Q2 e i confini degli snapshot, nella fase di Prepare. Le prove e i limiti di quella fotografia sono conservati nel contratto Q2 qui sotto.
 
 ## Contratto finale Q2 — riconoscimento e associazione
 
@@ -19,15 +19,21 @@ Il riconoscimento canonico N21 opera sul repertorio completo indipendentemente d
 
 Project ed Entity sono indipendenti. IAR costruisce la proiezione, renderer e controlli rappresentano, il [coordinatore](03_LOGOS_Event_Lifecycle.md#contratto-finale-q2--conferma-unica) ricontrolla snapshot e nuovi UUID. Nessuna modifica automatica dello Stato anagrafico. Le descrizioni N21 precedenti sono la base storica; l’esclusività ACTIVE sulle nuove FK ha ora la sola deroga Q2 esplicita.
 
-**Provenienza e limiti:** comportamento VERIFICATO LIVE nei checkpoint Q2 del 18–20 novembre 2026; in questo STEP 4 soltanto DOCUMENTATO e riconciliato sui file, senza nuovi accessi Retool/Supabase. UAT Safari UX-R1 4/4 PASS dichiarati dall’utente. Inventario 171→162 riconciliato da prove native; nessun export completo post-Delete. L08: Click «Vai agli eventi» non verificato LIVE, né PASS né FAIL. Draft non pubblicata, manutenzione ancora attiva. Il presente contenuto è PREPARE documentale per review: non attesta propria copia, verifica locale o pubblicazione Git.
+**Provenienza e limiti:** comportamento VERIFICATO LIVE nei checkpoint Q2 del 18–20 novembre 2026; in questo STEP 4 soltanto DOCUMENTATO e riconciliato sui file, senza nuovi accessi Retool/Supabase. UAT Safari UX-R1 4/4 PASS dichiarati dall’utente. Inventario 171→162 riconciliato da prove native; nessun export completo post-Delete. L08: Click «Vai agli eventi» non verificato LIVE, né PASS né FAIL. Draft non pubblicata, manutenzione ancora attiva. Le attestazioni di questa fotografia Q2 precedono il consolidamento T2. [Stato documentale T2](../00_FONDAMENTA_PROGETTO/00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato)
 
-## Contratto corrente N21 — riconoscimento e associabilità
+<a id="contratto-corrente-n21--riconoscimento-e-associabilità"></a>
+
+## Base N21 — riconoscimento e associazioni
 
 `project_state` e `entity_state` B1 lavorano sul repertorio completo, con normalizzazione degli accenti, parole intere, precedenza ai nomi completi e distinzione dei numeri identificativi da importi/durate. Le varianti testuali plausibili entrano nelle alternative B1 e possono richiedere scelta manuale. `create_suggestion_state` usa il match canonico o l'UUID selezionato come base e mantiene il controllo delle omonimie sull'intero repertorio. Il ramo di estensione evita la creazione prematura in caso di ambiguità.
 
 N21/UX aggiunge solo al Project `prefixAlternatives`, informativa, in assenza di candidati B1. Usa prefissi comuni di almeno due parole intere, condivisi da almeno due record. Esempio: `Cucciolata Marzo` propone 2025 e 2026 nella Sintesi, senza attribuire un UUID o innescare una nuova creazione. Conservati i campi canonici `matches`, `count`, `hasMatch`, `isAmbiguous`, `singleMatch`, `moreSpecificMatches` e `plausibleAlternatives`. `entity_state` è rimasto invariato nella tranche UX. Un match INACTIVE o NULL identifica il record. L'ammissibilità delle nuove FK è una responsabilità delle Select e del [preflight Conferma](03_LOGOS_Event_Lifecycle.md).
 
 **DOCUMENTATO** dai pacchetti B1 e N21/UX. **VERIFICATO LIVE** nel perimetro dei casi registrati in [Retool Runtime Real](LOGOS_RETOOL_RUNTIME_REAL.md). I blocchi e gli esempi precedenti a N21 descrivono le rispettive versioni storiche.
+
+Il B1 attua Δ1 e Δ2. La diagnosi D1–D3 sull’export storico aveva rilevato sottostringhe Project, numeri di importo assimilati a identificativi, numeri brevi ignorati lato Entity e normalizzazione dei diacritici incoerente con il controllo omonimie. Il criterio vigente conserva la distintività di `Villa 2`, `Villa 20` e `Mario 2`, con normalizzazione per confronto e grafia originale preservata. `Spesa 20 euro Villa` da sola non identifica `Villa 20`. Per D4 la suggestion consuma le alternative pertinenti al testo corrente, senza trattare tutte le `moreSpecificMatches` come ambigue né bloccare una creazione per mera somiglianza. Il preflight delle omonimie di `create_anagrafica` N18 resta separato.
+
+B2/R01 ha attuato Δ3 e Δ4 per D6 e D7: nuovi UUID ordinari ACTIVE, FK storica invariata preservata, preflight nel gestore effettivo con esito bloccante quando la lettura non è affidabile. La deroga esplicita INACTIVE segue il contratto Q2 qui sopra. La finestra fra GET e POST/PATCH rimane non atomica. Il caso D5 è una ridondanza statica del legacy `input_raw.change` sull’export N21/A: le istruzioni di aggiornamento erano commentate e Δ5 restò fuori dal delta. [Fonti e matrice N21](LOGOS_RETOOL_RUNTIME_REAL.md#piano-n21a-e-copertura-effettiva)
 
 ------------------------------------------------
 CQD — VALIDAZIONE DOCUMENTO · snapshot storico v12 (4 giugno 2026)
@@ -1007,8 +1013,8 @@ ma select_entity valorizzato manualmente
 Comportamento:
 
 - hint rosso rimosso
-- button_input_confirm abilitato
-- valore scelto dall’utente viene salvato
+- il valore scelto dall’utente risolve l’ambiguità
+- il salvataggio resta soggetto alla readiness e alle guardie del coordinatore
 
 ---
 
@@ -1022,7 +1028,7 @@ Comportamento:
 
 - nessun hint ambiguità
 - select vuota
-- confirm non bloccato
+- la sola assenza di match non blocca la conferma
 
 Motivo:
 
@@ -1040,53 +1046,14 @@ L’utente può:
 
 ---
 
-Confirm guard finale:
+Conferma e ammissibilità delle associazioni
 
-Conferma disabilitata se:
+- Ambiguità senza selezione manuale valida: quel livello blocca la conferma ordinaria.
+- Selezione ACTIVE valida o FK storica invariata in edit: la scelta prevale. Una nuova FK passa il preflight previsto dal coordinatore.
+- Candidato canonico univoco INACTIVE, senza una scelta prevalente: serve Collega o Non collegare per ciascun livello interessato. NULL legacy è informativo e non offre questo percorso.
+- Nessun match: le FK possono restare NULL, salve le altre guardie. La suggestion offre un percorso opzionale e non crea una FK al posto dell’utente.
 
-- input vuoto
-- project ambiguo e select_project vuoto
-- entity ambigua e select_entity vuoto
-
-Conferma abilitata se:
-
-- match univoco
-- nessun match
-- ambiguità risolta manualmente
-
----
-
-Regola post create suggestion:
-
-project/entity mancanti ≠ blocco.
-
-project/entity ambigui = blocco finché non risolti manualmente.
-
-La suggestion non cambia il confirm guard:
-lo arricchisce solo con un percorso guidato opzionale.
-
-Il command intent non cambia il confirm guard degli eventi ordinari.
-
-Nota post UI Readiness:
-
-input_analysis_result può leggere lo stato di ambiguità per decidere readiness/visibility di:
-
-- suggestion container
-- Dati evento
-- Conferma Hidden
-
-ma non modifica la regola di ambiguità.
-
-Il blocco funzionale resta:
-
-- project ambiguo + select_project vuoto
-- entity ambigua + select_entity vuoto
-
-input_analysis_result non risolve ambiguità.
-input_analysis_result non seleziona project/entity.
-input_analysis_result non cambia il confirm guard logico.
-
-ui_visibility_state resta residuo tecnico deprecabile e non è fonte matching.
+`input_analysis_result` proietta la readiness e il contesto delle associazioni. Il Click di `button_input_confirm` delega a `confirm_event`, che valida il contesto corrente e le eventuali decisioni inline, risolve le FK e applica le guardie prima di scrivere. Per il routing dei rami T2 vedere [Event Lifecycle](03_LOGOS_Event_Lifecycle.md).
 
 Nota post Input Analysis Result:
 
@@ -1101,12 +1068,7 @@ Dopo Visibility Migration Completion:
 
 button_input_confirm.Hidden è migrato a input_analysis_result.readiness.canShowConfirm.
 
-Questo non modifica la guard funzionale Disabled.
-
-La regola di blocco resta:
-
-- project ambiguo + select_project vuoto
-- entity ambigua + select_entity vuoto
+Questa migrazione storica dei binding Hidden non modificava il Disabled dell’epoca. Per Conferma e associazioni nel wiring attuale valgono la proiezione della readiness e le guardie descritte sopra.
 
 Il blocco funzionale resta:
 
@@ -3124,3 +3086,5 @@ v14 — 2026-11-16 — N21/DOC PREPARE R03: integrate regole B1 e varianti UX ne
 v15 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
 
 v16 — 2026-12-05 — Consolidamento M05/T2. Readiness e posizione prima della conferma ibrida. PASS limitato alle prove UAT acquisite. Riesame R03 documentale della stessa versione candidata.
+
+v17 — 2026-12-07 — Assorbite le decisioni N21 D1–D7 e Δ1–Δ5. Riconciliate ambiguità, decisioni inline INACTIVE, NULL legacy e responsabilità di `confirm_event` con il contratto Q2 e il wiring T2.

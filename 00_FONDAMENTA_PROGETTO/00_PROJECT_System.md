@@ -1,13 +1,13 @@
 # 00_PROJECT_System
-Versione: v16
+Versione: v17
 
-DATA: 2026-12-05
+DATA: 2026-12-07
 
 ## Raccordo corrente — Core e gerarchie stabili
 
 M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Il Core ufficiale è 42% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta. Identità e correlazione D-M05-02/05/06 hanno PASS nel perimetro UAT T2 e consolidamento pendente. Partecipazioni e genealogia D-M05-03/04 seguono i rispettivi mandati. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. Partecipazioni e genealogia D-M05-03/04 seguono i rispettivi mandati. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 R-A2-01, G35, R2 Dirty e N22 restano distinti. Release, replica e integrazioni avanzate mantengono i propri gate.
 
@@ -748,7 +748,9 @@ Regole:
 match univoco in creazione
 → singleMatch, anche per record INACTIVE o NULL
 → Select preselezionata soltanto se ACTIVE
-→ con Select vuota, la Conferma segue le guardie già previste per gli eventi senza associazione
+→ una FK storica invariata in modifica o una selezione ACTIVE valida prevale
+→ con un candidato canonico univoco INACTIVE e senza una selezione prevalente, serve una scelta corrente Collega/Non collegare per ciascun livello
+→ NULL legacy resta informativo e non apre una decisione inline. Con FK vuota valgono le altre guardie di conferma.
 
 match ambiguo non risolto
 → isAmbiguous = true
@@ -874,7 +876,7 @@ Casi gestiti:
 Regole:
 
 - i comandi puri non generano eventi NEW
-- button_input_confirm resta dedicato agli eventi ordinari
+- il Click di `button_input_confirm` delega il begin a `confirm_event`. Durante la modifica, la guardia dei comandi riconosciuti e coerenti con lo snapshot corrente risiede in `confirm_event`.
 - insert_project / insert_entity restano azioni controllate
 - “modifica evento” guida alla lista eventi, non apre edit flow automatico
 - Command Intent non modifica stati evento
@@ -882,10 +884,7 @@ Regole:
 
 Limiti:
 
-- alias guida edit generici non implementati:
-  - modifica
-  - correggi
-  - cambia
+- `modifica`, `correggi` e `cambia` sono alias di guida controllati. In creazione non generano eventi e in edit non autorizzano aggiornamenti (G21). Resta il possibile residuo visivo G39.
 - command intent avanzato non implementato
 - non è intent engine globale
 
@@ -1289,7 +1288,7 @@ Regole:
 
 Capacità architetturale documentata: consultare, ricercare e selezionare
 Project/Entity per UUID; modificare Nome e Tipologia su record esistenti.
-N16 visualizzava e preservava lo Stato. N20 aggiunge la scelta volontaria di ACTIVE/INACTIVE con mantenimento predefinito, anche su NULL. Il contratto tecnico corrente è nella madre Retool Architecture.
+N16 visualizzava e preservava lo Stato. N20 aggiunge la scelta volontaria di ACTIVE/INACTIVE con mantenimento predefinito, anche su NULL. Il contratto tecnico corrente è nella madre Retool Architecture. INACTIVE conserva anagrafica e storico. Archiviazione ed eventuale eliminazione amministrativa appartengono alla [policy di conservazione](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#conservazione-delle-anagrafiche).
 
 Il percorso è distinto dalla creazione anagrafica tramite Command Intent
 e suggerimenti, dall'associazione agli eventi e dall'editing dei NEW.
@@ -1706,10 +1705,9 @@ output non attivo
 micro-flash feedback project/entity ancora presente
 Linting Retool: lo zero dopo il Linting / Retool Query Safety Pass è un risultato storico pre-N18. L’ultima verifica N18 registrava 11 segnalazioni residue qualificate.
 cleanup obsolete UI guards / query reduction non ancora eseguito
-alias guida edit generici non implementati
+gli alias guida edit generici sono gestiti a primo livello in G21. Restano ulteriori casi di coerenza tra suggestion in creazione e modifica e il residuo visivo G39.
 creazione guidata project/entity implementata a primo livello controllato
-suggestion create vs edit consistency da verificare
-project creation override con match generico non implementato
+l’override esplicito con match generico è integrato a primo livello in G22. La variante avanzata resta fuori dal perimetro qualificato.
 alias e deduplicazione avanzata da attuare. D-M05-02/05/06 sono coperti nel perimetro UAT T2. Le estensioni D-M05-03/04 restano residue.
 
 DIREZIONE EVOLUTIVA
@@ -2014,3 +2012,5 @@ v14 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzio
 v15 — 2026-11-27 — Integrato il confine architetturale D-M05-01 nel layer Anagrafiche. Riallineata la lettura della baseline pubblicata M04-Q4. La revisione R02 rettifica anche i raccordi interni interessati.
 
 v16 — 2026-12-05 — Consolidamento M05/T2. Raccordo corrente, architettura alta e dipendenze dei layer. PASS limitato alle prove UAT acquisite. Riesame R03 documentale della stessa versione candidata.
+
+v17 — 2026-12-07 — Raccordati chiusura M05/T2 e policy Q1 di conservazione delle anagrafiche. Nelle sezioni operative sono stati allineati associazioni, comandi in edit e limiti residui G21/G22/G39.

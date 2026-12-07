@@ -1,5 +1,5 @@
 # 00_PROJECT_Gap_Register
-Versione: v36
+Versione: v37
 
 DATA: 2026-12-07
 
@@ -7,7 +7,7 @@ DATA: 2026-12-07
 
 M04 è PASS qualificato per CF-02/VF-02, consolidato e pubblicato. Core ufficiale 42%, baseline v1.0 invariata. G11 recepisce la tranche D-M05-01 di M05/T1, con le gerarchie stabili in Supabase e nella Draft Retool. Il dettaglio del residuo è nella voce G11 di questo registro. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-M05/T2 copre D-M05-02/05/06 nel perimetro UAT della Draft ibrida R01/R02, con SQL R03 e provisioning PostgreSQL R01. Il consolidamento resta pendente. G11 rimane **INTEGRATO PARZIALE**. [Stato T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pendente)
+M05/T2 copre D-M05-02/05/06 nel perimetro UAT della Draft ibrida R01/R02, con SQL R03 e provisioning PostgreSQL R01. PASS documentale assistito 12/12 e consolidamento pubblicato e verificato, con pulizia Workspace completata. T2 è concluso nel proprio perimetro. M05 resta aperta e G11 **INTEGRATO PARZIALE**. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato)
 
 R-A2-01 resta accettato. A2-C, G35, R2 Dirty, N22, UX-A/B/C/D, lint e i residui P1-01 esterni alla tranche M04 restano distinti. Le fotografie Q2 e precedenti mantengono i propri stati e il Core storico 35%.
 
@@ -795,12 +795,13 @@ N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezion
 
 **Residuo grafico accettato** — su Safari iPhone alcune righe di pulsanti si sovrappongono o cambiano posizione. Disposizione e leggibilità, in chiaro e dark adattiva, restano non verificate e sono rinviate al perfezionamento grafico. Il PASS funzionale Safari 7/7 resta valido. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Restano consolidamento e una decisione di Publish separata. Le partecipazioni con ruolo D-M05-03 e la genealogia D-M05-04 restano nei rispettivi mandati. La Draft T1 resta distinta dalla pubblicazione. Altri ambiti residui:
+**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Il consolidamento documentale è pubblicato e verificato. Publish Retool conserva il proprio gate. Le partecipazioni con ruolo D-M05-03 e la genealogia D-M05-04 restano nei rispettivi mandati. La Draft T1 resta distinta dalla pubblicazione. Altri ambiti residui:
 - metadata avanzato
 - merge duplicati
 - alias engine
 - fuzzy/G10A
 - Data Hygiene storica
+- qualificazione dell’archiviazione anagrafica e dell’eventuale eliminazione amministrativa. La policy Q1 conserva lo storico con INACTIVE. [Policy di conservazione](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#conservazione-delle-anagrafiche)
 - guided event mode completa
 - dashboard / KPI / output
 - istanze verticali
@@ -1074,9 +1075,11 @@ durante G22 sono emersi piccoli residui grafici/mobile polish legati a gerarchia
 Questi residui sono puramente visuali e non bloccanti.
 Vanno trattati più avanti o in sessioni brevi, senza riaprire logiche funzionali già consolidate.
 
-Azione:
+N22/W ha salvato nella Draft Light Warm Hybrid, CTA e logo esteso. L’utente ha accettato la sospensione operativa. Il caso Safari iPhone riferito dall’utente lascia il logo al terzo posto, dopo titolo e sottotitolo, mentre su desktop era sopra entrambi. L’ultima posizione orizzontale dopo la prova di trascinamento e la causa del riordino restano senza riscontro conclusivo.
 
-rivalutare solo in polish finale.
+Rinviati alla futura UX/template: ordine responsive del logo, focus visibile di «Eventi» osservato come debole in Chrome, leggibilità mobile dei testi piccoli, eventuali override Inter, fallback e caricamento dei pesi di Source Sans 3 e IBM Plex Mono. Il dark globale fu revocato prima dell’Apply. Publish ed export integrale finale della Draft N22 restano non attestati.
+
+Rivalutare questi residui durante il polish, preservando il layout desktop e senza estendere i PASS circoscritti a tutto il template. [Fotografia Retool N22](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-n22--brand-identity-light-warm-hybrid)
 
 Fonte canonica:
 - 04_LOGOS_Retool_Architecture
@@ -2289,3 +2292,5 @@ v34 — 2026-11-29 — G24 raccordato al gate strategico BI prima delle installa
 v35 — 2026-12-01 — Raccordato G11 allo stato parziale M05/T2 e registrato il rischio potenziale della dipendenza Data API. Stato del gap, Core 42% e storico preservati.
 
 v36 — 2026-12-07 — Consolidamento M05/T2. Raccordo G11, Residuo G11, rischio Data API e AL-10. PASS limitato alle prove UAT acquisite.
+
+v37 — 2026-12-07 — Registrata la chiusura T2 nel residuo G11, che resta INTEGRATO PARZIALE. Recepita la policy anagrafica Q1 e precisati i riscontri e le verifiche pendenti N22 in G25.

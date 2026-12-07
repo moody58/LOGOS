@@ -1,5 +1,5 @@
 # 00_PROJECT_State
-Versione: v51
+Versione: v52
 
 DATA: 2026-12-07
 
@@ -7,15 +7,17 @@ DATA: 2026-12-07
 
 La Regia R02 ha approvato il completamento del Core universale prima delle installazioni operative ASPRI e ADEXIMA, in quest'ordine. Stack, Modello A e contratto C1/C2 seguono la baseline architetturale v1.0. La misura ufficiale è **42% (7 milestone PASS, 8 residue)**. Il consolidamento documentale ha variazione pari a zero punti percentuali.
 
-La [Roadmap](00_PROJECT_Roadmap.md#road-to-core-v10) descrive l'ordine indicativo delle 14 microsessioni, con 68–118 ore ordinarie e budget prudenziale 85–150 ore. Sequenza e stime hanno assenso di massima. La Regia ha confermato **M05/T2** e approvato AL-01…AL-09 il 29 novembre 2026. La microsessione T2 è **PASS funzionale nel perimetro UAT accettato**. Il nodo resta aperto per consolidamento documentale.
+La [Roadmap](00_PROJECT_Roadmap.md#road-to-core-v10) descrive l'ordine indicativo delle 14 microsessioni, con 68–118 ore ordinarie e budget prudenziale 85–150 ore. Sequenza e stime hanno assenso di massima. La Regia ha confermato **M05/T2** e approvato AL-01…AL-09 il 29 novembre 2026. La microsessione T2 è **PASS funzionale nel perimetro UAT accettato**. Il consolidamento documentale ha ottenuto PASS assistito 12/12 ed è pubblicato e verificato su `main`.
 
 Prima delle istanze servono il Core qualificato e la scelta, integrazione e prova reale della piattaforma BI. Il gate BI si raccorda a M13/M14, vale zero punti aggiuntivi e lascia rinviabili le dashboard avanzate o verticali. [Gap G24](00_PROJECT_Gap_Register.md#g24--dashboard-base-e-qualificazione-bi)
 
-## Stato corrente — M04 pubblicato, M05/T1 verificato, M05/T2 verificato nel perimetro UAT
+<a id="stato-corrente--m04-pubblicato-m05t1-verificato-m05t2-verificato-nel-perimetro-uat"></a>
+
+## Stato corrente — M04 pubblicato, M05/T1 verificato, M05/T2 completato
 
 **Core ufficiale 42% · baseline v1.0 · 15 milestone, 100 punti · 7 PASS, 8 non-PASS.** M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02 e il consolidamento Q4 è pubblicato. I suoi 7 punti hanno portato il Core dal 35% al 42%. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-**M05 è aperta.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. In T2, D-M05-02, D-M05-05 e D-M05-06 hanno PASS funzionale nel perimetro UAT della Draft ibrida R01/R02. D-M05-03 e D-M05-04 restano nei mandati successivi. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
+**M05 è aperta.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. In T2, D-M05-02, D-M05-05 e D-M05-06 hanno PASS funzionale nel perimetro UAT della Draft ibrida R01/R02 e consolidamento documentale pubblicato e verificato. D-M05-03 e D-M05-04 restano nei mandati successivi. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
 La Regia ha accettato il rinvio della resa grafica mobile. Restano circoscritti i limiti delle prove concorrenti e il mancato confronto integrale con le impronte storiche. Evidenze nel checkpoint e nelle madri tecniche. Il consolidamento documentale R02 della tranche T1 è pubblicato su main. La Regia riferisce verifica documentale assistita PASS su 9/9 file. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3) [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
@@ -26,13 +28,17 @@ Prova Q4 conservata in `LOGOS_M04_Q4_CHECKPOINT_ACCETTAZIONE_20261120.md`, nodo 
 <a id="m05t2--stato-parziale-e-condizioni-di-ripresa"></a>
 
 
-## M05/T2 — PASS funzionale e consolidamento pendente
+<a id="m05t2--pass-funzionale-e-consolidamento-pendente"></a>
 
-**VERIFICATO LIVE nel perimetro UAT · nodo aperto.** Il 4 dicembre 2026 la Draft R01 ha superato apertura con primo evento, apertura da NEW esistente, cambio e sgancio del legame e rifiuto della rimozione dell’ultima ancora. Il 5 dicembre la Draft R02 ha superato il ramo combinato in Safari. Il ruolo PostgreSQL dedicato ha eseguito una mutazione con riscontro REST e lettura Supabase indipendente. SQL R03 e provisioning R01 sono installati sul target qualificato. [Prove Retool](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#verifiche-e-limiti-t2) · [Runtime Supabase](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#verifica-storica-supabase-m05t2)
+## M05/T2 — PASS funzionale e consolidamento pubblicato
+
+**VERIFICATO LIVE nel perimetro UAT accettato.** Il 4 dicembre 2026 la Draft R01 ha superato apertura con primo evento, apertura da NEW esistente, cambio e sgancio del legame e rifiuto della rimozione dell’ultima ancora. Il 5 dicembre la Draft R02 ha superato il ramo combinato in Safari. Il ruolo PostgreSQL dedicato ha eseguito una mutazione con riscontro REST e lettura Supabase indipendente. SQL R03 e provisioning R01 sono installati sul target qualificato. [Prove Retool](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#verifiche-e-limiti-t2) · [Runtime Supabase](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#verifica-storica-supabase-m05t2)
 
 **DOCUMENTATO.** REST gestisce il percorso ordinario e il riscontro evento. PostgreSQL gestisce l’apertura con ancora, la modifica del solo legame e il salvataggio combinato. Restano tre eventi di prova e due operazioni. Il contingente UAT è esaurito. La Draft è salvata e la decisione di Publish è separata. [Contratto applicativo](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-ibrido)
 
-**Residui e ripresa.** Restano la verifica documentale dopo il consenso e la copia personale. Il riordino iPhone segue AL-05. Causa PostgREST, ritorno iniziale alla Home, callback Safari nativo, export integrale post-R02 e impronte applicative dopo UAT restano NON VERIFICATI o non acquisiti. Escalation approvata il 1° dicembre, invio non attestato. D-M05-03/04 e l’eventuale riordino delle fixture seguono i rispettivi mandati. [Criteri AL](00_PROJECT_Roadmap.md#residui-e-criteri-anti-loop-approvati) · [Storico Data API](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#impedimento-storico-della-data-api)
+**Chiusura documentale, 7 dicembre 2026.** PASS documentale assistito **12/12** e pubblicazione verificata su `main`. Il commit `c42d54324d4067ee06f86fc9430ab1e308c3797e` pubblica i documenti approvati. Il commit separato `535f9653276c7e3cf4cd7f72e6af20fe6e43e99f` registra la rimozione del checkpoint REST tracciato. La pulizia di `05_WORKSPACE` è verificata: cinque file conservati, quattro archiviati e una copia autonoma N22 byte-identica al membro dello ZIP eliminata. Il checkpoint N21 era fra i cinque file conservati al termine della pulizia. M05/T2 è completato nel proprio perimetro. M05 resta aperta, G11 resta **INTEGRATO PARZIALE** e il Core resta al **42%**, baseline v1.0. [Commit documentale](https://github.com/moody58/LOGOS/commit/c42d54324d4067ee06f86fc9430ab1e308c3797e) · [Commit Workspace e SHA canonico](https://github.com/moody58/LOGOS/commit/535f9653276c7e3cf4cd7f72e6af20fe6e43e99f)
+
+**Residui.** Il riordino iPhone segue AL-05. Causa PostgREST, ritorno iniziale alla Home, callback Safari nativo, export integrale post-R02 e impronte applicative dopo UAT restano NON VERIFICATI o non acquisiti. Escalation approvata il 1° dicembre, invio non attestato. D-M05-03/04 e l’eventuale riordino delle fixture seguono i rispettivi mandati. [Criteri AL](00_PROJECT_Roadmap.md#residui-e-criteri-anti-loop-approvati) · [Storico Data API](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#impedimento-storico-della-data-api)
 
 ### Valutazione della Regia sul pilota
 
@@ -792,7 +798,7 @@ STATO GENERALE SISTEMA — BASELINE STORICA PRE-HARDENING
 
 Le attestazioni, percentuali e catene sotto descrivono la baseline funzionale
 precedente. Il quadro corrente, le guardie DB e i limiti produttivi sono nella
-sezione iniziale «Stato corrente» e nella [scheda M05/T2](#m05t2--pass-funzionale-e-consolidamento-pendente). Il dettaglio è nei documenti tecnici competenti. La fotografia N21 del 15 novembre resta storica; i collaudi Q2 pertinenti sono del 18–20 novembre 2026, con i limiti dei rispettivi checkpoint. Codice e prove finali sono tracciati in [Retool Runtime Real](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). «produzione reale», «DB invariato» e «storage passivo»
+sezione iniziale «Stato corrente» e nella [scheda M05/T2](#m05t2--pass-funzionale-e-consolidamento-pubblicato). Il dettaglio è nei documenti tecnici competenti. La fotografia N21 del 15 novembre resta storica; i collaudi Q2 pertinenti sono del 18–20 novembre 2026, con i limiti dei rispettivi checkpoint. Codice e prove finali sono tracciati in [Retool Runtime Real](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). «produzione reale», «DB invariato» e «storage passivo»
 non costituiscono attestazioni correnti. I candidati non sono nodi attivati.
 
 Sistema funzionante end-to-end:
@@ -1172,7 +1178,7 @@ Matching / entity structure:
 - fuzzy matching non implementato
 - alias system non implementato
 - policy data structure / entity hierarchy completata a livello decisionale
-- Correlazioni D-M05-02, D-M05-05 e D-M05-06: contratto qualificato e SQL R03 installato in T2. Draft ibrida R01/R02 verificata nel perimetro UAT. Consolidamento pendente. D-M05-03 e D-M05-04 hanno mandati distinti. Le gerarchie stabili D-M05-01 sono operative nel perimetro T1, con SQL installato e interfaccia nella Draft.
+- Correlazioni D-M05-02, D-M05-05 e D-M05-06: contratto qualificato e SQL R03 installato in T2. Draft ibrida R01/R02 verificata nel perimetro UAT. Consolidamento documentale pubblicato e verificato. D-M05-03 e D-M05-04 hanno mandati distinti. Le gerarchie stabili D-M05-01 sono operative nel perimetro T1, con SQL installato e interfaccia nella Draft.
 - guided mode project/entity non implementata
 - deduplicazione avanzata non implementata
 - select options non filtrate in caso di ambiguità
@@ -1377,7 +1383,7 @@ nel nodo DOCUMENTATION ARCHITECTURE AUDIT / REDUNDANCY REDUCTION.
 OBIETTIVO IMMEDIATO
 ------------------------------------------------
 
-Consolidare M05/T2 dopo il PASS funzionale nel perimetro UAT. Review e consenso tecnico precedono qualsiasi copia. La decisione di Publish è separata. Il Core resta al 42% sulla baseline v1.0.
+M05/T2 è completato nel perimetro UAT e del consolidamento documentale verificato. Publish Retool conserva il proprio gate. La Regia qualifica il successivo mandato, con T3 ancora da autorizzare. Il Core resta al 42% sulla baseline v1.0.
 
 ------------------------------------------------
 NOTE STRATEGICHE
@@ -3006,3 +3012,5 @@ v49 — 2026-11-29 — Recepito l’orientamento Road to Core v1.0 con rimando a
 v50 — 2026-12-01 — Registrato il consolidamento parziale M05/T2, con R03 installata, impedimento REST, ripresa condizionata e decisioni della Regia. Nodo aperto e Core ufficiale 42%, baseline v1.0.
 
 v51 — 2026-12-07 — Consolidamento M05/T2. Orientamento, stato T2, copertura e ripresa nel corpo. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
+
+v52 — 2026-12-07 — Registrati la chiusura M05/T2, i PASS UAT e documentale 12/12, i commit verificati e la pulizia Workspace. Allineati il raccordo corrente, i limiti e il prossimo mandato. M05 resta aperta, Core 42% sulla baseline v1.0.

@@ -1,11 +1,11 @@
 # 00_LOGOS_Typography_System — LOGOS Sistema tipografico
 
 **Documento canonico:** `00_LOGOS_Typography_System.md`  
-**Versione:** `v1.2` — recepimento documentale canonico della decisione approvata il 2026-10-09  
+**Versione:** `v1.3` — raccordo documentale N22 del 7 dicembre 2026 alla decisione approvata il 2026-10-09  
 **Data della decisione:** 09 ottobre 2026  
 **Data del recepimento documentale:** 16 ottobre 2026  
 **Ambito:** identità tipografica e criteri di leggibilità del progetto LOGOS (Event Operating System)  
-**Stato decisionale:** **APPROVATO** per l'identità tipografica; **implementazione Retool e conformità WCAG AAA da validare**.  
+**Stato decisionale:** **APPROVATO** per l'identità tipografica; **implementazione parziale documentata nella Draft N22, validazione completa e WCAG AAA ancora aperte**.  
 **Fonte decisionale:** confronto progressivo fra Atkinson Hyperlegible Next, Inter, Geist Sans, IBM Plex Sans, Source Sans 3 e Public Sans; laboratori HTML 01, 02, 03 e correzione 03.1; valutazioni dell'utente in questa sessione.  
 **Relazione con AIOS:** parentela visiva e metodologica preservata; l'interfaccia LOGOS adotta una famiglia proporzionale diversa da Geist Sans di AIOS per esigenze operative proprie.
 
@@ -195,7 +195,7 @@ body, input, select, textarea, button { font-family: var(--logos-font-ui); }
 | ID | Controllo | Stato attuale | Evidenza necessaria per chiudere |
 |---|---|---|---|
 | T01 | Scelta comparativa familiare | **Approvata** | Decisione di questa sessione / test 01–03.1 |
-| T02 | Caricamento reale Source Sans 3 / Plex Mono in Retool | **Non verificato** | Screenshot + test font effettivamente applicato |
+| T02 | Caricamento reale Source Sans 3 / Plex Mono in Retool | **Parziale, N22**. Import delle due famiglie e default Source Sans 3 riscontrati nella Draft. Chrome ha riconosciuto Source Sans 3. | Verificare Source Sans 3 peso 500, IBM Plex Mono 400/500, override Inter e fallback sui componenti pertinenti. [Fotografia N22](../../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-n22--brand-identity-light-warm-hybrid) |
 | T03 | Caratteri ambigui e form a 14/16/17 px | **Esplorato** | Verifica mobile Safari e web app con glifi reali |
 | T04 | Tabular nums e allineamento dati | **Da verificare** | KPI e colonne con valori comparabili |
 | T05 | WCAG AAA su light/dark | **Non certificato** | Audit componenti con misure e test interattivi |
@@ -213,13 +213,14 @@ body, input, select, textarea, button { font-family: var(--logos-font-ui); }
 | v1.0 | 09.10.2026 | Prima approvazione del sistema LOGOS: Source Sans 3 + IBM Plex Mono. Gerarchie, accessibilità, condizioni Retool, distribuzione e test futuri. |
 | v1.1 (candidata) | 15.10.2026 | Allineamento di nomenclatura, sede canonica e provenienza della decisione v1.0; famiglie, pesi e criteri approvati invariati. |
 | v1.2 | 16.10.2026 | Consolidamento documentale successivo alla versione originaria v1.1, pubblicata nel commit `f4e02738dd43668c7ce6e16821e81c02846423d6`; Source Sans 3, IBM Plex Mono e criteri tipografici invariati. |
+| v1.3 | 07.12.2026 | Registrati i riscontri parziali N22 in Retool e le verifiche aperte su pesi, override Inter e fallback. Decisione tipografica approvata confermata. |
 
 ### Origine delle decisioni
 
 1. Base tipografica **AIOS**: Geist Sans + IBM Plex Mono; wordmark AIOS proprietario (discussione e documento ufficiale AIOS già confrontato).
 2. **LOGOS**: scelta esplicita dell'utente dopo prove comparative; Source Sans 3 favorito per disambiguazione e compattezza; Inter favorito sui testi lunghi ma non selezionato.
 3. Versione LOGOS deliberatamente differente dal font UI AIOS; wordmark LOGOS proprietario invariato.
-4. **Fonte madre tipografica:** questo documento canonico; la baseline `f4e02738dd43668c7ce6e16821e81c02846423d6` pubblicava la versione originaria v1.1 e la presente revisione registra v1.2. **Non** sostituisce `00_PROJECT_State`, Roadmap, Kernel o documenti di runtime Retool/Supabase.
+4. **Fonte madre tipografica:** questo documento canonico; la baseline `f4e02738dd43668c7ce6e16821e81c02846423d6` pubblicava la versione originaria v1.1 e la presente v1.3 registra i riscontri parziali N22. **Non** sostituisce `00_PROJECT_State`, Roadmap, Kernel o documenti di runtime Retool/Supabase.
 
 ### Fonti primarie di verifica
 
@@ -236,7 +237,7 @@ body, input, select, textarea, button { font-family: var(--logos-font-ui); }
 
 ### CQD / consegna
 
-- Versione v1.2 del presente documento; la baseline `f4e02738dd43668c7ce6e16821e81c02846423d6` pubblicava la versione originaria v1.1.
-- Identità approvata / runtime invariato / accessibilità e disponibilità dei font in Retool **non ancora certificati**.
+- Versione corrente v1.3. La baseline `f4e02738dd43668c7ce6e16821e81c02846423d6` pubblicava la versione originaria v1.1.
+- Identità approvata. N22 ha riscontri parziali nella Draft Retool, come indicato in T02. Restano aperte la verifica completa della resa dei font e la certificazione di accessibilità.
 - Markdown è il **master testuale**; l'eventuale PDF potrà essere prodotto con la procedura CQD dedicata, non dal ciclo P6 Markdown.
 

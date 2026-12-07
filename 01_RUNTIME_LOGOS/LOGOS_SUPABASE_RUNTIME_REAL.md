@@ -1,5 +1,5 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v12
+Versione: v13
 
 DATA: 2026-12-07
 
@@ -243,6 +243,8 @@ Il provisioning qualifica DML diretto sulle colonne concesse come rischio accett
 **VERIFICATO LIVE il 4 dicembre 2026.** Alle 21:10:54.672 CET la PATCH REST R01 combinata ha risposto HTTP 400. SQLSTATE `42804` nei log di PostgREST 14.5 identifica `reference_id` trattato come `text` nella query generata. GET 200 e SELECT indipendente hanno riscontrato il mobile invariato a 20 euro, NEW e con riferimento NULL. La causa a monte rimane NON VERIFICATA. Il percorso corrente della combinata è SQL R02.
 
 **Laboratorio storico.** SQL 22/22 PASS sui casi con esito, un caso extra-laboratorio NON VERIFICATO. REST locale 19/19 e atomicità 7/7 PASS. L’escalation del 1° dicembre è stata approvata e la segnalazione predisposta. L’invio resta NON ATTESTATO.
+
+**Sicurezza della credenziale, decisione del 1° dicembre.** Nel checkpoint del blocco REST la raccomandazione di sicurezza relativa alla credenziale fu rinviata per decisione dell’utente. Il checkpoint attesta che in quella sessione risorsa e credenziale rimasero invariate. Natura specifica della misura, esposizione effettiva e stato successivo NON ATTESTATI dalle fonti acquisite.
 
 
 ## Verifica Supabase M05/T1
@@ -1463,7 +1465,7 @@ PROJECT / ENTITY — LIMITI DEL PERIMETRO ATTUALE
 nessun alias system
 nessun fuzzy matching
 nessuna deduplicazione strutturale DB
-gerarchie monogenitore attive in T1, con correlazioni e genealogia avanzata fuori perimetro
+gerarchie monogenitore Project/Entity attive nel perimetro T1. La genealogia avanzata resta fuori dal perimetro qualificato.
 creazione guidata project/entity implementata lato Retool a primo livello controllato
 insert_project / insert_entity disponibili come scritture controllate
 nessuna creazione automatica project/entity lato DB
@@ -1477,6 +1479,7 @@ Il database LOGOS:
 è progettato per scalabilità
 applica i vincoli referenziali RESTRICT del nodo 14 mantenendo associazioni nullable
 applica le FK parent e le guardie di ciclo R02 alle gerarchie stabili M05/T1
+applica registro, FK e guardie R03 alla correlazione degli eventi M05/T2, verificata nel perimetro UAT della Draft ibrida sul percorso PostgreSQL qualificato
 delega interpretazione, matching e scelta semantica a Retool
 applica anche protezioni lifecycle e accesso
 riceve dati più coerenti dopo Normalization Layer Base
@@ -1685,3 +1688,5 @@ v11 — 2026-12-01 — Registrati migrazione R03, Verify strutturale storico, ba
 Rettifica documentale R02 della candidata v11 — 2026-12-01 — Integrati firme, trigger e privilegi R03 e riconciliati catalogo PostgreSQL e visibilità Data API.
 
 v12 — 2026-12-07 — Consolidamento M05/T2. Inventario R03 e ACL R01, binding Session Pooler, baseline e riscontro UAT. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
+
+v13 — 2026-12-07 — Registrata la raccomandazione di sicurezza rinviata durante il blocco REST, con stato ed esposizione successivi non attestati. Allineato il riepilogo corrente agli oggetti T2 R03 installati e al perimetro UAT PostgreSQL.

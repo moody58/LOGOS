@@ -1,13 +1,13 @@
 # 00_LOGOS_Visual_Identity — LOGOS Visual Identity System
 
 **Documento canonico:** `00_LOGOS_Visual_Identity.md`  
-**Versione del contenuto:** v1.1 — recepimento documentale canonico  
+**Versione del contenuto:** v1.2 — raccordo documentale N22 del 7 dicembre 2026  
 **Data del recepimento documentale:** 2026-10-16  
 **Decisione creativa originale:** 2026-10-09  
 **Progetto:** LOGOS — Event Operating System  
 **Ambito:** identità visiva, asset di marca, palette, riferimenti di utilizzo  
 **Stato della decisione:** APPROVATA CREATIVAMENTE dall'utente nel brainstorming LOGOS  
-**Stato del recepimento:** versione v1.1 del presente documento; la baseline `f4e02738dd43668c7ce6e16821e81c02846423d6` pubblicava la versione originaria v1.0  
+**Stato del recepimento:** recepimento canonico v1.1 del 16 ottobre 2026. La baseline `f4e02738dd43668c7ce6e16821e81c02846423d6` pubblicava la versione originaria v1.0  
 **Fonte primaria:** [`references/LOGOS_Visual_Identity_Reference_Board_20261009.png`](references/LOGOS_Visual_Identity_Reference_Board_20261009.png)  
 **Sistema tipografico correlato:** [`00_LOGOS_Typography_System.md`](00_LOGOS_Typography_System.md)
 
@@ -32,7 +32,7 @@ Consolidare la decisione creativa **non** significa avere distribuito font, pale
 | Icona app | Simbolo centrato in quadrato a spigoli arrotondati, sfondo scuro terracotta, come sezione 3 | Artwork nella tavola; per store/app serviranno file originali alle risoluzioni richieste |
 | Materiale | **Satin Terracotta**, superfici, pieghe, luci e ombre morbide | La resa 3D non si riproduce col solo codice HEX |
 | Colore principale | **#C9785B** | Identitario; non presupporre contrasto AAA per testo |
-| Font UI | **Source Sans 3** (400/500/600/700) | Scelta creativa approvata; implementazione Retool non verificata |
+| Font UI | **Source Sans 3** (400/500/600/700) | Scelta creativa approvata. Default nella Draft N22 riscontrato in modo circoscritto |
 | Font tecnico | **IBM Plex Mono** (400/500) | Codici, ID, log, contenuti macchina |
 | Relazione con AIOS | Sistema visivo affine, ma distinto | AIOS mantiene Geist Sans + IBM Plex Mono; LOGOS adotta Source Sans 3 |
 
@@ -131,8 +131,8 @@ Le dimensioni e le regole complete sono preservate in `00_LOGOS_Typography_Syste
 | B06 | Formula gradiente/materiale | **Non specificata tecnicamente** |
 | B07 | Equivalenze Pantone/RAL | **Indicative**; swatch fisici da validare |
 | B08 | AAA, contrasti di tutti i componenti, mobile Safari | **Da verificare su UI reale** |
-| B09 | Uso dei font in Retool web/mobile e dashboard futura | **Da verificare sul piano e runtime effettivi** |
-| B10 | Integrazione nei documenti canonici del repo | Documento recepito come v1.1; la baseline `f4e02738dd43668c7ce6e16821e81c02846423d6` conteneva la versione originaria v1.0 |
+| B09 | Uso dei font in Retool web/mobile e dashboard futura | **Parziale nella Draft N22**. Restano aperti copertura dei pesi, override, fallback e resa complessiva. [Fotografia N22](../../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-n22--brand-identity-light-warm-hybrid) |
+| B10 | Integrazione nei documenti canonici del repo | La v1.2 registra il raccordo N22. La baseline `f4e02738dd43668c7ce6e16821e81c02846423d6` conteneva la versione originaria v1.0. |
 
 ## 9. Registro degli asset raster e provenienza
 
@@ -149,7 +149,7 @@ I file sono **copie binarie identiche** ai PNG forniti alla sessione, salvate co
 
 ## 10. Regole di applicazione e verifiche future
 
-- **UI Retool:** utilizzare la palette come specifica di riferimento, non come prova di token già impostati; il caricamento font, il rendering light/dark e i vincoli della piattaforma necessitano un nodo tecnico distinto.
+- **UI Retool:** la palette è la specifica creativa. La Draft N22 documenta Light Warm Hybrid, gli import e il default riscontrato. Restano da verificare copertura dei pesi, override e fallback, resa mobile e contrasti sui componenti. [Fotografia N22](../../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-n22--brand-identity-light-warm-hybrid)
 - **Accessibilità:** il target è WCAG 2.2 AAA; la conformità non è stata dimostrata. I colori semantici non sostituiscono etichette/stati testuali. I token di contrasto funzionali si definiscono dopo verifica reale e senza alterare automaticamente la tinta identitaria.
 - **Stampa:** Pantone/RAL sono approssimazioni dalla tavola, non conversioni ufficiali misurate. Richiedere prove su materiale e campionario reale.
 - **Integrità:** non ridisegnare il simbolo o ricomporre il wordmark con Source Sans 3. Per derivati produttivi serve un passaggio specifico sul file sorgente più affidabile disponibile.
@@ -165,3 +165,5 @@ I file sono **copie binarie identiche** ai PNG forniti alla sessione, salvate co
 **v1.0 (candidato, 2026-10-15):** recepimento conservativo delle scelte creative 2026-10-09, trascrizione fedele di palette e limiti, asset originali con hash e ruoli; nessun aggiornamento del runtime.
 
 **v1.1 (2026-10-16):** consolidamento documentale canonico; la versione originaria v1.0 era stata pubblicata nella baseline `f4e02738dd43668c7ce6e16821e81c02846423d6`. Identità, palette, artwork e PNG invariati.
+
+**v1.2 (2026-12-07):** Registrati i riscontri parziali N22 e i limiti delle verifiche. La palette, gli asset e la decisione creativa dell’ottobre 2026 restano quelli approvati.

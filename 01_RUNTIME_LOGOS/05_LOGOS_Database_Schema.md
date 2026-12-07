@@ -1,5 +1,5 @@
 # 05_LOGOS_Database_Schema
-Versione: v17
+Versione: v18
 
 DATA: 2026-12-07
 
@@ -19,6 +19,14 @@ Migrazione `20261130211923 / logos_m05_t2_operation_identity_r03` su `logos_temp
 
 Il Verify strutturale riguarda il catalogo PostgreSQL. Il percorso ibrido ha superato il perimetro UAT nella Draft salvata. [Evidenza e catalogo](LOGOS_SUPABASE_RUNTIME_REAL.md#inventario-postgresql-r03) · [Runtime Retool](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2)
 
+
+## Conservazione delle anagrafiche
+
+**Policy approvata dalla Regia dopo M04/Q1.** `INACTIVE` conserva Project o Entity e il relativo storico. L’archiviazione è una funzione distinta dall’inattivazione e richiede una qualificazione funzionale dedicata. `ARCHIVED` indica lo stato futuro da qualificare.
+
+**Funzionalità implementata.** L’Editor Stato consente il passaggio volontario ACTIVE ↔ INACTIVE e la classificazione volontaria dei NULL storici. Mantenere lo Stato lascia invariato anche un valore NULL. Le FK degli eventi impediscono eliminazioni incompatibili in presenza di riferimenti. La conservazione delle FK storiche e le regole per i nuovi collegamenti sono nel [Match Engine](02_LOGOS_Match_Engine.md#contratto-finale-q2--riconoscimento-e-associazione).
+
+**Funzionalità futura.** Archiviazione, stato `ARCHIVED` e procedura amministrativa di eliminazione definitiva restano da realizzare. La procedura dovrà verificare l’assenza di tutti i collegamenti pertinenti prima dell’eliminazione. Le due FK evento vanno considerate insieme alle altre relazioni applicabili. La decisione è successiva alle letture Q1 e mantiene distinti policy, garanzie DB e autorizzazioni operative.
 
 ## Snapshot del nodo 14 — integrità referenziale minima degli eventi
 
@@ -1807,12 +1815,10 @@ projects può ora essere popolata da Retool tramite insert_project.
 Regole runtime:
 
 - creazione solo previa conferma utente
-- controllo duplicati base lato frontend
+- `create_anagrafica` verifica Nome e Tipologia validi e controlla le omonimie sul catalogo prima della scrittura. Il controllo non rende atomiche le creazioni concorrenti.
+- `insert_project` riceve la Tipologia scelta e `status = ACTIVE` esplicito
 - nessuna creazione automatica silenziosa
-- nessuna gerarchia assegnata automaticamente
-- parent_project_id resta null
-- type resta null salvo casi esistenti/manuali
-- status può essere valorizzato ACTIVE secondo query insert_project
+- `parent_project_id` resta NULL alla creazione
 - evento non salvato automaticamente dopo creazione project
 
 Command Intent — Create Project:
@@ -1827,7 +1833,7 @@ Regole runtime:
 - nessun command_intent_payload salvato
 - nessuna gerarchia assegnata automaticamente
 - la creazione lascia parent_project_id a NULL. La scelta volontaria del superiore avviene nell’Editor anagrafico
-- controllo duplicati base gestito lato frontend
+- valgono Nome, Tipologia, ACTIVE esplicito e preflight omonimie del percorso condiviso `create_anagrafica`
 - nessuna deduplicazione strutturale DB introdotta
 
 Esempi validati:
@@ -1892,8 +1898,7 @@ UTILIZZO REALE:
 LIMITI:
 
 nessun vincolo UNIQUE su name
-controllo duplicati base demandato al frontend
-possibili duplicati
+preflight omonimie sul catalogo tramite `create_anagrafica`; sono possibili duplicati in caso di creazioni concorrenti
 La gerarchia stabile ha un solo superiore. La genealogia con due ruoli distinti è fuori T1.
 metadata non usato in modo strutturale
 
@@ -1955,12 +1960,10 @@ entities può ora essere popolata da Retool tramite insert_entity.
 Regole runtime:
 
 - creazione solo previa conferma utente
-- controllo duplicati base lato frontend
+- `create_anagrafica` verifica Nome e Tipologia validi e controlla le omonimie sul catalogo prima della scrittura. Il controllo non rende atomiche le creazioni concorrenti.
+- `insert_entity` riceve la Tipologia scelta e `status = ACTIVE` esplicito
 - nessuna creazione automatica silenziosa
-- nessuna gerarchia assegnata automaticamente
-- parent_entity_id resta null
-- metadata resta {}
-- type/status non sono ancora usati in modo strutturale
+- `parent_entity_id` resta NULL e `metadata` resta `{}`
 - evento non salvato automaticamente dopo creazione entity
 
 Esempi validati:
@@ -1986,8 +1989,7 @@ Regole runtime:
 - nessuna gerarchia assegnata automaticamente
 - la creazione lascia parent_entity_id a NULL. La scelta volontaria del superiore avviene nell’Editor anagrafico
 - metadata resta {}
-- type/status non vengono valorizzati automaticamente da Command Intent
-- controllo duplicati base gestito lato frontend
+- valgono Nome, Tipologia, ACTIVE esplicito e preflight omonimie del percorso condiviso `create_anagrafica`
 - nessuna deduplicazione strutturale DB introdotta
 
 Esempi validati:
@@ -3611,3 +3613,5 @@ Rettifica documentale R02 della candidata v16 — 2026-12-01 — Spostato il rif
 Rettifica documentale R03 della candidata v16 — 2026-12-01 — Aggiunta la scheda organica di operations nel modello dati. Versione candidata e storico preservati.
 
 v17 — 2026-12-07 — Consolidamento M05/T2. R03, schede events/operations, garanzie e utilizzo SQL R02. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
+
+v18 — 2026-12-07 — Recepita la policy Q1 per INACTIVE, il futuro ARCHIVED e le precondizioni amministrative. Riconciliate le schede Project/Entity con Nome, Tipologia e ACTIVE esplicito nei quattro flussi N18.

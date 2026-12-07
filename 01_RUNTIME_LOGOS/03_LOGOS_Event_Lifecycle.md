@@ -1,5 +1,5 @@
 # 03_LOGOS_Event_Lifecycle
-Versione: v18
+Versione: v19
 
 DATA: 2026-12-07
 
@@ -1754,8 +1754,9 @@ Output:
 Regole:
 
 match univoco in creazione  
-→ Select preselezionata solo per UUID ACTIVE  
-→ match INACTIVE/NULL resta informativo; assenza FK ammessa se le altre guardie sono soddisfatte  
+→ La Select ordinaria viene preselezionata solo per un UUID ACTIVE.  
+→ Se manca una selezione ACTIVE valida e il candidato canonico univoco è INACTIVE, occorre scegliere «Collega» o «Non collegare» per ciascun livello interessato (Project ed Entity). `confirm_event` verifica la scelta corrente prima di salvare.  
+→ Un candidato con Stato NULL legacy resta informativo. Non richiede una decisione inline e la FK può restare vuota se le altre guardie consentono il salvataggio.
 
 match ambiguo non risolto  
 → select vuota  
@@ -4457,3 +4458,5 @@ v16 — 2026-11-16 — N21/DOC PREPARE R03: integrati no-op, FK, preflight, PATC
 v17 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
 
 v18 — 2026-12-07 — Consolidamento M05/T2. Unica conferma, lock, preflight, intenti di scrittura, sorgente R02 e riscontro. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
+
+v19 — 2026-12-07 — Riconciliato il riepilogo del matching con il contratto T2. Distinte la decisione inline per il candidato INACTIVE univoco e la gestione informativa dello Stato NULL legacy.

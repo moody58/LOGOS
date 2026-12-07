@@ -1,5 +1,5 @@
 # LOGOS_RETOOL_RUNTIME_REAL
-Versione: v32
+Versione: v33
 
 DATA: 2026-12-07
 
@@ -5434,7 +5434,7 @@ Le prove LIVE sono osservazioni del 14–15 novembre 2026 nei perimetri indicati
 
 | Prova | Origine e data | Reperibilità | Esito e limite |
 |---|---|---|---|
-| N21/A e G0 | Regia N21, 13 novembre 2026 | `05_WORKSPACE/LOGOS_N21_CHECKPOINT_RIPRESA_COMPLETO_20261113.md` (fotografia locale), SHA-256 `7ad0bbbf7ffb8ecdf1ad4479c466d729b2632b056aec3f89c31b49358e56222e`; G0 nel checkpoint/mandato Work successivo, snapshot export (42). | N21/A è diagnosi statica D1–D7, decisioni Δ1–Δ5 e piano T01–T18. G0 PASS è un riscontro precedente sul riferimento export, non ripetuto in R03. |
+| N21/A e G0 | Regia N21, 13 novembre 2026 | `LOGOS_N21_CHECKPOINT_RIPRESA_COMPLETO_20261113.md`, SHA-256 `7ad0bbbf7ffb8ecdf1ad4479c466d729b2632b056aec3f89c31b49358e56222e` (fonte storica pre-Apply, destinazione archivistica proposta `LOGOS/99_ARCHIVIO_STRATEGICO/N21`). G0 è documentato nel mandato Work successivo, con snapshot export (42). | N21/A è diagnosi statica D1–D7 e piano T01–T18. Le decisioni Δ1–Δ5 sono nel [Match Engine](02_LOGOS_Match_Engine.md#base-n21--riconoscimento-e-associazioni). Il piano di ripresa e i vincoli pre-Apply del 13 novembre sono storici. G0 PASS è documentato dalle prove successive della Draft. |
 | B1 Prepare/Review | Preparazione del 14 novembre 2026 | `LOGOS_N21_B1_PREPARE_REVIEW_20261114(1).zip`, copia allegata alla sessione Work, report interno `LOGOS_N21_B1_PREPARE_REVIEW_20261114.md`. SHA-256 della copia `ec9b2e8c6973bd0b1be8e406c78c78bd5fb18bfc8e2234f7b65a4abdfdb2d204`. | 25/25 in preparazione, separati dal collaudo Draft. |
 | B1 Apply/Verify | Work, 14 novembre 2026 | Checkpoint conversazionale «N21/B1 · Apply e Verify» nella sessione Work del nodo. Hash autonomo non disponibile. | Source Guard e Verify 3/3, smoke Draft circoscritto. |
 | B2/R01 Prepare/Review | Preparazione del 15 novembre 2026 | `LOGOS_N21_B2_PREPARE_REVIEW_R01_20261115(1).zip`, copia allegata a Work, manifest e checkpoint interni. SHA-256 `f232d5ccb402baf5a788fb13577264d7165e39bd327a75831f0b87e3b94d072a`. | Versione R01. Il log base riporta 15/15; la review R01 riporta 16/16 includendo il lock durante il reset. |
@@ -5502,6 +5502,27 @@ I test a 390 × 844 CSS px sono stati osservati nella user-view Chrome «Preview
 | M06 Villa Sierri | Quattro varianti numerate leggibili, con Villa base presente. Nessuna preselezione e blocco canonico preservato. |
 | M07 layout | Nessuno scroll orizzontale della pagina rilevato nei due viewport (scrollWidth pari al viewport). Card e avvisi leggibili, screenshot di verifica a 375. Con scroll verticale, Select aperta e CTA raggiungibile senza attivarla. Nessuna sovrapposizione bloccante osservata. |
 
+
+## Fotografia N22 — Brand Identity Light Warm Hybrid
+
+**Draft Classic `Logos/page1`, 14 novembre 2026.** L’utente ha accettato la configurazione raggiunta e sospeso N22/W sul residuo di ordinamento mobile. L’Apply dark globale fu revocato prima dell’esecuzione. Le proprietà riportate derivano dai recap Work, dalla cronologia, dagli screenshot e da letture mirate dell’editor. La fotografia non attesta un export finale integrale, un Publish o l’identità con la Draft successiva. Il precedente export `Logos (41).json` include Primary Rust e Source Sans 3, con copertura parziale degli Apply.
+
+| App Theme · configurazione documentata | Valori |
+| --- | --- |
+| Primary / Secondary / Tertiary | Rust `#A6543D` / Terracotta `#C9785B` / Soft Accent `#E8B29C` |
+| Canvas / Primary Surface / Secondary Surface | `#F6F6F6` / `#FFFFFF` / `#FFFFFF` |
+| Primary Border / Secondary Border | Generated / `#9B8579` |
+| Dark Text / Light Text | `#1F1A17` / `#FAF6F2` |
+| Danger / Info / Warning / Success / Highlight | `#B84E4E` / `#53718C` / `#9C6500` / `#059669` / `#FDE68A` |
+| Automatic Colors, nell’ordine | `#C9785B`, `#53718C`, `#2F8A73`, `#C88A35`, `#B84E4E`, `#E8B29C`, `#F1E8E1` |
+
+Primary Rust per Gestisci eventi, Conferma evento e CTA Crea progetto/entità. Navigazione con label e bordo Primary, hover e active `#F1E8E1` riservati ai pulsanti nav. Dashboard è rimasta disabilitata. «Modifica» in Eventi ha assunto Info, preservando i colori funzionali di Approva e Scarta. I rapporti di contrasto riportati per Rust/bianco (5,31:1), Warning/bianco (4,91:1) e Secondary Border/bianco (3,49:1) riguardano le coppie misurate. Focus di «Eventi» raggiungibile in Chrome, senza contorno o ombra chiaramente visibili nella prova osservata.
+
+**Tipografia.** `Custom → Import URL` con `https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap`, default UI. IBM Plex Mono tecnico aggiunto con `https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap`, pesi 400/500. L’import e il default sono riscontrati nel pannello e Chrome ha riconosciuto Source Sans 3. Restano da verificare la copertura del peso 500 di Source Sans 3 e dei pesi 400/500 di IBM Plex Mono, gli override Inter, incluso lo stato finale di `input_home`, e i fallback. Inter e JetBrains Mono NL sono stati conservati. I fallback osservati erano browser/sistema. Body/Label anche a 12 px e metrica globale invariata. Resa mobile, pesi, altezze e spaziatura sono rinviati al polish di G25, preservando la soglia anti-autozoom di 16 CSS px per gli input pertinenti. [Criteri tipografici](../00_FONDAMENTA_PROGETTO/BRAND_IDENTITY/00_LOGOS_Typography_System.md#07--piano-di-verifica-e-criteri-di-accettazione)
+
+**Logo.** L’Inspector mostra `image1` in `container_home`, `LOGOS_Logo_Primary.png` esteso da Retool Storage, `Use legacy files` disattivato, `Hidden=false`, larghezza e altezza Auto, Aspect Ratio vuoto, Margin Normal, nessun handler. L’alt è stato osservato come `logo-logos` e `logos-logo` in riscontri diversi. In Chrome desktop il logo precede titolo e sottotitolo. Su Safari iPhone, secondo la prova utente, resta visibile al terzo posto. Lo spostamento verso sinistra non ha risolto l’ordine. Ultima coordinata orizzontale e causa del riordino non attestate. `Enable mobile layout` risultava attivo e `Show on mobile` disattivato, senza relazione causale dimostrata.
+
+**Provenienza storica.** `LOGOS_N22_BRAND_IDENTITY_WORKSPACE_20261114.zip`, collocazione archivistica `LOGOS BRAND IDENTITY/N22` sotto `08_ARCHIVE`, SHA-256 `68a3fe047d98cdb2ddbeff5f9d0daa59cce88fcb7bb60267e9ba38b66b8ca67d`. Il membro `01_CHECKPOINT_CORRENTE.md` ha SHA-256 `df967f04feccb14808d2a19806e27fdcb879a6d6e5b1d8e1f19b0770b6eadebe`. Il checkpoint intermedio conserva l’evoluzione dei gate e dei contrasti. La prosecuzione UX resta subordinata a un mandato specifico.
 
 <a id='fotografia-n20--editor-stato-nella-draft-12-novembre-2026'></a>
 
@@ -7842,7 +7863,7 @@ alfie mario rossi → ambiguità reale
 
 AUTO-SELECT:
 
-In nuova associazione, il default restituisce UUID solo per singleMatch ACTIVE. INACTIVE/NULL rimangono visibili nel repertorio. In edit il default restituisce la FK storica, con eccezione per quello stesso UUID nel mapping Disabled. Le fonti salvabili sono i valori UUID delle Select, senza cambi al data/value mapping.
+In nuova associazione il default ordinario restituisce l’UUID del `singleMatch` solo se ACTIVE. I record INACTIVE e NULL restano visibili nel repertorio. In edit il default restituisce la FK storica e il mapping Disabled conserva l’eccezione per quello stesso UUID. `confirm_event` risolve le FK finali dalla proiezione corrente, dalle Select ordinarie e dalle eventuali decisioni inline INACTIVE. Il data/value mapping delle Select ordinarie resta quello documentato.
 
 ---
 
@@ -7851,7 +7872,8 @@ COMPORTAMENTO:
 match univoco in nuovo evento:
 → singleMatch valorizzato
 → Select preselezionata se ACTIVE
-→ INACTIVE/NULL riconoscibile, Select vuota e nessun nuovo blocco per la sola assenza di associazione
+→ candidato canonico univoco INACTIVE, senza selezione ACTIVE valida o FK storica invariata: Collega/Non collegare richiesto per il livello interessato
+→ NULL legacy riconoscibile a fini informativi, con Select vuota e senza decisione inline. Restano applicabili le altre guardie.
 
 match ambiguo non risolto:
 → isAmbiguous = true
@@ -7860,23 +7882,19 @@ match ambiguo non risolto:
 → conferma disabilitata
 
 match ambiguo risolto manualmente:
-→ select valorizzata dall’utente
-→ hint rosso rimosso
-→ conferma abilitata
+→ Select valorizzata dall’utente
+→ guardia di ambiguità superata. Restano la readiness e i controlli del coordinatore.
 
 nessun match:
-→ select vuota
+→ Select vuota
 → nessun hint ambiguità
-→ conferma abilitata
+→ la sola assenza di una FK non blocca la conferma
 
 match presente + suggestion extension:
-→ singleMatch valorizzato
-→ select_project/select_entity valorizzata
-→ create_suggestion_state genera candidate più specifica
-→ requiresUserOverride = true
-→ preview_analysis_state mostra warning mirato in Da verificare
-→ container_association_suggestions mostra l’azione di creazione
-→ Conferma resta abilitata
+→ G22 gestisce l’override esplicito della proposta, separato dal salvataggio dell’evento
+→ il `singleMatch` alimenta la preselezione soltanto secondo le regole ordinarie sopra. Il warning mirato e l’azione di creazione restano nel flusso suggestion.
+
+Il Click di `button_input_confirm` delega a `confirm_event`. Il coordinatore verifica contesto, scelte correnti e guardie, inclusa quella dei comandi in edit, prima di scegliere il ramo di scrittura T2. [Event Lifecycle](03_LOGOS_Event_Lifecycle.md)
 
 ---
 
@@ -7885,7 +7903,7 @@ RISOLTO A PRIMO LIVELLO:
 ✔ logiche select non ricalcolano matching  
 ✔ preview non usa detection locale come fonte decisionale  
 ✔ hint ambiguità da isAmbiguous  
-✔ confirm guard da ambiguità non risolta  
+✔ guardia di ambiguità non risolta nel flusso ordinario  
 ✔ match state live in create flow  
 ✔ match state live in edit flow  
 ✔ priority match minimo implementato  
@@ -7897,8 +7915,7 @@ NON IMPLEMENTATO:
 
 - fuzzy matching
 - alias system
-- entity hierarchy
-- project hierarchy
+- uso delle gerarchie Project/Entity nel matcher. L’Editor Anagrafiche usa le gerarchie stabili del perimetro M05/T1.
 - deduplicazione
 - ranking avanzato
 - match engine separato come modulo autonomo
@@ -10572,10 +10589,9 @@ PRINCIPI RUNTIME
 ✔ salvataggio type da select1.value
 ✔ normalizzazione progressiva
 ✔ nessuna automazione decisionale
-✔ salvataggio project_id da select_project.value  
-✔ salvataggio entity_id da select_entity.value  
+✔ `confirm_event` risolve `project_id` e `entity_id` dalla proiezione corrente, con selezione valida, FK storica o scelta inline INACTIVE ammessa
 ✔ matching project/entity da project_state/entity_state  
-✔ confirm guard da ambiguità non risolta  
+✔ guardia di ambiguità ordinaria e verifica delle decisioni inline quando richieste
 ✔ no-op edit guard
 ✔ controlled edit cancel flow
 ✔ helper edit_mode / editing_event senza additionalScope { value }
@@ -15988,3 +16004,5 @@ v30 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti 
 v31 — 2026-11-27 — Fotografia finale M05/T1 basata sull'export nativo 53 e sugli esiti verificati. Documentate le configurazioni effettive e i limiti. La revisione R02 rettifica anche i raccordi interni interessati.
 
 v32 — 2026-12-07 — Consolidamento M05/T2. Inventario runtime effettivo, REST/SQL, ID handler, Disabled e routing nel corpo. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
+
+v33 — 2026-12-07 — Registrate la provenienza N21 e le evidenze N22 su tema, font, logo e copertura. Riconciliato il riepilogo operativo del matching con la proiezione Q2 e il coordinatore T2.
