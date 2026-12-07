@@ -1,6 +1,6 @@
-# 02_LOGOS_Match_Engine_v15
-Versione: v15
-DATA: 2026-11-20
+# 02_LOGOS_Match_Engine_v16
+Versione: v16
+DATA: 2026-12-05
 
 Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
 
@@ -465,7 +465,7 @@ Regole:
 - input_analysis_result NON sostituisce project_state
 - input_analysis_result NON sostituisce entity_state
 - input_analysis_result NON modifica select_project / select_entity
-- input_analysis_result NON modifica button_input_confirm payload
+- il payload è costruito da `confirm_event` sulla base del bundle validato e delle scelte correnti
 - input_analysis_result NON modifica confirm guard funzionale
 - input_analysis_result NON salva dati
 - input_analysis_result NON scrive DB
@@ -529,7 +529,7 @@ Regole:
 - input_analysis_result NON crea project/entity
 - input_analysis_result NON modifica create_suggestion_state
 - input_analysis_result NON modifica command_intent_state
-- input_analysis_result NON modifica button_input_confirm payload
+- il payload è costruito da `confirm_event` sulla base del bundle validato e delle scelte correnti
 - input_analysis_result NON salva dati
 - input_analysis_result NON scrive DB
 
@@ -562,7 +562,7 @@ ma continua a NON:
 
 button_input_confirm.Hidden è migrato a input_analysis_result.readiness.canShowConfirm.
 
-button_input_confirm.Disabled resta una proprietà del componente: usa readiness.canConfirm, confirm_event.isFetching e validità dei choiceValues correnti, con guardie finali nel coordinatore.
+button_input_confirm.Disabled resta una proprietà del componente: usa readiness.canConfirm, confirm_event.isFetching, validità dei choiceValues correnti e guardia di correlazione T2, con guardie finali nel coordinatore. Match Engine riguarda Project/Entity. La selezione di un’operazione avviene nel compositore di correlazione con UUID esplicito. [Disabled T2](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool)
 
 ------------------------------------------------
 ENTITÀ COINVOLTE
@@ -594,7 +594,7 @@ input_home → input_raw e invalidazione della revisione/consenso
 → decisioni INACTIVE contestuali nelle Select inline, se richieste
 → button_input_confirm delega confirm_event(begin)
 → guardie/lock, no-op e command guard → preflight e verifica fingerprint/consume-once
-→ un solo ramo insert_event oppure update_event
+→ al più una scrittura scelta dal coordinatore T2 (REST ordinario o PostgreSQL per i rami T2 dedicati)
 → dopo successo: reset, refresh e feedback/routing contestuale.
 La creazione Project/Entity resta un’azione separata già esistente, non un secondo salvataggio evento.
 
@@ -673,7 +673,7 @@ Dopo INPUT ANALYSIS RESULT — CONTROLLED UI CONSUMPTION PASS:
 - input_analysis_result non modifica select_project / select_entity
 - input_analysis_result non modifica create_suggestion_state
 - input_analysis_result non modifica command_intent_state
-- input_analysis_result non modifica button_input_confirm payload
+- `confirm_event` costruisce il payload del ramo scelto
 - input_analysis_result non salva dati
 
 Dopo INPUT ANALYSIS RESULT — VISIBILITY MIGRATION COMPLETION:
@@ -708,7 +708,7 @@ Dopo LINTING / RETOOL QUERY SAFETY PASS:
 PIPELINE MATCH
 ------------------------------------------------
 
-Pipeline match attuale post INPUT ANALYSIS RESULT VISIBILITY MIGRATION COMPLETION:
+Pipeline storica del pass INPUT ANALYSIS RESULT VISIBILITY MIGRATION COMPLETION. Nella Draft T2 `button_input_confirm` delega a `confirm_event`, che risolve le FK con la proiezione IAR e le scelte contestuali. [Conferma T2](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2)
 
 input_raw  
 → project_state / entity_state  
@@ -1095,7 +1095,7 @@ ma non risolve ambiguità.
 
 input_analysis_result non seleziona project/entity.
 input_analysis_result non cambia il confirm guard funzionale.
-input_analysis_result non modifica button_input_confirm payload.
+Il payload è costruito da `confirm_event`.
 
 Dopo Visibility Migration Completion:
 
@@ -1729,7 +1729,7 @@ Questo documento documenta solo il confine con il Match Engine:
 - input_analysis_result può comporre raw / selection / effective usability
 - input_analysis_result non calcola matching
 - input_analysis_result non modifica select_project / select_entity
-- input_analysis_result non modifica button_input_confirm payload
+- `confirm_event` costruisce il payload e risolve le FK
 
 UI Readiness / Input Analysis Result è una linea separata dal Match Engine.
 
@@ -1783,8 +1783,8 @@ Non modifica:
 - command_intent_state
 - select_project
 - select_entity
-- button_input_confirm payload
-- insert_event / update_event
+- payload del coordinatore `confirm_event`
+- query di scrittura evento
 - insert_project / insert_entity
 
 Regola:
@@ -1920,7 +1920,7 @@ e mantenere controllo utente.
 LIMITI ATTUALI
 ------------------------------------------------
 
-- nessuna gerarchia entity/project
+- Il matcher non usa la gerarchia stabile Project/Entity introdotta da M05/T1. La correlazione T2 usa una scelta esplicita e un UUID di operazione, fuori dal matching anagrafico.
 - nessun alias system
 - nessun fuzzy matching
 - nessun ranking avanzato
@@ -1938,7 +1938,7 @@ LIMITI ATTUALI
 - Linting / Retool Query Safety Pass completato senza modificare matching
 - Full Visibility Migration degli Hidden principali completata
 - button_input_confirm.Hidden migrato
-- Disabled resta proprietà del pulsante con readiness, fetching e confronto dei token; guardie finali in confirm_event
+- Disabled resta proprietà del pulsante con readiness, fetching, confronto dei token e guardia T2; guardie finali in confirm_event
 - save readiness non centralizzata
 - cleanup obsolete UI guards / query reduction non ancora eseguito
 - nessuna creazione automatica silenziosa project/entity
@@ -3122,3 +3122,5 @@ v13 — 2026-11-15 — N21, candidato PREPARE documentale. Contratto e prove nel
 v14 — 2026-11-16 — N21/DOC PREPARE R03: integrate regole B1 e varianti UX nelle sezioni di matching e suggestion.
 
 v15 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
+
+v16 — 2026-12-05 — Consolidamento M05/T2. Readiness e posizione prima della conferma ibrida. PASS limitato alle prove UAT acquisite. Riesame R03 documentale della stessa versione candidata.

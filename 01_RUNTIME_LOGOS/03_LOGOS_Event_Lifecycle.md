@@ -1,28 +1,31 @@
 # 03_LOGOS_Event_Lifecycle
-Versione: v17
+Versione: v18
 
-DATA: 2026-11-20
+DATA: 2026-12-07
 
 Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
 
-## Contratto finale Q2 — conferma unica
+<a id="contratto-finale-q2--conferma-unica"></a>
+
+
+## Conferma unica e salvataggio T2
 
 Unico ingresso ordinario: button_input_confirm → confirm_event con confirmation_action="begin". cancel invalida il consenso e non salva; resume legacy viene rifiutato. La vecchia modale è rimossa. Lo stato condiviso event_confirmation resta necessario e non è la vecchia interfaccia grafica.
 
-Il lock __logosEventConfirmPending è acquisito prima del primo await e rilasciato in finally dopo invio/reset. Il coordinatore confronta bundle completo, richiesta corrente, epoch/revisione, testo visibile/tecnico, view/edit/originalEvent, cataloghi e associationContext. Il fingerprint include le Select ordinarie, Tipo e le due Select inline. Se è richiesta una decisione, confronta il valore con choiceValues.link/skip del livello, crea il consenso transitorio con snapshotId/revision/context/fingerprint/association e lo ricontrolla dopo la pubblicazione.
+Il lock __logosEventConfirmPending è acquisito prima del primo await e rilasciato in finally dopo invio/reset. Il coordinatore confronta bundle completo, richiesta corrente, epoch/revisione, testo visibile/tecnico, view/edit/originalEvent, cataloghi e associationContext. Il fingerprint include le Select ordinarie, Tipo e le due Select inline. Il coordinatore cattura anche il contesto della correlazione T2. Se è richiesta una decisione, confronta il valore con choiceValues.link/skip del livello, crea il consenso transitorio con snapshotId/revision/context/fingerprint/association e lo ricontrolla dopo la pubblicazione.
 
-Un solo builder usa snapshot.parsed, input_raw e Tipo; ogni FK è selectedId oppure candidateId con consenso link, oppure null per skip. Command guard in edit, no-op su testo/tipo/FK e ID originale verificabile precedono la scrittura. La FK storica identica evita il nuovo gate di Stato; le nuove FK non vuote usano le righe del GET senza cache, UUID unico e Stato ACTIVE ordinario oppure INACTIVE candidato autorizzato. Anche skip di un candidato richiede il controllo del catalogo previsto dal codice. Un GET fallito o catalogo variato interrompe il percorso.
+Un solo builder usa snapshot.parsed, input_raw e Tipo; ogni FK è selectedId oppure candidateId con consenso link, oppure null per skip. Command guard in edit, no-op su testo, Tipo, FK e intenzione di correlazione e ID originale verificabile precedono la scrittura. La FK storica identica evita il nuovo gate di Stato; le nuove FK non vuote usano le righe del GET senza cache, UUID unico e Stato ACTIVE ordinario oppure INACTIVE candidato autorizzato. Anche skip di un candidato richiede il controllo del catalogo previsto dal codice. Un GET fallito o catalogo variato interrompe il percorso.
 
-Dopo preflight si ricontrollano contesto e fingerprint; consenso consume-once immediatamente prima del solo ramo update_event/insert_event. UPDATE riceve confirm_event_id dall’evento catturato, mai da una ricerca successiva; URL events?id=eq.{{ confirm_event_id }}. Solo a scrittura risolta seguono reset/feedback/refresh e ritorno contestuale. Errore di invio: «Salvataggio non verificato», input non ripulito da questo ramo, nessun retry automatico. No-op chiude edit senza UPDATE o variazione updated_at.
+Dopo il preflight il coordinatore ricontrolla contesto e fingerprint e consuma l’eventuale consenso una sola volta. Le scritture si escludono a vicenda. La tabella nel corpo descrive la matrice T2. Il no-op chiude l’edit senza UPDATE o modifica di `updated_at` quando contenuto e riferimento restano invariati e non viene aperta una nuova operazione.
 
 Limite conservato: GET e POST/PATCH sono richieste separate, senza atomicità DB della verifica di Stato. Lock e consume-once non sono idempotenza globale multi-scheda/rete. Corse reali, cancellazioni durante GET e fuori ordine hanno le coperture locali/LIVE distinte nella fotografia Runtime, non una garanzia universale.
 
-**Provenienza e limiti:** comportamento VERIFICATO LIVE nei checkpoint Q2 del 18–20 novembre 2026; in questo STEP 4 soltanto DOCUMENTATO e riconciliato sui file, senza nuovi accessi Retool/Supabase. UAT Safari UX-R1 4/4 PASS dichiarati dall’utente. Inventario 171→162 riconciliato da prove native; nessun export completo post-Delete. L08: Click «Vai agli eventi» non verificato LIVE, né PASS né FAIL. Draft non pubblicata, manutenzione ancora attiva. Il presente contenuto è PREPARE documentale per review: non attesta propria copia, verifica locale o pubblicazione Git.
+**Provenienza delle guardie Q2:** comportamento VERIFICATO LIVE nei checkpoint Q2 del 18–20 novembre 2026; in questo STEP 4 soltanto DOCUMENTATO e riconciliato sui file, senza nuovi accessi Retool/Supabase. UAT Safari UX-R1 4/4 PASS dichiarati dall’utente. Inventario 171→162 riconciliato da prove native; nessun export completo post-Delete. L08: Click «Vai agli eventi» non verificato LIVE, né PASS né FAIL. Draft non pubblicata, manutenzione ancora attiva. Il presente contenuto è PREPARE documentale per review: non attesta propria copia, verifica locale o pubblicazione Git.
 
 
 ## Conferma evento dopo N21/B2-R01
 
-Rinvio storico al Click R01 del 15 novembre 2026; nel sistema finale governa il contratto Q2 in apertura e la sorgente confirm_event in appendice. Le prove N21 restano distinte e conservate nel Runtime.
+Rinvio storico al Click R01 del 15 novembre 2026; il contratto corrente è in apertura e la postimage del coordinatore T2 è nella sezione di salvataggio sotto. Le prove N21 restano distinte e conservate nel Runtime.
 
 ## Protezione del lifecycle implementata nel database
 
@@ -272,7 +275,7 @@ Questo documento è fonte canonica per:
 - esclusione dei comandi puri dal lifecycle evento
 - comportamento lifecycle degli alias generici modifica / correggi / cambia
 - comportamento lifecycle dei command riconosciuti durante edit mode
-- guard locale in button_input_confirm contro update_event improprio da command
+- guardia di `confirm_event` contro i comandi riconosciuti e coerenti con lo snapshot corrente durante la modifica
 - distinzione tra blocco funzionale lifecycle e residuo UX visivo in edit mode
 - routing post-save nel contesto lifecycle
 - feedback temporaneo nel contesto lifecycle
@@ -376,7 +379,7 @@ Gli eventi:
 - non vengono creati da alias generici modifica / correggi / cambia
 - non vengono aggiornati in edit mode se l’input corrente è un command riconosciuto
 - non vengono aggiornati da “crea progetto...” o “crea entità...” scritti durante edit mode
-- non vengono modificati quando button_input_confirm intercetta un command fresco in edit mode
+- restano invariati quando `confirm_event` intercetta un comando fresco in edit mode e interrompe la conferma
 - non vengono modificati da ui_visibility_mode
 - non vengono modificati da input_analysis_result
 - non vengono modificati da ui_visibility_state residuo
@@ -446,7 +449,7 @@ La qualità viene migliorata progressivamente tramite:
 - guida l’utente alla lista eventi se scrive “modifica evento”
 - rende più chiaro edit mode tramite text_edit_mode_notice
 - mantiene edit mode prevalente su Command Intent
-- durante edit mode non apre Command Intent se l’utente scrive - durante edit mode blocca funzionalmente update_event se l’input è un command riconosciuto
+- in edit mode il container Command Intent resta non operativo e `confirm_event` blocca ogni ramo di scrittura se rileva un comando fresco
 - durante edit mode mostra guidance contestuale tramite text_edit_mode_notice quando viene rilevato un command
 - preserva la possibilità di annullare modifica senza salvare
 
@@ -467,7 +470,7 @@ NEW
 - può contenere FK risolte dal coordinatore: selezione valida/storica oppure candidato INACTIVE univoco con scelta esplicita
 - può usare project/entity creati inline prima del salvataggio evento
 - project/entity creati inline vengono salvati solo su conferma utente
-- evento resta NEW solo dopo Conferma evento / insert_event
+- l’evento nasce NEW dopo il riscontro dell’inserimento ordinario o dell’apertura di un’operazione con il primo evento
 - non nasce se l’input è un comando puro riconosciuto
 - non nasce dopo “crea progetto...” o “crea entità...” da command intent
 - non nasce dopo “modifica evento” usato come guida - non nasce dopo “modifica”, “correggi” o “cambia” usati come guide generiche non operative
@@ -489,7 +492,7 @@ NEW
 - ui_visibility_mode non modifica lo stato NEW
 - text_edit_mode_notice può essere mostrato durante edit mode
 - text_edit_mode_notice può mostrare warning contestuale se in edit mode viene rilevato un command
-- button_input_confirm può bloccare update_event se in edit mode l’input è un command riconosciuto
+- `button_input_confirm` delega `begin`. `confirm_event` blocca il salvataggio se il comando dello snapshot corrente corrisponde al testo normalizzato in edit
 - edit_mode / editing_event non usano più additionalScope { value }
 - resta sotto controllo utente
 
@@ -518,8 +521,10 @@ ERROR
 - non modificabile nel lifecycle attuale
 
 ------------------------------------------------
-FLUSSO ATTUALE
+FLUSSO EVENTI — FOTOGRAFIA DELL’INGRESSO E DEL ROUTING ORDINARI
 ------------------------------------------------
+
+Lo schema storico qui sotto conserva le transizioni ordinarie. Nella Draft T2 l’utente può anche correlare esplicitamente l’evento prima della conferma. La matrice dei rami T2 distingue inserimento REST, apertura con ancora, edit del contenuto e modifiche del legame.
 
 INPUT  
 ↓  
@@ -624,17 +629,11 @@ EDIT:
 - invoca il trigger unico con revisione e contesto atteso; parser e matcher canonici sono correlati alla richiesta
 - riallinea select_project / select_entity
 - preserva project_id/entity_id salvati se presenti
-- usa update_event solo se c’è una modifica reale
-- mantiene status NEW
-- aggiorna updated_at solo se c’è update_event
-- può essere annullato senza update_event
-- può essere confermato senza modifiche reali come no-op
-- aggiorna lista eventi dopo save completato quando avviene update_event
-- dopo update reale mostra feedback temporaneo
-- dopo update reale ritorna alla lista eventi
-- dopo no-op edit torna alla lista eventi senza feedback
-- azzera edit_mode dopo update reale completato
-- azzera editing_event dopo update reale completato
+- delega al coordinatore la scelta tra modifica del solo contenuto, apertura con ancora NEW, modifica del solo legame e modifica combinata. [Rami di salvataggio T2](#rami-di-salvataggio-t2)
+- mantiene status NEW. Sia le modifiche al contenuto sia quelle alla correlazione possono aggiornare `updated_at`
+- può essere annullato senza scrivere. Se contenuto e riferimento restano invariati e non viene aperta un’operazione, la conferma segue il no-op
+- dopo una scrittura riconciliata mostra il feedback, aggiorna la lista e chiude gli helper edit prima del ritorno alla lista eventi
+- dopo no-op edit torna alla lista eventi senza feedback e conserva `updated_at`
 - usa helper edit_mode / editing_event senza additionalScope { value }
 - mostra text_edit_mode_notice durante la modifica
 - edit mode prevale su Command Intent
@@ -691,9 +690,9 @@ input evento
 → insert_project / insert_entity
 → select_project / select_entity valorizzate
 → evento ancora non salvato
-→ Conferma evento
-→ insert_event
-→ NEW
+→ Conferma evento delega a `confirm_event`
+→ inserimento REST oppure apertura di operazione con primo evento, secondo l’intenzione raccolta
+→ NEW dopo il riscontro
 
 Decisione:
 
@@ -761,7 +760,7 @@ modifica / correggi / cambia
 command riconosciuto durante edit mode
 → edit mode resta attivo
 → command non viene eseguito come azione strutturale
-→ button_input_confirm blocca update_event improprio
+→ `button_input_confirm` delega `begin` e `confirm_event` blocca tutti i rami di scrittura
 → nessun project/entity viene creato
 → nessun evento viene aggiornato
 
@@ -991,7 +990,7 @@ La guard:
 - verifica edit_mode attivo
 - verifica snapshot.command?.isCommand nel risultato correlato validato
 - confronta input corrente e rawInput del command normalizzati
-- se il command è fresco e coerente con l’input corrente, blocca update_event
+- se il command è fresco e coerente con l’input corrente, il coordinatore arresta tutte le diramazioni di scrittura evento
 - mostra notifica warning
 - lascia attivo edit mode
 - non modifica payload
@@ -1002,7 +1001,7 @@ Residuo UX accettato:
 
 Sintesi / Suggerimenti associazione / Dati evento possono restare visibili anche quando in edit mode viene rilevato un command.
 
-Il residuo è accettato perché il blocco funzionale impedisce update_event e creazioni improprie.
+Il residuo è accettato perché il blocco funzionale impedisce il salvataggio evento e le creazioni improprie.
 Non correggere ora tramite input_analysis_result o Hidden multipli fuori nodo dedicato.
 
 ---
@@ -1050,12 +1049,11 @@ La visibilità si riallinea automaticamente leggendo input/edit_mode/ui_state.
 
 NO-OP EDIT GUARD:
 
-Il Click R01 esce subito se il lock della UI è attivo. Acquisisce poi testo, tipo e UUID delle Select insieme a modo edit ed evento originale. In edit, il command guard blocca un comando riconosciuto soltanto se il suo testo normalizzato coincide con l’input corrente. Il confronto no-op precede il preflight e conserva `updated_at`, come nel Gate B T03. Un edit reale con evento originale privo di ID si arresta con avviso.
+**Fotografia storica N21/B2-R01.** Il Click R01 esce subito se il lock della UI è attivo. Acquisisce poi testo, tipo e UUID delle Select insieme a modo edit ed evento originale. In edit, il command guard blocca un comando riconosciuto soltanto se il suo testo normalizzato coincide con l’input corrente. Il confronto no-op precede il preflight e conserva `updated_at`, come nel Gate B T03. Un edit reale con evento originale privo di ID si arresta con avviso.
 
-Se l’utente entra in edit mode e conferma senza modificare campi utente,
-button_input_confirm non esegue update_event.
+Nella Draft T2 il Click delega al coordinatore. `confirm_event` chiude il no-op se i campi utente e il riferimento restano invariati e non è stata richiesta l’apertura di un’operazione. Il no-op non scrive eventi.
 
-Campi confrontati:
+Campi utente confrontati:
 
 - raw_input
 - type
@@ -1086,11 +1084,11 @@ In caso di no-op edit:
 TRANSIZIONI CONSENTITE
 ------------------------------------------------
 
-NEW → NEW (EDIT)
+NEW → NEW (EDIT DEL CONTENUTO ORDINARIO)
 
-- azione: modifica evento
+- azione: modifica del solo contenuto
 - eseguita da utente
-- runtime: update_event
+- runtime: `confirm_event` → `update_event` REST. I percorsi di apertura da NEW, solo legame e combinato seguono la matrice T2.
 - status invariato
 - aggiorna raw_input
 - aggiorna amount
@@ -1102,7 +1100,7 @@ NEW → NEW (EDIT)
 - project_id/entity_id sono risolti da confirm_event usando la proiezione IAR e le scelte contestuali; le Select ordinarie rimangono fonti di selezione ACTIVE/storica.
 - Select alimentate dai repertori completi, con B1 nel default del flusso nuovo e FK originale nel default edit
 - FK storica identica: resta nel payload e salta il nuovo controllo di Stato. Nuovo UUID non vuoto: preflight ACTIVE ordinario oppure INACTIVE canonico con consenso Q2 corrente. NULL escluso dalle nuove eccezioni; assenza di associazione ammessa salvo ambiguità bloccante.
-- `update_event` riceve `confirm_event_id: originalEvent.id` con il payload in `additionalScope`; filtro URL `events?id=eq.{{ confirm_event_id }}`. Stato evento NEW governato dal lifecycle DB, distinto dallo Stato anagrafico.
+- `update_event` riceve `confirm_event_id: originalEvent.id` con il payload in `additionalScope`; filtro URL `events?id=eq.{{ confirm_event_id }}&status=eq.NEW`. La PATCH ordinaria omette `reference_id`. Il predicato NEW e la guardia DB concernono il lifecycle evento, distinto dallo Stato anagrafico.
 - aggiorna updated_at
 - al termine dell’update reale azzera edit_mode
 - al termine dell’update reale azzera editing_event
@@ -1139,11 +1137,11 @@ NEW → NEW (ANNULLA EDIT)
 
 NEW → NEW (EDIT NO-OP)
 
-- azione: conferma edit senza modifiche reali
+- azione: conferma edit con testo, Tipo, FK anagrafiche e riferimento invariati e senza apertura di un’operazione
 - eseguita da utente
-- runtime: button_input_confirm delega confirm_event, che esegue la no-op edit guard
-- status invariato
-- nessun update_event
+- runtime: `button_input_confirm` delega `confirm_event`, che chiude il no-op
+- status e riferimento invariati
+- nessuna mutazione
 - raw_input invariato
 - amount invariato
 - unit invariata
@@ -1155,7 +1153,7 @@ NEW → NEW (EDIT NO-OP)
 - ritorno alla lista eventi
 - edit_mode viene chiuso tramite window.__logos_edit_mode_value
 - editing_event viene svuotato tramite window.__logos_editing_event_value
-- button_input_confirm non usa più additionalScope { value } per resettare edit_mode / editing_event
+- `confirm_event` resetta gli helper edit tramite le chiavi `window`
 - nessun feedback mostrato
 - feedback_summary azzerato
 - ritorno immediato alla lista eventi
@@ -1227,7 +1225,7 @@ Comportamento:
 
 - l’utente resta in edit mode
 - text_edit_mode_notice mostra guidance contestuale se il command è riconosciuto
-- button_input_confirm blocca update_event prima del salvataggio
+- `button_input_confirm` delega `begin`. `confirm_event` intercetta il comando fresco dello snapshot prima del no-op e dei rami di scrittura
 - viene mostrata una notifica warning
 - nessun project/entity viene creato
 - nessun evento viene aggiornato
@@ -1531,28 +1529,11 @@ INPUT SYSTEM:
 
 ---
 
-Create flow evento ordinario:
+Create flow evento:
 
-input_home  
-→ input_raw  
-→ trigger_parse_debounced  
-→ ui_visibility_mode  
-→ command_intent_state  
-→ se NON è comando puro  
-→ parse_input_controlled  
-→ ui_state.parsed  
-→ project_state / entity_state  
-→ create_suggestion_state  
-→ input_analysis_result  
-→ eventuale insert_project / insert_entity inline su conferma utente  
-→ select_project / select_entity  
-→ select1  
-→ feedback_summary  
-→ button_input_confirm  
-→ insert_event  
-→ feedback temporaneo  
-→ Home  
-→ NEW
+`input_home` sincronizza `input_raw` e rinnova revisione e consenso per un Change non già gestito da un altro handler. Svuotare il testo azzera la bozza T2, se presente. L’analisi pubblica un bundle correlato per IAR, suggerimenti, Tipo e associazioni. L’eventuale creazione anagrafica resta separata dalla conferma evento. [Change T2](LOGOS_RETOOL_RUNTIME_REAL.md#handler-t2-input_home)
+
+Conferma evento delega `begin` a `confirm_event`. In creazione, il coordinatore sceglie l’inserimento REST con riferimento omesso o esplicito, oppure `t2_start_operation` per aprire un’operazione con il primo NEW. Se la scrittura è riconciliata e il contesto è ancora corrente, il coordinatore resetta l’input e la correlazione, mostra il feedback, aggiorna la lista e ritorna a Home dopo 1800 ms.
 
 Command flow strutturale:
 
@@ -1605,34 +1586,14 @@ e non lascia che Command Intent prenda controllo del flow.
 
 Questo evita che una modifica evento venga interrotta da un comando scritto per errore.
 
-Dopo Input Context Consistency:
-
-se l’utente scrive un command riconosciuto durante edit mode,
-il sistema non lo salva come modifica evento.
-
-button_input_confirm blocca update_event tramite guard locale,
-mostra una notifica warning e mantiene l’utente in edit mode.
+In edit, `button_input_confirm` delega `begin`. `confirm_event` confronta il testo normalizzato con il comando fresco dello snapshot corrente. In caso di corrispondenza mostra un avviso e mantiene l’edit senza mutazioni.
 
 Percorsi possibili:
 
-1. Conferma con modifica reale:
-button_input_confirm  
-→ feedback_summary  
-→ update_event  
-→ events_new refresh  
-→ reset edit_mode / editing_event senza additionalScope { value }  
-→ feedback temporaneo  
-→ Lista eventi  
-→ NEW
+1. Conferma con modifica reale. Il coordinatore sceglie il ramo T2 secondo contenuto e intenzione di correlazione. Con scrittura riconciliata e contesto ancora corrente, azzera input e correlazione, mostra il feedback, aggiorna `events_new`, resetta gli helper edit e torna alla lista dopo 1800 ms.
+2. Conferma senza variazioni di contenuto o legame e senza apertura di un’operazione. Il no-op di `confirm_event` azzera correlazione e helper edit e torna subito alla lista senza mutazioni o feedback.
 
-1. Conferma senza modifiche reali:
-button_input_confirm  
-→ no-op edit guard  
-→ nessun update_event  
-→ reset edit_mode / editing_event senza additionalScope { value }  
-→ NEW
-
-1. Annulla:
+3. Annulla:
 btn_cancel_edit  
 → reset edit_mode / editing_event senza additionalScope { value }  
 → nessun update_event  
@@ -1640,7 +1601,7 @@ btn_cancel_edit
 → nessun feedback  
 → Lista eventi
 
-1. Cancel create/input:
+4. Cancel create/input:
 
 input in creazione  
 → Torna alla home  
@@ -1675,12 +1636,12 @@ edit_mode:
 
 - distingue create flow da edit flow
 - abilita Annulla
-- permette a button_input_confirm di scegliere insert_event oppure update_event
+- contribuisce alla scelta del ramo nel coordinatore `confirm_event`, compresi i percorsi T2.
 
 editing_event:
 
-- conserva l’evento NEW attualmente in modifica
-- permette il confronto no-op con i dati originali
+- conserva l’evento NEW e il suo `reference_id` nello snapshot d’edit
+- permette il confronto no-op con i dati originali e fornisce il riferimento atteso ai rami T2
 - viene azzerato quando l’edit termina
 
 Dopo Linting / State Helper Cleanup,
@@ -1716,23 +1677,12 @@ btn_cancel_edit:
 - valorizza window.__logos_editing_event_value = null
 - rilancia editing_event
 
-button_input_confirm:
+Pulsante di conferma e coordinatore:
 
-- in caso di no-op edit, resetta edit_mode / editing_event tramite chiavi window
-- in caso di update reale, dopo save ed events_new refresh resetta edit_mode / editing_event tramite chiavi window
-
-button_input_confirm:
-
-- in caso di update reale crea feedback_summary
-- dopo update reale mostra feedback temporaneo
-- dopo feedback torna alla lista eventi
-- in caso di no-op edit non mostra feedback
-- in caso di command riconosciuto durante edit mode blocca update_event tramite guard locale
-- mostra notifica warning
-- non chiude edit_mode
-- non azzera editing_event
-- non modifica payload
-- non modifica button_input_confirm.Disabled
+- `button_input_confirm` delega `begin`.
+- `confirm_event` applica la guardia dei comandi freschi in edit. Se scatta, mostra l’avviso e lascia attivi `edit_mode` ed `editing_event`.
+- Il coordinatore resetta gli helper edit nel no-op o dopo la scrittura riconciliata con contesto ancora corrente. Il no-op torna alla lista senza feedback. Dopo il salvataggio, il coordinatore gestisce feedback e routing.
+- `Disabled` resta una proprietà del pulsante, con le condizioni documentate nel [wiring T2](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool).
 
 cancel contestuale:
 
@@ -1971,6 +1921,7 @@ Tabelle principali:
 - events
 - projects
 - entities
+- operations
 
 ---
 
@@ -1980,16 +1931,17 @@ Ruolo DB:
 - persistenza stato
 - fetch lista eventi
 - update status
-- update eventi NEW
+- aggiornamento dei NEW e applicazione dei vincoli lifecycle
+- identità persistente `operations` e garanzia del legame minimo a fine transazione
 
 ---
 
-Il database NON:
+Responsabilità esterne al database:
 
 - interpreta input
 - normalizza
-- valida
-- decide stato
+- valuta le scelte semantiche di input o anagrafica
+- decide autonomamente la transizione di business
 - gestisce semantica
 - mantiene storico revisioni
 - decide type
@@ -2027,14 +1979,679 @@ Campi evento principali:
 - payload
 - status
 - updated_at
+- reference_id
+
+### Rami di salvataggio T2
+
+| Ramo | Scrittura e guardia | Esito |
+| --- | --- | --- |
+| Inserimento ordinario | `insert_event` REST crea un NEW. Omette `reference_id` senza correlazione e lo include con scelta esplicita di operazione esistente. | Una rappresentazione, con stato e riferimento attesi. |
+| Edit del solo contenuto | `update_event` REST su ID e NEW. Il body omette `reference_id`. | Una rappresentazione. Il legame resta invariato. |
+| Apertura | RPC PostgreSQL `t2_start_operation`. Per NEW esistente, ID catturato e riferimento precedente atteso, NULL incluso. | Una coppia di UUID, GET REST evento e SELECT SQL operazione. |
+| Sola correlazione | RPC PostgreSQL `t2_set_event_reference` su NEW con riferimento atteso e nuovo | UUID evento e legame atteso, quindi GET REST. |
+| Combinata R02 | `t2_patch_event` SQL, 11 bind, ID/NEW/atteso NULL-safe | Un `event_id` scalare, seguito da GET REST coerente per ID, stato, contenuto e legame. |
+
+Nel combinato `confirm_event` blocca contenuto indefinito prima dell’invio e conserva la semantica dei NULL espliciti. Normalizza risultati SQL per righe, colonne o involucro `data`. Nel combinato `event_id: null` segnala che l’UPDATE non ha aggiornato righe. Un formato anomalo, un GET incoerente o un timeout con GET coerente richiedono riconciliazione con input preservato. Nessun reinvio automatico. Il reset e il feedback seguono il successo riscontrato. SQLSTATE 55P03, 23514 e 23503 corrispondono rispettivamente a contesa advisory, violazione di guardia e FK. Il codice non garantisce idempotenza globale né rileva ogni modifica concorrente al solo contenuto. [Query e configurazioni](LOGOS_RETOOL_RUNTIME_REAL.md#sql-t2-retool)
+
+### Sorgente confirm_event R02
+
+**DOCUMENTATO** dal sorgente R02 e **VERIFICATO LIVE** per il corpo riletto integralmente nell’editor della Draft. Il perimetro di riscontro è il singolo oggetto, con export integrale post-R02 NON ACQUISITO.
+
+#### Coordinatore JavaScript
+
+Membro `postimage/confirm_event.js`, 26540 byte, SHA-256 `569abcf44b36ebb263a20102a2c76b4116c8d4155dfd10f4aedbb7c0f722cfde` (senza terminatore finale). EOL di visualizzazione secondo il Markdown.
+
+```js
+// Q2 inline coordinator: only the normal final confirmation may begin saving.
+const action = typeof confirmation_action === "undefined" ? "begin" : confirmation_action;
+if (action === "cancel") {
+  window.__logosConsentEpoch = (window.__logosConsentEpoch || 0)+1;
+  window.__logosPendingConsent = null;
+  await event_confirmation.setValue(null);
+  return;
+}
+if (action !== "begin") {
+  utils.showNotification({title:"Conferma non disponibile",description:"Usa il pulsante Conferma evento sotto la Sintesi.",notificationType:"warning"});
+  return;
+}
+if (window.__logosEventConfirmPending) return;
+window.__logosEventConfirmPending = true;
+try {
+const warnFresh = () => utils.showNotification({title:"Analisi da aggiornare",description:"Modifica il testo o riapri Home per aggiornare l’analisi, poi premi Conferma.",notificationType:"warning"});
+const t2Uuid = value => typeof value === "string" &&
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+const t2HasReference = row => Boolean(row && Object.prototype.hasOwnProperty.call(row, "reference_id") &&
+  (row.reference_id === null || t2Uuid(row.reference_id)));
+const t2Key = () => edit_mode.data === true ? editing_event.data?.id : "new";
+const t2Draft = () => {
+  const draft = window.__logosT2Draft;
+  return draft && draft.key === t2Key() ? draft : null;
+};
+const clearT2 = async () => {
+  if (!window.__logosT2Draft) return;
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+};
+const snapshot = ui_state.value?.analysis;
+const analysis = input_analysis_result.value;
+const liveSnapshotValid = () => Boolean(snapshot && snapshot.status === "complete" &&
+  snapshot.id === ui_state.value?.analysis?.id && snapshot.id === window.__logosAnalysisCurrentRequest &&
+  snapshot.revision === String(window.__logosAnalysisEpoch || 0) && snapshot.revision === analysis_revision.value &&
+  snapshot.raw === input_home.value && snapshot.raw === input_raw.value && snapshot.raw.trim() &&
+  snapshot.context === JSON.stringify([String(ui_state.value?.view || "home"),edit_mode.data === true,
+    edit_mode.data === true ? editing_event.data || null : null]) &&
+  snapshot.catalogue === JSON.stringify([projects_list.data || [],entities_list.data || []]));
+const fingerprint = () => JSON.stringify([
+  String(window.__logosAnalysisEpoch || 0),String(window.__logosConsentEpoch || 0),
+  input_home.value,input_raw.value,ui_state.value?.view,
+  edit_mode.data === true,edit_mode.data === true ? editing_event.data : null,
+  select_project.value || null,select_entity.value || null,select1.value || "Evento",
+  select_inline_inactive_project.value || null,select_inline_inactive_entity.value || null,
+  t2Draft()?.mode || "keep",t2Draft()?.selectedId || null,t2Draft()?.loading === true
+]);
+if (!liveSnapshotValid() ||
+    snapshot.id !== window.__logosAnalysisCurrentRequest ||
+    analysis?.analysis?.id !== snapshot.id || !analysis?.readiness?.canConfirm ||
+    analysis.associationContext !== JSON.stringify([snapshot.id,select_project.value || null,select_entity.value || null,
+      String(select1.value || "Evento"),edit_mode.data === true,edit_mode.data === true ? editing_event.data : null])) {
+  warnFresh();return;
+}
+const initialFingerprint = fingerprint();
+const association = analysis.association;
+let consent = null;
+const consentIsCurrent = () => Boolean(consent &&
+  window.__logosPendingConsent?.id === consent.id && event_confirmation.value?.id === consent.id &&
+  consent.snapshotId === snapshot.id && consent.revision === snapshot.revision &&
+  consent.context === snapshot.context && consent.fingerprint === fingerprint() &&
+  input_analysis_result.value?.readiness?.canConfirm === true &&
+  input_analysis_result.value?.associationContext === analysis.associationContext &&
+  JSON.stringify(input_analysis_result.value?.association) === JSON.stringify(consent.association) &&
+  !window.__logosConsumedConsent?.has(consent.id));
+if (Object.values(association).some(x => x.requiresDecision)) {
+  const choices = {};
+  for (const [layer,control] of [["project",select_inline_inactive_project],["entity",select_inline_inactive_entity]]) {
+    const entry = association[layer];
+    if (!entry.requiresDecision) continue;
+    const value = control.value;
+    choices[layer] = typeof value === "string" && value && value === entry.choiceValues?.link ? "link"
+      : typeof value === "string" && value && value === entry.choiceValues?.skip ? "skip" : null;
+    if (!choices[layer]) {
+      utils.showNotification({title:"Scegli come proseguire",description:"Per ogni voce inattiva scegli Collega oppure Non collegare. Se i dati sono cambiati, ripeti la scelta.",notificationType:"warning"});
+      return;
+    }
+  }
+  const id = snapshot.id+":"+String((window.__logosConsentSerial || 0)+1);
+  window.__logosConsentSerial = (window.__logosConsentSerial || 0)+1;
+  consent = {id,snapshotId:snapshot.id,revision:snapshot.revision,context:snapshot.context,
+    fingerprint:initialFingerprint,association:JSON.parse(JSON.stringify(association)),
+    projectChoice:choices.project || null,entityChoice:choices.entity || null};
+  window.__logosPendingConsent = consent;
+  await event_confirmation.setValue(consent);
+  if (fingerprint() !== initialFingerprint || !liveSnapshotValid() || !consentIsCurrent()) {warnFresh();return;}
+}
+const finalAssociationId = layer => association[layer].requiresDecision
+  ? consent?.[layer+"Choice"] === "link" ? association[layer].candidateId : null
+  : association[layer].selectedId;
+const verifiesInactiveCandidate = layer => Boolean(consent && association[layer].requiresDecision);
+const consumeConsent = async () => {
+  if (!consent) return true;
+  window.__logosConsumedConsent = window.__logosConsumedConsent || new Set();
+  if (!consentIsCurrent()) return false;
+  window.__logosConsumedConsent.add(consent.id);
+  window.__logosPendingConsent = null;
+  await event_confirmation.setValue(null);
+  return true;
+};
+
+
+// --- INSERT / UPDATE SWITCH ---
+const parsed = snapshot.parsed;
+
+const payload = {
+  raw_input: input_raw.value,
+  type: select1.value || "Evento",
+  amount: parsed.amount,
+  unit: parsed.unit,
+  event_date: parsed.event_date,
+  project_id: finalAssociationId("project"),
+  entity_id: finalAssociationId("entity")
+};
+
+// --- NO-OP EDIT GUARD ---
+// Se siamo in edit mode ma il payload non cambia nulla,
+// non eseguiamo update_event e non aggiorniamo updated_at.
+
+const originalEvent = editing_event.data;
+const wasEditMode = edit_mode.data;
+if (wasEditMode && (!t2Uuid(originalEvent?.id) || originalEvent.status !== "NEW" ||
+    !t2HasReference(originalEvent))) {
+  utils.showNotification({title:"Evento non verificabile",description:"Ricarica la lista e riapri il NEW.",notificationType:"warning"});
+  return;
+}
+const expectedReference = wasEditMode ? originalEvent.reference_id : null;
+const draft = t2Draft();
+const correlationMode = draft?.mode || "keep";
+const selectedOperation = draft?.options?.find(option => option.id === draft.selectedId);
+if (!["keep","new","existing","remove"].includes(correlationMode) ||
+    (correlationMode === "existing" && (!selectedOperation || draft.loading || !t2Uuid(selectedOperation.id))) ||
+    (correlationMode === "remove" && (!wasEditMode || expectedReference === null))) {
+  utils.showNotification({title:"Scelta correlazione incompleta",description:"Seleziona un’operazione o mantieni il collegamento attuale.",notificationType:"warning"});
+  return;
+}
+const nextReference = correlationMode === "existing" ? selectedOperation.id :
+  correlationMode === "remove" ? null : expectedReference;
+const correlationChanged = correlationMode === "new" || nextReference !== expectedReference;
+
+// --- EDIT MODE COMMAND GUARD ---
+// In edit mode un command riconosciuto non deve diventare update_event.
+// Esempi:
+// - modifica
+// - correggi
+// - cambia
+// - crea progetto test
+// - crea entità test
+//
+// Non salva.
+// Non crea project/entity.
+// Non chiude edit mode.
+// L’utente può correggere l’input oppure premere Annulla modifica.
+
+const normalizeCommandText = (value) => {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const currentInputForCommandGuard = normalizeCommandText(input_raw.value);
+const commandRawForGuard = normalizeCommandText(snapshot.command?.rawInput);
+
+const isFreshCommandInEditMode =
+  wasEditMode === true &&
+  snapshot.command?.isCommand === true &&
+  currentInputForCommandGuard &&
+  commandRawForGuard === currentInputForCommandGuard;
+
+if (isFreshCommandInEditMode) {
+  utils.showNotification({
+    title: "Comando non disponibile durante la modifica",
+    description: "Completa la modifica dell’evento oppure premi Annulla modifica prima di usare un comando.",
+    notificationType: "warning"
+  });
+
+  return;
+}
+
+const normalizeComparable = (value) => {
+  if (value === undefined || value === "") return null;
+  return value;
+};
+
+const normalizeNumberComparable = (value) => {
+  if (value === undefined || value === null || value === "") return null;
+  const n = Number(value);
+  return Number.isNaN(n) ? value : n;
+};
+
+// Confronto no-op basato solo sui campi modificabili dall'utente.
+// amount / unit / event_date sono derivati dal parser:
+// se l'utente non cambia input, non devono generare update_event.
+
+const sameText =
+  String(normalizeComparable(payload.raw_input) || "") ===
+  String(normalizeComparable(originalEvent?.raw_input) || "");
+
+const sameType =
+  String(normalizeComparable(payload.type) || "Evento") ===
+  String(normalizeComparable(originalEvent?.type) || "Evento");
+
+const sameProject =
+  String(normalizeComparable(payload.project_id) || "") ===
+  String(normalizeComparable(originalEvent?.project_id) || "");
+
+const sameEntity =
+  String(normalizeComparable(payload.entity_id) || "") ===
+  String(normalizeComparable(originalEvent?.entity_id) || "");
+
+const sameOrdinaryContent = Boolean(wasEditMode && originalEvent &&
+  sameText && sameType && sameProject && sameEntity);
+const isSamePayload = sameOrdinaryContent && !correlationChanged;
+
+if (isSamePayload) {
+  // reset edit mode senza salvare
+  if (!await consumeConsent()) return;
+  await clearT2();
+  window.__logosAnalysisEpoch = (window.__logosAnalysisEpoch || 0)+1;
+  await analysis_revision.setValue(String(window.__logosAnalysisEpoch));
+  if (window.__parseTimer) {
+    clearTimeout(window.__parseTimer);
+    window.__parseTimer = null;
+  }
+
+  trigger_parse_debounced.cancel?.();
+
+  window.__logos_edit_mode_value = false;
+await edit_mode.trigger();
+
+window.__logos_editing_event_value = null;
+await editing_event.trigger();
+
+  window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+  await input_home.setValue("");
+  await input_raw.setValue("");
+
+  select_project.clearValue();
+  select_entity.clearValue();
+  select1.clearValue?.();
+
+  ui_state.setValue({
+  ...ui_state.value,
+  view: "events",
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "idle",
+  feedback_text: null,
+  feedback_project: null,
+  feedback_summary: null
+});
+
+  container_input.setHidden(true);
+  container_home.setHidden(true);
+  container_feedback.setHidden(true);
+  container_events_list.setHidden(false);
+
+  return;
+}
+
+const feedbackText = input_raw.value;
+const feedbackProject = (projects_list.data || []).find(x => x.id === payload.project_id)?.name || null;
+const feedbackEntity = (entities_list.data || []).find(x => x.id === payload.entity_id)?.name || null;
+
+const formatFeedbackDate = (dateStr) => {
+  if (!dateStr) return "—";
+  const [y, m, d] = String(dateStr).split("-");
+  if (!y || !m || !d) return "—";
+  return `${d}/${m}/${y}`;
+};
+
+const formatFeedbackAmount = (amount, unit) => {
+  const num = Number(amount);
+
+  if (!Number.isFinite(num) || !unit) return "—";
+
+  if (unit === "euro") {
+    return `${num.toLocaleString("it-IT", {
+      useGrouping: true,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })} €`;
+  }
+
+  if (unit === "minuti") {
+    return `${num.toLocaleString("it-IT", {
+      useGrouping: true,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    })} minuti`;
+  }
+
+  return `${num.toLocaleString("it-IT")} ${unit}`;
+};
+
+const feedbackSummary = {
+  type: payload.type || "Evento",
+  date: formatFeedbackDate(payload.event_date),
+  amount: formatFeedbackAmount(payload.amount, payload.unit),
+  project: feedbackProject || "—",
+  entity: feedbackEntity || "—",
+  text: feedbackText || "—"
+};
+
+// Verifica soltanto le nuove FK non vuote usando il risultato del GET senza cache.
+const associationsToVerify = [
+  { layer:"project", label: "Progetto", id: payload.project_id || (consent && association.project.requiresDecision ? association.project.candidateId : null), unchanged: wasEditMode && sameProject && !verifiesInactiveCandidate("project"), query: projects_list },
+  { layer:"entity", label: "Entità", id: payload.entity_id || (consent && association.entity.requiresDecision ? association.entity.candidateId : null), unchanged: wasEditMode && sameEntity && !verifiesInactiveCandidate("entity"), query: entities_list }
+].filter(({ id, unchanged }) => id && !unchanged);
+
+const warn = (title, description) => utils.showNotification({
+  title,
+  description,
+  notificationType: "warning"
+});
+
+if (wasEditMode && !originalEvent?.id) {
+  warn("Evento non verificabile", "Riapri l’evento prima di salvare.");
+  return;
+}
+
+
+  const results = await Promise.all(associationsToVerify.map(async ({ layer, label, id, query }) => {
+    try {
+      const rows = await query.trigger();
+      const frozenCatalogue = JSON.parse(snapshot.catalogue)[layer === "project" ? 0 : 1];
+      if (JSON.stringify(rows) !== JSON.stringify(frozenCatalogue)) {
+        return {label,reason:"Elenco anagrafiche cambiato: aggiorna l’analisi"};
+      }
+      const matches = Array.isArray(rows) ? rows.filter(row => row?.id === id) : [];
+      if (matches.length !== 1 || !["ACTIVE", "INACTIVE", null].includes(matches[0].status)) {
+        return { label, reason: "Stato non verificabile" };
+      }
+      const expected = verifiesInactiveCandidate(layer) ? "INACTIVE" : "ACTIVE";
+      return matches[0].status === expected ? null : { label, reason: "Stato anagrafica cambiato" };
+    } catch {
+      return { label, reason: "Stato non verificabile" };
+    }
+  }));
+
+  const blocked = results.find(Boolean);
+  if (blocked) {
+    warn(blocked.reason, `${blocked.label}: riapri Home o modifica il testo per aggiornare l’analisi, poi premi Conferma.`);
+    return;
+  }
+
+  if (
+    edit_mode.data !== wasEditMode ||
+    (wasEditMode && editing_event.data?.id !== originalEvent.id) ||
+    input_raw.value !== payload.raw_input ||
+    (select1.value || "Evento") !== payload.type ||
+    fingerprint() !== initialFingerprint ||
+    !liveSnapshotValid() ||
+    (consent && !consentIsCurrent())
+  ) {
+    warn("Dati evento cambiati", "Controlla i dati correnti e premi di nuovo Conferma.");
+    return;
+  }
+
+  // Consume once, immediately before the only persistence branch.
+  if (consent) {
+    if (!await consumeConsent()) return;
+    if (fingerprint() !== initialFingerprint || !liveSnapshotValid()) {warnFresh();return;}
+  }
+  // One write for each confirmation. Follow-up queries are read-only.
+  const call = (query, scope) => new Promise((resolve,reject) => {
+    const run = query.trigger({ additionalScope:scope, onSuccess:resolve, onFailure:reject });
+    Promise.resolve(run).catch(reject);
+  });
+  const resultRow = (rows, allowConflict = false) => {
+    if (allowConflict && Array.isArray(rows) && rows.length === 0) throw { t2Conflict:true };
+    if (!Array.isArray(rows) || rows.length !== 1 || !rows[0] || typeof rows[0] !== "object") {
+      throw new Error("Rappresentazione evento inattesa");
+    }
+    return rows[0];
+  };
+  // Classic SQL can return rows or an object of column arrays.
+  const sqlRow = (result, columns) => {
+    const data = result && Object.keys(result).length === 1 &&
+      Object.prototype.hasOwnProperty.call(result, "data") ? result.data : result;
+    if (Array.isArray(data)) {
+      const row = resultRow(data);
+      if (columns.every(key => Object.prototype.hasOwnProperty.call(row, key))) return row;
+    } else if (data && typeof data === "object" &&
+        Object.keys(data).length === columns.length &&
+        columns.every(key => Array.isArray(data[key]) && data[key].length === 1)) {
+      return Object.fromEntries(columns.map(key => [key, data[key][0]]));
+    }
+    throw new Error("Risposta SQL non riconciliata");
+  };
+  const errorCode = (error, depth = 0) => {
+    if (depth > 4 || error == null) return null;
+    if (typeof error === "string") {
+      try { return errorCode(JSON.parse(error),depth + 1); }
+      catch {
+        return /(?:["'](?:code|sqlstate|sqlState)["']\s*:\s*["']|\bSQLSTATE[\s:=\[]+)(23514|23503|55P03|42501)\b/i.exec(error)?.[1]?.toUpperCase() || null;
+      }
+    }
+    if (typeof error !== "object") return null;
+    for (const state of [error.code, error.sqlState, error.sqlstate]) {
+      if (["23514","23503","55P03","42501"].includes(state)) return state;
+    }
+    for (const part of [error.data,error.body,error.response,error.error,error.message,error.cause,error.metadata]) {
+      const code = errorCode(part,depth + 1);
+      if (code) return code;
+    }
+    return null;
+  };
+  const verifyEvent = (row, id, reference, checkReference) => {
+    if (!t2Uuid(row.id) || (id && row.id !== id) || row.status !== "NEW" ||
+        !t2HasReference(row) || (checkReference && row.reference_id !== reference)) {
+      throw new Error("Identità o correlazione non riconciliata");
+    }
+  };
+  const verifyContent = row => {
+    for (const [key,value] of Object.entries(payload)) {
+      if (value === undefined) continue;
+      const normalize = key === "amount" ? normalizeNumberComparable : normalizeComparable;
+      if (!Object.prototype.hasOwnProperty.call(row,key) || normalize(row[key]) !== normalize(value)) {
+        throw new Error("Contenuto evento non riconciliato");
+      }
+    }
+  };
+
+  let sqlWriteReturned = false;
+  let eventReadbackStarted = false;
+  const readSavedEvent = (id) => {
+    eventReadbackStarted = true;
+    return call(t2_read_event, {t2_event_id:id});
+  };
+  let committedReference;
+  let observedEventId = wasEditMode ? originalEvent.id : null;
+  const eventBody = { ...payload, updated_at:new Date().toISOString() };
+  try {
+    if (correlationMode === "new") {
+      const rpcBody = {
+        p_raw_input:payload.raw_input, p_type:payload.type, p_amount:payload.amount ?? null,
+        p_unit:payload.unit ?? null, p_event_date:payload.event_date ?? null,
+        p_project_id:payload.project_id ?? null, p_entity_id:payload.entity_id ?? null,
+        ...(wasEditMode ? {p_existing_event_id:originalEvent.id,p_expected_reference_id:expectedReference} : {})
+      };
+      const reply = await call(t2_start_operation,{t2_body:rpcBody});
+      sqlWriteReturned = true;
+      const row = sqlRow(reply, ["operation_id", "event_id"]);
+      if (!t2Uuid(row.operation_id) || !t2Uuid(row.event_id) ||
+          (wasEditMode && row.event_id !== originalEvent.id)) {
+        throw new Error("Identità RPC non riconciliata");
+      }
+      observedEventId = row.event_id;
+      const [events,operations] = await Promise.all([
+        readSavedEvent(row.event_id),
+        call(t2_read_operation,{t2_operation_id:row.operation_id})
+      ]);
+      const savedEvent = resultRow(events);
+      verifyEvent(savedEvent,row.event_id,row.operation_id,true);
+      verifyContent(savedEvent);
+      if (sqlRow(operations, ["id"]).id !== row.operation_id) throw new Error("Operazione non riletta");
+      committedReference = row.operation_id;
+    } else if (wasEditMode && correlationChanged && sameOrdinaryContent) {
+      const reply = await call(t2_set_event_reference,{t2_body:{
+        p_event_id:originalEvent.id, p_expected_reference_id:expectedReference, p_new_reference_id:nextReference
+      }});
+      sqlWriteReturned = true;
+      const row = sqlRow(reply, ["event_id", "reference_id"]);
+      if (row.event_id !== originalEvent.id || !t2HasReference(row) || row.reference_id !== nextReference) {
+        throw new Error("Correlazione RPC non riconciliata");
+      }
+      const savedEvent = resultRow(await readSavedEvent(originalEvent.id));
+      verifyEvent(savedEvent, originalEvent.id, nextReference, true);
+      committedReference = row.reference_id;
+    } else if (wasEditMode && correlationChanged) {
+      // Preserve the difference between absent fields and an explicitly requested NULL.
+      if (Object.values(payload).some(value => value === undefined)) {
+        warn("Modifica incompleta", "Rianalizza l’evento prima di confermare.");
+        return;
+      }
+      const reply = await call(t2_patch_event, {
+        confirm_event_id: originalEvent.id,
+        t2_expected_reference_id: expectedReference,
+        t2_body: { ...eventBody, reference_id: nextReference }
+      });
+      sqlWriteReturned = true;
+      const { event_id } = sqlRow(reply, ["event_id"]);
+      if (event_id === null) throw { t2Conflict: true };
+      if (event_id !== originalEvent.id) throw new Error("ID aggiornato non riconciliato");
+      const row = resultRow(await readSavedEvent(event_id));
+      verifyEvent(row, event_id, nextReference, true);
+      verifyContent(row);
+      committedReference = row.reference_id;
+    } else if (wasEditMode) {
+      const row = resultRow(await call(update_event, {
+        confirm_event_id: originalEvent.id, t2_body: eventBody
+      }), true);
+      verifyEvent(row, originalEvent.id, nextReference, false);
+      verifyContent(row);
+      committedReference = row.reference_id;
+    } else {
+      const body = {...eventBody,status:"NEW",payload:{},
+        ...(correlationChanged ? {reference_id:nextReference} : {})};
+      const row = resultRow(await call(insert_event,{t2_body:body}));
+      verifyEvent(row,null,nextReference,true);
+      verifyContent(row);
+      committedReference = row.reference_id;
+    }
+  } catch (error) {
+    const code = errorCode(error);
+    const description = error?.t2Conflict ? "L’evento o il riferimento atteso è cambiato."
+      : sqlWriteReturned ? "La query SQL ha risposto, ma il risultato non è stato riconciliato."
+      : code === "23514" ? "Controlla lo stato e il collegamento. L’ultimo legame non può essere rimosso."
+      : code === "23503" ? "Il riferimento selezionato non è più verificabile."
+      : code === "55P03" ? "L’operazione è occupata da una modifica concorrente."
+      : code === "42501" ? "La risorsa non è autorizzata alla scrittura."
+      : "La scrittura potrebbe essere avvenuta. Verifica prima di riprovare.";
+    if (observedEventId && !eventReadbackStarted) {
+      try {
+        resultRow(await call(t2_read_event,{t2_event_id:observedEventId}));
+      } catch {
+        // The current form stays intact if independent readback is unavailable.
+      }
+    }
+    warn("Salvataggio non confermato",description + " L’input è conservato. Riconcilia lo stato prima di un nuovo invio.");
+    return;
+  }
+  if (fingerprint() !== initialFingerprint || !liveSnapshotValid()) {
+    warn("Evento salvato", "La vista è cambiata durante l’invio. Controlla il risultato nella lista eventi.");
+    return;
+  }
+  if (correlationMode === "new") feedbackSummary.operation = "Nuova correlazione aperta";
+  else if (correlationMode === "remove") feedbackSummary.operation = "Correlazione rimossa";
+  else if (committedReference) feedbackSummary.operation =
+    selectedOperation?.id === committedReference ? selectedOperation.label : "Operazione associata";
+// Mantieni il lock anche durante il reset e la transizione al feedback.
+// Il finally è posto a fine handler per coprire entrambe le fasi.
+
+window.__logosAnalysisEpoch = (window.__logosAnalysisEpoch || 0)+1;
+await analysis_revision.setValue(String(window.__logosAnalysisEpoch));
+await clearT2();
+// RESET INPUT / SELECT PRIMA DEL FEEDBACK
+// Motivo: input_home.setValue("") può attivare handler di change.
+// Quindi il feedback va impostato come ultimo stato UI visibile.
+
+if (window.__parseTimer) {
+  clearTimeout(window.__parseTimer);
+  window.__parseTimer = null;
+}
+
+trigger_parse_debounced.cancel?.();
+
+window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue("");
+await input_raw.setValue("");
+
+select_project.clearValue();
+select_entity.clearValue();
+select1.clearValue?.();
+
+// MOSTRA FEEDBACK COME ULTIMO STATO UI
+ui_state.setValue({
+  ...ui_state.value,
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "success",
+  view: "feedback",
+  feedback_text: feedbackText,
+  feedback_project: feedbackProject,
+  feedback_summary: feedbackSummary
+});
+
+// ALLINEAMENTO CONTAINER ESPLICITO
+container_home.setHidden(true);
+container_input.setHidden(true);
+container_events_list.setHidden(true);
+container_feedback.setHidden(false);
+
+// ora la lista legge il dato aggiornato
+await events_new.trigger();
+
+// reset edit mode dopo il salvataggio
+if (wasEditMode) {
+  window.__logos_edit_mode_value = false;
+  await edit_mode.trigger();
+
+  window.__logos_editing_event_value = null;
+  await editing_event.trigger();
+}
+
+// --- AUTO RETURN AFTER FEEDBACK ---
+// Nuovo evento: feedback breve → Home
+// Modifica evento reale: feedback breve → Lista eventi
+// Gestito qui per evitare conflitti con insert_event/update_event success handlers.
+
+const returnViewAfterFeedback = wasEditMode ? "events" : "home";
+const feedbackEpoch = window.__logosAnalysisEpoch;
+
+if (window.__logos_feedback_timer) {
+  clearTimeout(window.__logos_feedback_timer);
+  window.__logos_feedback_timer = null;
+}
+
+window.__logos_feedback_timer = setTimeout(() => {
+  if (window.__logosAnalysisEpoch !== feedbackEpoch) return;
+  ui_state.setValue({
+    ...ui_state.value,
+    view: returnViewAfterFeedback,
+    parsed: {
+      amount: null,
+      unit: null,
+      event_date: null
+    },
+    status: "idle",
+    feedback_text: null,
+    feedback_project: null,
+    feedback_summary: null
+  });
+
+  container_feedback.setHidden(true);
+  container_input.setHidden(true);
+
+  if (returnViewAfterFeedback === "events") {
+    container_home.setHidden(true);
+    container_events_list.setHidden(false);
+  } else {
+    container_events_list.setHidden(true);
+    container_home.setHidden(false);
+  }
+
+  window.__logos_feedback_timer = null;
+}, 1800);
+} finally {
+  window.__logosEventConfirmPending = false;
+  }
+```
+
 
 Fonti runtime dei campi:
 
-**Preflight corrente Q2 comune a INSERT e UPDATE.** confirm_event verifica le associazioni effettivamente da controllare (nuove/sostituite e candidati eccezionali, anche con scelta skip), tramite GET canonici. Le FK storiche invariate non diventano nuove associazioni. La risposta deve coincidere col catalogo congelato nello snapshot e contenere un solo UUID pertinente; lo stato atteso è INACTIVE per il candidato oggetto di decisione, ACTIVE per la nuova associazione ordinaria. Errori, duplicati o cambio di catalogo/Stato bloccano senza pulire l’input.
+**Preflight delle associazioni Project/Entity nel coordinatore T2.** confirm_event verifica le associazioni effettivamente da controllare (nuove/sostituite e candidati eccezionali, anche con scelta skip), tramite GET canonici. Le FK storiche invariate non diventano nuove associazioni. La risposta deve coincidere col catalogo congelato nello snapshot e contenere un solo UUID pertinente; lo stato atteso è INACTIVE per il candidato oggetto di decisione, ACTIVE per la nuova associazione ordinaria. Errori, duplicati o cambio di catalogo/Stato bloccano senza pulire l’input.
 
-Il lock window.__logosEventConfirmPending è acquisito prima del primo await e del no-op; finally lo rilascia dopo la gestione prevista. Prima della scrittura si ricontrollano snapshot/fingerprint/contesto e, se presente, il consenso consume-once. Esiste un solo builder e un solo ramo UPDATE/INSERT. Un errore o esito incerto non autorizza retry automatici; controllare prima la lista.
+Il lock window.__logosEventConfirmPending è acquisito prima del primo await e del no-op; finally lo rilascia dopo la gestione prevista. Prima della scrittura si ricontrollano snapshot/fingerprint/contesto e, se presente, il consenso consume-once. Esiste un solo builder e al più una mutazione. Il riscontro usa l’UUID già catturato o restituito dalla scrittura. Input e snapshot si conservano se l’esito richiede riconciliazione.
 
-**Confine transazionale invariato:** GET e save sono separati; un cambio fra GET e POST/PATCH può sfuggire. Le prove N21 T07/T08 sono storiche e non dimostrano atomicità, multi-tab o idempotenza generale. Il lock non copre un timer dopo la sua schedulazione. Le protezioni DB lifecycle/referenziali hanno un ruolo distinto.
+**Confine transazionale invariato:** GET e scrittura sono richieste separate. Apertura con ancora e UPDATE combinato hanno un proprio confine transazionale SQL. Le prove N21 T07/T08 sono storiche e non dimostrano atomicità, multi-tab o idempotenza generale. Il lock non copre un timer dopo la sua schedulazione. Le protezioni DB lifecycle/referenziali hanno un ruolo distinto.
 
 Fonti payload correnti: snapshot.parsed per amount/unit/event_date; select1 per type e input_raw per raw_input, vincolati al contesto; finalAssociationId per le FK secondo proiezione IAR e scelte. Solo dopo successo avvengono reset, refresh e feedback/routing. Il preflight N21/B2-R01 ACTIVE-only era la baseline precedente, superata per la sola eccezione esplicita Q2.
 - raw_input → input_raw.value
@@ -2079,11 +2696,7 @@ EDIT INPUT COMMAND-LIKE → nessun update_event / nessuna creazione project/enti
 
 ---
 
-Dopo insert/update:
-
-button_input_confirm attende il completamento del salvataggio
-e poi aggiorna events_new. In N21/B2-R01 l’invio segue la verifica
-pre-persistenza e precede il reset del form.
+Dopo un salvataggio riuscito, `confirm_event` completa il riscontro previsto per il ramo prima di azzerare il form, mostrare il feedback e aggiornare `events_new`. L’apertura da un NEW e le modifiche di correlazione mantengono il ritorno alla lista. La nuova acquisizione torna a Home.
 
 Dopo insert reale:
 
@@ -2185,7 +2798,7 @@ Regole label:
 
 Dopo Linting / State Helper Cleanup:
 
-- edit reale resetta edit_mode / editing_event dopo update_event completato
+- nel flusso T2 `confirm_event` resetta gli helper edit dopo un salvataggio riconciliato con contesto ancora corrente
 - annulla edit resetta edit_mode / editing_event senza update_event
 - edit no-op resetta edit_mode / editing_event senza update_event
 - nessuno di questi reset modifica direttamente il lifecycle dell’evento
@@ -2217,7 +2830,7 @@ LIMITI ATTUALI
 - match engine avanzato separato non implementato
 - alias system non implementato
 - fuzzy matching non implementato
-- project/entity hierarchy non implementata
+- gerarchie stabili Project/Entity attuate in M05/T1. Partecipazioni e relazioni genitoriali multiple restano fuori dal perimetro T2.
 - deduplicazione project/entity non implementata
 - creazione guidata project/entity implementata a primo livello controllato
 - suggestion create vs edit consistency da verificare
@@ -2389,7 +3002,7 @@ INPUT SYSTEM
 → blocca update_event da command riconosciuti durante edit mode
 → gestisce modifica / correggi / cambia come guide generiche non operative
 → mostra text_edit_mode_notice contestuale se viene rilevato un command durante edit mode
-→ blocca update_event in button_input_confirm se in edit mode l’input è un command riconosciuto
+→ delega la conferma a `confirm_event`, che arresta ogni scrittura se rileva un comando fresco coerente con lo snapshot in edit
 → tratta modifica / correggi / cambia come guide generiche non operative
 → non modifica lifecycle tramite UI Readiness / input_analysis_result
 
@@ -2556,7 +3169,7 @@ VINCOLI OPERATIVI
 - non usare ui_visibility_state come stato evento
 - non confondere visibility/readiness UI con transizione lifecycle
 - non aprire Command Intent durante edit mode
-- non eseguire update_event se in edit mode l’input è un command riconosciuto
+- arrestare tutti i rami di salvataggio evento se in edit l’input è un comando fresco e coerente con lo snapshot
 - non creare project/entity da command durante edit mode
 - non salvare modifica / correggi / cambia come eventi
 - non correggere il residuo UX command/edit tramite input_analysis_result o Hidden multipli fuori nodo dedicato
@@ -2693,9 +3306,9 @@ solo dopo stabilizzazione:
 24. output / dashboard base
 
 ------------------------------------------------
-## Revisione corrente
+## Revisione storica Q2
 
-Q2 consolida coordinatore e transizioni finali nel contratto in apertura e nell’appendice sorgenti; il precedente Click R01 rimane storico. Le guardie DB e gli altri stati lifecycle non cambiano. Le voci di changelog conservano data e perimetro.
+Q2 ha consolidato il coordinatore e le transizioni dell’epoca. Il precedente Click N21/B2-R01 conserva il proprio perimetro storico. Il [contratto corrente T2](#conferma-unica-e-salvataggio-t2) e il sorgente R02 governano la lettura del salvataggio attuale. Le guardie DB e gli altri stati lifecycle non cambiano. Le voci di changelog conservano data e perimetro.
 
 v14 — 2026-10-27 — Riconciliazione documentale post-hardening 07/08: protezioni, provenienza e limiti delle prove; nessuna modifica applicativa. Lo storico precedente segue integralmente.
 
@@ -2705,7 +3318,7 @@ Trascrizioni integrali dai file effettivi, non candidate storiche o nuovo codice
 
 ### q2-source-confirm-event-query
 
-`confirm_event.template.query` — sorgente integrale. SHA-256 UTF-8/LF `6eb54d94d83e8fb2c390a7d97e62a246a8eeceb27b0cea656e6f3ba49dc40e8a`, 16468 byte.
+`confirm_event.template.query` — sorgente integrale storica Q2, per provenienza. SHA-256 UTF-8/LF `6eb54d94d83e8fb2c390a7d97e62a246a8eeceb27b0cea656e6f3ba49dc40e8a`, 16468 byte.
 
 ```js
 // Q2 inline coordinator: only the normal final confirmation may begin saving.
@@ -3201,7 +3814,7 @@ return nextValue ?? null;
 
 ### Q2 — stato di consenso e endpoint persistenti
 
-Modelli integrali originali da Logos (47).json, invariati dal solo Delete. Non usare questo JSON come import o autorizzazione a eseguire query.
+Fotografia integrale da Logos (47).json, invariata dal solo Delete Q2. I modelli REST di scrittura qui sotto sono storici. Le [configurazioni REST T2](LOGOS_RETOOL_RUNTIME_REAL.md#rest-t2-retool) e il coordinatore R02 documentano i binding operativi del nodo.
 
 ```json
 {
@@ -3842,3 +4455,5 @@ v15 — 2026-11-15 — N21, candidato PREPARE documentale. Contratto e prove nel
 v16 — 2026-11-16 — N21/DOC PREPARE R03: integrati no-op, FK, preflight, PATCH e limiti transazionali nelle sezioni del lifecycle.
 
 v17 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
+
+v18 — 2026-12-07 — Consolidamento M05/T2. Unica conferma, lock, preflight, intenti di scrittura, sorgente R02 e riscontro. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.

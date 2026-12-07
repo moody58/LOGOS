@@ -1,13 +1,13 @@
 # 00_PROJECT_System
-Versione: v15
+Versione: v16
 
-DATA: 2026-11-27
+DATA: 2026-12-05
 
 ## Raccordo corrente — Core e gerarchie stabili
 
 M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Il Core ufficiale è 42% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta e le correlazioni D-M05-02…06 restano da attuare. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta. Identità e correlazione D-M05-02/05/06 hanno PASS nel perimetro UAT T2 e consolidamento pendente. Partecipazioni e genealogia D-M05-03/04 seguono i rispettivi mandati. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 R-A2-01, G35, R2 Dirty e N22 restano distinti. Release, replica e integrazioni avanzate mantengono i propri gate.
 
@@ -15,13 +15,16 @@ R-A2-01, G35, R2 Dirty e N22 restano distinti. Release, replica e integrazioni a
 
 Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
 
-## Architettura alta corrente — conferma inline Q2
+<a id="architettura-alta-corrente--conferma-inline-q2"></a>
+
+
+## Architettura alta corrente — conferma inline e identità operativa T2
 
 La conferma degli eventi è coordinata da confirm_event, separata dalla rappresentazione. Input/parser/Match Engine/Command Intent restano moduli canonici; un bundle correlato lega analisi, contesto e consumer. IAR compone l’associazione; l’utente decide separatamente sui candidati INACTIVE ammessi, poi usa un solo pulsante finale. Nessuna nuova ricerca manuale INACTIVE o riattivazione automatica; NULL escluso dalle nuove eccezioni e FK storiche invariate preservate.
 
-La vecchia interfaccia modale è rimossa; lo stato interno event_confirmation resta condiviso dal coordinatore. Toggle e suggerimenti sono presentazione, non un secondo sistema di associazioni. Il coordinatore mantiene command/no-op, preflight, fingerprint, lock e consume-once con un solo INSERT/UPDATE. GET e scrittura restano richieste distinte, senza garanzia atomica universale.
+La vecchia interfaccia modale è rimossa; lo stato interno event_confirmation resta condiviso dal coordinatore. Toggle e suggerimenti sono presentazione, non un secondo sistema di associazioni. Il coordinatore mantiene command/no-op, preflight, fingerprint, lock e consume-once con al più una mutazione per conferma. REST gestisce il percorso ordinario e il riscontro evento. PostgreSQL gestisce l’apertura con ancora atomica, il cambio del solo legame e l’UPDATE combinato R02. L’identità UUID per installazione resta distinta da Event, Project, Entity e rettifica. Il database impone almeno un evento per operazione e protegge i terminali. I riscontri sono richieste distinte dalla scrittura.
 
-Fonti: [Input](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md), [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md), [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md), [Preview](../01_RUNTIME_LOGOS/06_LOGOS_View_Preview_System.md) e [fotografia Runtime](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). Il perimetro Q2 resta quello della conferma degli eventi. Il raccordo corrente e il layer Anagrafiche descrivono il delta successivo M05/T1.
+Fonti: [Input](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md), [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md), [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md), [Preview](../01_RUNTIME_LOGOS/06_LOGOS_View_Preview_System.md) e [fotografia Runtime](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). Il perimetro Q2 resta quello della conferma degli eventi. Il layer Anagrafiche descrive il delta M05/T1. Il [contratto ibrido T2](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-ibrido) descrive il delta della persistenza eventi.
 
 ------------------------------------------------
 IDENTITÀ SISTEMA
@@ -99,7 +102,7 @@ Per LOGOS Core Global Completion il metodo risiede nel contratto funzionale.
 State conserva valore corrente, baseline e istante. Roadmap governa milestone,
 dipendenze e residui. Il 35% di N16 appartiene alla fotografia storica.
 
-Le sezioni tecniche conservano la baseline sistemica del 25 maggio 2026 dove espressamente qualificata; non ricertificano database o runtime storici. Le revisioni successive descrivono anche capacità N16 e il contratto corrente Q2 nel layer INSERT/UPDATE, con rinvii alle madri e alle fonti finali. Non tutte le parti sotto sono quindi lo stesso snapshot storico: rispettare il perimetro dichiarato di ciascuna. Il FLOW COMPLETO esplicitamente PRE-N16 resta storico. Questa rettifica non esegue verifiche LIVE né aggiorna layer estranei.
+Le sezioni tecniche conservano la baseline sistemica del 25 maggio 2026 dove espressamente qualificata; non ricertificano database o runtime storici. Le revisioni successive descrivono anche capacità N16 e il contratto Q2 nel layer di salvataggio, con estensione T2 descritta nell’architettura alta, con rinvii alle madri e alle fonti finali. Non tutte le parti sotto sono quindi lo stesso snapshot storico: rispettare il perimetro dichiarato di ciascuna. Il FLOW COMPLETO esplicitamente PRE-N16 resta storico. Questa rettifica non esegue verifiche LIVE né aggiorna layer estranei.
 
 ------------------------------------------------
 OBIETTIVO SISTEMA
@@ -684,10 +687,7 @@ L’utente può sempre modificare select1 manualmente.
 
 Persistenza:
 
-select1.value
-→ payload.type
-→ insert_event / update_event
-→ events.type
+`select1.value` → `payload.type` nel coordinatore → ramo di salvataggio che scrive contenuto → `events.type`
 
 Limiti:
 
@@ -1152,11 +1152,13 @@ Regola:
 ui_state.parsed deve restare sempre oggetto strutturato,
 non null.
 
-12 — INSERT / UPDATE LAYER
+12 — CONFERMA E PERSISTENZA EVENTI
 
-Componenti: button_input_confirm delega begin a confirm_event; gli endpoint insert_event/update_event rimangono unici. Parsed dal bundle correlato, tipo dalla scelta corrente, FK dalla proiezione IAR e dalle eventuali scelte INACTIVE. La Preview non è fonte del payload.
+`button_input_confirm` delega `begin` a `confirm_event`. Il coordinatore cattura il parsed del bundle correlato, il Tipo e le FK risolte dalla proiezione IAR e dalle decisioni contestuali. La Preview rappresenta gli stessi dati senza costruire il payload.
 
-Il coordinatore cattura contesto/fingerprint, verifica command/no-op e preflight, consuma l’eventuale consenso e persiste prima del reset/feedback. Hidden del pulsante legge canShowConfirm; Disabled combina canConfirm, invio pendente e decisioni contestuali mancanti/obsolete. Il codice integrale è in Lifecycle, il wiring in Architecture. Gli esiti storici di insert/update sotto restano riferiti ai rispettivi periodi.
+Il coordinatore cattura contesto e fingerprint, applica command guard, no-op e preflight, quindi consuma l’eventuale consenso e sceglie al più una mutazione. Hidden legge `canShowConfirm`. Disabled combina `canConfirm`, invio pendente, decisioni anagrafiche e guardia `t2_form`. L’inserimento ordinario, anche con legame esplicito, e l’edit del solo contenuto usano REST. Apertura con ancora, cambio del solo legame e modifica combinata usano PostgreSQL. Reset, feedback e aggiornamento della lista seguono il riscontro previsto. [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2) · [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-ibrido)
+
+**Fotografia storica del solo percorso INSERT/UPDATE.** L’ordine con `savePromise` e i risultati seguenti appartengono alla baseline precedente.
 
 
 
@@ -1580,7 +1582,7 @@ entity_id
 type
 amount
 unit
-reference_id
+reference_id (UUID nullable verso operations.id dalla R03, per correlazione esplicita)
 source
 payment_method
 notes
@@ -1592,6 +1594,7 @@ Tabelle correlate:
 
 projects
 entities
+operations (opzionale per l’evento, con almeno un evento associato per operazione a fine transazione)
 
 Tabelle non operative:
 
@@ -1707,7 +1710,7 @@ alias guida edit generici non implementati
 creazione guidata project/entity implementata a primo livello controllato
 suggestion create vs edit consistency da verificare
 project creation override con match generico non implementato
-alias e deduplicazione avanzata da attuare. Le relazioni al di fuori delle gerarchie stabili D-M05-01 seguono D-M05-02…06.
+alias e deduplicazione avanzata da attuare. D-M05-02/05/06 sono coperti nel perimetro UAT T2. Le estensioni D-M05-03/04 restano residue.
 
 DIREZIONE EVOLUTIVA
 
@@ -1748,7 +1751,7 @@ Candidati non immediati:
 
 - PREVIEW MODEL / HINT STATE CONSOLIDATION
 - INPUT ANALYSIS MODEL / SINGLE INTERPRETATION LAYER
-- DATA STRUCTURE / ENTITY HIERARCHY — capacità residue oltre D-M05-01
+- DATA STRUCTURE / ENTITY HIERARCHY — capacità residue di P1-02. D-M05-01 è attuata e D-M05-02/05/06 hanno PASS UAT in T2.
 - ECONOMIC DIRECTION ADVANCED
 - ALIAS / SYNONYMS CONTROLLED MATCHING
 - MATCH CONFIDENCE / RANKING ADVANCED
@@ -2009,3 +2012,5 @@ v13 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti 
 v14 — 2026-11-21 — M04-Q4, candidata PREPARE per review: PASS tecnico-funzionale CF-02/VF-02 e misura 35% → 42% subordinata al consolidamento; residui e snapshot storici preservati. Nessuna propria copia, verifica documentale assistita, commit/push o pubblicazione attestata.
 
 v15 — 2026-11-27 — Integrato il confine architetturale D-M05-01 nel layer Anagrafiche. Riallineata la lettura della baseline pubblicata M04-Q4. La revisione R02 rettifica anche i raccordi interni interessati.
+
+v16 — 2026-12-05 — Consolidamento M05/T2. Raccordo corrente, architettura alta e dipendenze dei layer. PASS limitato alle prove UAT acquisite. Riesame R03 documentale della stessa versione candidata.

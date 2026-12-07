@@ -1,19 +1,583 @@
 # 06_LOGOS_View_Preview_System
-Versione: v20
+Versione: v21
 
-DATA: 2026-11-20
+DATA: 2026-12-07
 
 Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
 
-## Contratto finale Q2 — Sintesi e decisioni
+<a id="contratto-finale-q2--sintesi-e-decisioni"></a>
 
-Ordine finale: Sintesi → eventuali schede Project/Entity INACTIVE indipendenti → suggerimenti facoltativi → Dati evento/Tipo e Toggle «Modifica associazioni» → unico Conferma evento. I controlli interattivi sono Retool nativi, non HTML nella Sintesi. Le domande INACTIVE provengono da IAR; nessuna duplicazione delle domande nel renderer.
+
+## Sintesi e decisioni anagrafiche Q2
+
+Ordine della fotografia Q2, prima della correlazione T2: Sintesi → eventuali schede Project/Entity INACTIVE indipendenti → suggerimenti facoltativi → Dati evento/Tipo e Toggle «Modifica associazioni» → unico Conferma evento. I controlli interattivi sono Retool nativi, non HTML nella Sintesi. Le domande INACTIVE provengono da IAR; nessuna duplicazione delle domande nel renderer.
 
 Il renderer legge analysis_snapshot.parsed, la proiezione IAR e le due Select inline. Confronta le scelte con choiceValues correnti: scelta richiesta, da collegare o Non collegato; nessun matching alternativo. Badge: Da completare per scelte obbligatorie mancanti; Da verificare quando readiness/avvisi lo richiedono; OK soltanto con condizioni di conferma soddisfatte e assenza degli avvisi previsti dal renderer. Non è una chiusura generale di G35. La spiegazione della conferma indisponibile usa lo stesso contesto; non crea un altro pulsante.
 
 Le schede obbligatorie sono ambra, i suggerimenti facoltativi secondari blu. create_suggestion_hint e i relativi pulsanti sopprimono soltanto la proposta dello stesso livello già risolto da association.selectedId o candidato canonico association.candidateId. Non sopprimono genericamente il suggerimento dell’altro livello; restano guardie canoniche suggestion/dismissed/ambiguità e i form già aperti. IAR e coordinatore non sono cambiati da questo filtro di presentazione. «Non ora» conserva handler e significato originari.
 
 Il Toggle mostra/nasconde le sole Select manuali senza resettare valori; un’alternativa ACTIVE valida viene recepita da IAR/Sintesi e può eliminare la domanda INACTIVE dello stesso livello. Il cambio di contesto invalida i token precedenti anche se il controllo trattiene materialmente un vecchio valore.
+
+## Correlazione e feedback T2
+
+**DOCUMENTATO.** La Sintesi proietta scelta e stato della correlazione separatamente da Project ed Entity. Il pannello parte chiuso. L’ordine desiderato mostra prima `Correlazione` e poi `Operazione · evento associato`, quando pertinente. **VERIFICATO LIVE.** Il 5 dicembre su Safari iPhone l’ordine osservato era inverso. Il ramo combinato ha prodotto feedback di successo dopo il riscontro. Le selezioni desktop erano utilizzabili. Il riordino è rinviato AL-05. Causa del ritorno iniziale alla Home NON VERIFICATA. [Wiring per oggetto](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool) · [Prove UAT](LOGOS_RETOOL_RUNTIME_REAL.md#verifiche-e-limiti-t2)
+
+I Value sotto sono DOCUMENTATI dal cablaggio base T2 e confrontati nell’editor al passo 6. La Sintesi proietta l’intenzione prima della conferma. Il feedback usa l’esito che `confirm_event` ha riconciliato, con i messaggi di nuova correlazione, rimozione o associazione secondo il ramo.
+
+#### Sintesi · value, sorgente del wiring base T2
+
+Membro `postimage/sintesi.value.txt`, 16412 byte, SHA-256 `5b87044a7561168ca27054c9cde3b9b40eb97586c3886f41b1fa91e5f52a216d` (senza terminatore finale). EOL di visualizzazione secondo il Markdown.
+
+```js
+{{
+(() => {
+
+  const text = input_raw.value?.trim() || "";
+  const lowerText = text.toLowerCase();
+
+  const parsed = analysis_snapshot.value?.parsed || {};
+  const parsedAmount = parsed.amount || null;
+  const parsedUnit = parsed.unit || null;
+  const parsedDate = parsed.event_date || null;
+
+  const projects = projects_list.data || [];
+  const entities = entities_list.data || [];
+
+  const projectId = select_project.value;
+  const entityId = select_entity.value;
+
+  const selectedProject = projects.find(p => p.id === projectId)?.name || null;
+  const selectedEntity = entities.find(e => e.id === entityId)?.name || null;
+
+  // -----------------------------
+  // DATE
+  // -----------------------------
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return null;
+    const [y, m, d] = dateStr.split("-");
+    const mesi = ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+    return `${parseInt(d)} ${mesi[parseInt(m)-1]}`;
+  };
+
+  const displayDate = formatDate(parsedDate);
+
+  // -----------------------------
+  // VALUE (BOLD) — PREVIEW ALIGNMENT BASE
+  // -----------------------------
+
+  const formatAmountIT = (amount, unit) => {
+    const num = Number(amount);
+
+    if (!Number.isFinite(num)) return null;
+
+        if (unit === "euro") {
+      return num.toLocaleString("it-IT", {
+        useGrouping: true,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+        if (unit === "ore" || unit === "minuti") {
+      return num.toLocaleString("it-IT", {
+        useGrouping: true,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
+    }
+
+        return num.toLocaleString("it-IT", {
+      useGrouping: true,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    });
+  };
+
+  const formatUnitIT = (amount, unit) => {
+    const num = Number(amount);
+
+    if (unit === "euro") return "€";
+    if (unit === "ore") return num === 1 ? "ora" : "ore";
+    if (unit === "minuti") return num === 1 ? "minuto" : "minuti";
+
+    return unit;
+  };
+
+ // -----------------------------
+// DURATION DISPLAY — BASE
+// -----------------------------
+
+const hasHourDurationInput =
+  // ore testuali o h semplice:
+  // 1 ora, 2 ore, 1,5 ore, 2h
+  /\b\d+(?:[,.]\d+)?\s*(h|ora|ore)\b/.test(lowerText) ||
+
+  // formato compatto ore+minuti:
+  // 2h30, 2h 30, 2 h 30
+  /\b\d+(?:[,.]\d+)?\s*h\s*\d{1,2}\b/.test(lowerText) ||
+
+  // formato h prima del numero:
+  // h2
+  /\bh\s*\d+(?:[,.]\d+)?\b/.test(lowerText);
+
+const hasAmbiguousLongDuration =
+  /\b\d+(?:[,.]\d+)?\s*(giorno|giorni|settimana|settimane|giornata|giornate)\b/.test(lowerText) ||
+  /\b(giorno|giorni|settimana|settimane|giornata|giornate)\s*\d+(?:[,.]\d+)?\b/.test(lowerText) ||
+  /\bmezza giornata\b/.test(lowerText);
+
+const formatDurationHumanIT = (minutesValue) => {
+  const total = Number(minutesValue);
+
+  if (!Number.isFinite(total)) return null;
+
+  const rounded = Math.round(total);
+  const hours = Math.floor(rounded / 60);
+  const minutes = rounded % 60;
+
+  const hourLabel = hours === 1 ? "ora" : "ore";
+  const minuteLabel = minutes === 1 ? "minuto" : "minuti";
+
+  if (hours > 0 && minutes > 0) {
+    return `${hours} ${hourLabel} ${minutes} ${minuteLabel}`;
+  }
+
+  if (hours > 0) {
+    return `${hours} ${hourLabel}`;
+  }
+
+  return `${rounded} ${minuteLabel}`;
+};
+
+const formatDurationMinutesIT = (minutesValue) => {
+  const total = Number(minutesValue);
+
+  if (!Number.isFinite(total)) return null;
+
+  const rounded = Math.round(total);
+
+  return `${rounded.toLocaleString("it-IT", {
+    useGrouping: true,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  })} ${rounded === 1 ? "minuto" : "minuti"}`;
+};
+
+  let value = null;
+
+if (parsedAmount && parsedUnit) {
+
+  if (parsedUnit === "minuti" && hasHourDurationInput) {
+    const durationLabel = formatDurationHumanIT(parsedAmount);
+
+    if (durationLabel) {
+      value = `<span style="font-weight:600;">${durationLabel}</span>`;
+    }
+
+  } else {
+    const amountLabel = formatAmountIT(parsedAmount, parsedUnit);
+    const unitLabel = formatUnitIT(parsedAmount, parsedUnit);
+
+    if (amountLabel && unitLabel) {
+      value = `<span style="font-weight:600;">${amountLabel} ${unitLabel}</span>`;
+    }
+  }
+}
+
+    // -----------------------------
+  // LABEL CLEAN
+  // -----------------------------
+
+  let note = lowerText;
+
+  note = note
+    .replace(/€/g, " € ")
+
+    // unità compatte
+    // ordine importante: "minuti" prima di "min"
+    // per evitare residui tipo "uti"
+    .replace(/(\d)(minuti|minuto|min|ore|ora|h)/g, "$1 $2")
+    .replace(/(minuti|minuto|min|ore|ora|h)(\d)/g, "$1 $2")
+
+    .replace(/\s+/g, " ")
+    .trim();
+
+if (parsedAmount && parsedUnit) {
+  note = note
+    // duration normalization base — rimozione durata originale già normalizzata
+    // esempi:
+    // 1 ora e 15 minuti
+    // 1 ora 15 minuti
+    // 2 ore e 30 minuti
+    // 2 ore 30
+    // 2h30
+    // 2 h 30
+    .replace(/\b\d+(?:[,.]\d+)?\s*(h|ora|ore)\s*(?:e\s*)?\d{1,2}\s*(minuti|minuto|min)?\b/gi, " ")
+    .replace(/\b\d+(?:[,.]\d+)?\s*h\s*\d{1,2}\b/gi, " ")
+
+// euro separati o compatti:
+// 1.500,50 euro / 1500,50 euro / 10 euro / 10€ / €10 / € 500
+.replace(/€\s*\d{1,3}(?:\.\d{3})*(?:[,.]\d+)?/gi, " ")
+.replace(/€\s*\d+(?:[,.]\d+)?/gi, " ")
+.replace(/\b\d{1,3}(?:\.\d{3})*(?:[,.]\d+)?\s*(€|euro|eur)\b/gi, " ")
+.replace(/\b\d+(?:[,.]\d+)?\s*(€|euro|eur)\b/gi, " ")
+.replace(/\b(euro|eur)\s*\d{1,3}(?:\.\d{3})*(?:[,.]\d+)?\b/gi, " ")
+.replace(/\b(euro|eur)\s*\d+(?:[,.]\d+)?\b/gi, " ")
+
+    // ore separate o compatte:
+    // 1 ora / 1,5 ore / 2.2 ore / 2h / h2
+    .replace(/\b\d+(?:[,.]\d+)?\s*(ore|ora|h)\b/gi, " ")
+    .replace(/\b(h)\s*\d+(?:[,.]\d+)?\b/gi, " ")
+
+    // minuti separati o compatti:
+    // 18 minuti / 18min / min30
+    .replace(/\b\d+(?:[,.]\d+)?\s*(minuti|minuto|min)\b/gi, " ")
+    .replace(/\b(minuti|minuto|min)\s*\d+(?:[,.]\d+)?\b/gi, " ")
+
+    // pulizia congiunzioni residue generate dalla rimozione duration
+    .replace(/\b(e|ed)\b/gi, " ")
+
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+  note = note
+    .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, "")
+    .replace(/\b\d{1,2}\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b/g, "")
+    .replace(/\b20\d{2}\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const words = note.split(" ");
+  const combined = [];
+
+  for (let i = 0; i < words.length; i++) {
+    if (words[i + 1] && /^\d+$/.test(words[i + 1])) {
+      combined.push(words[i] + " " + words[i + 1]);
+      i++;
+    } else {
+      combined.push(words[i]);
+    }
+  }
+
+  note = combined.join(" ").trim();
+  note = note.split(" ").slice(0, 6).join(" ");
+
+  // -----------------------------
+  // TOKEN FILTER PREVIEW
+  // -----------------------------
+
+  const previewStopTokens = [
+  "ora",
+  "ore",
+  "h",
+  "min",
+  "minuto",
+  "minuti",
+  "euro",
+  "eur",
+  "giorno",
+  "giorni",
+  "settimana",
+  "settimane",
+  "giornata",
+  "giornate"
+];
+
+  const getPreviewTokens = () =>
+    lowerText
+      .split(" ")
+      .map(t => t.trim())
+      .filter(t => t.length >= 3)
+      .filter(t => !previewStopTokens.includes(t));
+
+  // -----------------------------
+  // DETECTION ENTITÀ / PROGETTI
+  // -----------------------------
+
+const detectedEntities =
+  Array.isArray(analysis_snapshot.value?.entity?.matches)
+    ? analysis_snapshot.value?.entity.matches
+    : [];
+
+const detectedProjects =
+  Array.isArray(analysis_snapshot.value?.project?.matches)
+    ? analysis_snapshot.value?.project.matches
+    : [];
+
+  const htmlCharacters = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  const escapeHtml = value =>
+    String(value ?? "").replace(/[&<>"']/g, char => htmlCharacters[char]);
+
+  // Applica l'evidenziazione solo a segmenti del testo originale.
+  const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let segments = [{ text: note, color: null }];
+  const highlightName = (name, color) => {
+    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return;
+    const pattern = new RegExp(`\\b${parts.map(escapeRegex).join("\\s+")}\\b`, "gi");
+    segments = segments.flatMap(segment => {
+      if (segment.color) return [segment];
+      const matches = [...segment.text.matchAll(pattern)];
+      if (!matches.length) return [segment];
+      const result = [];
+      let offset = 0;
+      for (const match of matches) {
+        result.push({ text: segment.text.slice(offset, match.index), color: null });
+        result.push({ text: match[0], color });
+        offset = match.index + match[0].length;
+      }
+      result.push({ text: segment.text.slice(offset), color: null });
+      return result;
+    });
+  };
+
+  detectedProjects.forEach(p => highlightName(p.name, "#2563eb"));
+  detectedEntities.forEach(e => highlightName(e.name, "#059669"));
+  const styledNote = segments.map(({ text, color }) =>
+    color ? `<span style="color:${color};font-weight:500;">${escapeHtml(text)}</span>` : escapeHtml(text)
+  ).join("");
+  const labelStyled = [displayDate, value, styledNote].filter(Boolean).join(" • ");
+
+// -----------------------------
+// PREVIEW ANALYSIS STATE — FIRST CONTROLLED LAYER
+// -----------------------------
+
+const previewAnalysis = preview_analysis_state.value || {};
+
+const hints = Array.isArray(previewAnalysis.hints)
+  ? previewAnalysis.hints
+  : [];
+
+const hasHints =
+  previewAnalysis.hasHints === true ||
+  hints.length > 0;
+
+const hasBlockingAmbiguity =
+  previewAnalysis.hasBlockingAmbiguity === true;
+
+const hasWarning =
+  previewAnalysis.hasWarning === true;
+
+// Badge derived below from canonical readiness and current inline choices.
+
+const missingAssociationTitle =
+  previewAnalysis.missingAssociationTitle || null;
+
+const showMissingAssociationNotice =
+  previewAnalysis.showMissingAssociationNotice === true;
+
+// -----------------------------
+// OUTPUT HINT / VERIFICATION CARD
+// -----------------------------
+
+const verificationOutput = hints
+  .map((h, index) => {
+    const isLast = index === hints.length - 1;
+
+    const hintText = String(h.text || "");
+    const hintColor = String(h.color || "#6B7280");
+    const hintAction = String(
+      h.action || "Controlla i dati evento prima di confermare."
+    );
+
+    return `<div style="padding:${index === 0 ? "0 0 8px 0" : "8px 0"};${!isLast ? "border-bottom:1px solid #F3F4F6;" : ""}"><div style="color:${hintColor};font-size:13px;font-weight:500;line-height:1.35;">${escapeHtml(hintText)}</div><div style="color:#6B7280;font-size:12px;line-height:1.35;margin-top:2px;">${escapeHtml(hintAction)}</div></div>`;
+  })
+  .join("");
+
+// -----------------------------
+// OUTPUT — PREVIEW CARD UX STRUCTURED BASE
+// -----------------------------
+
+const typeLabel = select1.value || "Evento";
+const dateLabel = displayDate || "—";
+const amountLabel = value || "—";
+
+const valueRowLabel =
+  parsedUnit === "euro"
+    ? "Importo"
+    : parsedUnit === "ore" || parsedUnit === "minuti"
+      ? "Durata"
+      : value
+        ? "Valore"
+        : "Valore";
+
+const valueRowIcon =
+  parsedUnit === "euro"
+    ? "€"
+    : parsedUnit === "ore" || parsedUnit === "minuti"
+      ? "⏱️"
+      : "🔢";
+
+const inlineAssociation = input_analysis_result.value?.association || {};
+const currentChoice = (layer, value) => {
+  const entry = inlineAssociation[layer];
+  if (!entry?.requiresDecision || typeof value !== "string" || !value) return null;
+  return value === entry.choiceValues?.link ? "link" : value === entry.choiceValues?.skip ? "skip" : null;
+};
+const missingRequiredChoices = ["project", "entity"].filter(layer => {
+  const entry = inlineAssociation[layer];
+  const value = layer === "project" ? select_inline_inactive_project.value : select_inline_inactive_entity.value;
+  return entry?.requiresDecision && !currentChoice(layer, value);
+});
+const t2Incomplete = t2_form.value?.invalid === true;
+const canConfirmPresentation = !t2Incomplete && input_analysis_result.value?.readiness?.canConfirm === true &&
+  !confirm_event.isFetching && missingRequiredChoices.length === 0;
+const statusLabel = missingRequiredChoices.length || t2Incomplete ? "Da completare"
+  : !canConfirmPresentation || hasHints || hasBlockingAmbiguity || hasWarning ? "Da verificare" : "OK";
+const statusColor = statusLabel === "OK" ? "#059669" : "#9c6500";
+const statusBg = statusLabel === "OK" ? "#ecfdf5" : "#fffbeb";
+const dotColor = statusColor;
+const confirmationHelp = missingRequiredChoices.length
+  ? "Scegli Collega o Non collegare per ogni associazione richiesta."
+  : t2Incomplete ? "Scegli un’operazione o mantieni il collegamento attuale."
+  : confirm_event.isFetching ? "Conferma in corso…"
+  : !input_analysis_result.value?.readiness?.canConfirm ? "Controlla i dati indicati prima di confermare."
+  : "";
+const associationLabel = (layer, selectedName, value, color) => {
+  const entry = inlineAssociation[layer];
+  if (!entry?.requiresDecision) return selectedName
+    ? `<span style="color:${color};font-weight:500;">${escapeHtml(selectedName)}</span>` : "—";
+  const choice = currentChoice(layer,value);
+  if (choice === "skip") return "Non collegato";
+  return `${escapeHtml(entry.candidateName || "")} · ${choice === "link" ? "da collegare" : "scelta richiesta"}`;
+};
+const projectLabel = associationLabel("project",selectedProject,select_inline_inactive_project.value,"#64748B");
+const entityLabel = associationLabel("entity",selectedEntity,select_inline_inactive_entity.value,"#059669");
+
+// -----------------------------
+// NOTICE ASSOCIAZIONI MANCANTI
+// -----------------------------
+
+const canUseAssociationSuggestions =
+  input_analysis_result.value?.readiness?.canShowAssociationSuggestions === true;
+
+const missingAssociationHelpText = canUseAssociationSuggestions
+  ? "Puoi selezionare i dati nei campi sotto o usare i suggerimenti."
+  : "Puoi selezionare i dati nei campi sotto.";
+
+const missingInlineProject = !inlineAssociation.project?.selectedId && !inlineAssociation.project?.requiresDecision;
+const missingInlineEntity = !inlineAssociation.entity?.selectedId && !inlineAssociation.entity?.requiresDecision;
+const inlineMissingTitle = missingInlineProject && missingInlineEntity ? "Manca un progetto e un’entità"
+  : missingInlineProject ? "Manca un progetto" : missingInlineEntity ? "Manca un’entità" : null;
+const missingAssociationNotice = confirmationHelp
+  ? `<div style="margin-top:8px;color:#9c6500;font-size:12px;line-height:1.4;">${escapeHtml(confirmationHelp)}</div>`
+  : "";
+
+const row = (icon, label, val, action = "") =>
+  `<div style="display:grid;grid-template-columns:24px 82px 1fr 52px;align-items:center;column-gap:4px;min-height:26px;font-size:13px;line-height:1.35;"><div style="font-size:13px;text-align:center;">${icon}</div><div style="color:#64748B;">${label}</div><div style="color:#111827;">${val}</div><div style="color:#64748B;font-size:11px;text-align:right;font-weight:500;white-space:nowrap;">${action}</div></div>`;
+
+const verificationCard = hasHints
+  ? `<div style="border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB;padding:12px;margin-bottom:10px;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="font-weight:600;font-size:13px;color:#111827;">Da verificare</div><div style="font-size:11px;font-weight:600;color:#B45309;background:#FEF3C7;border-radius:6px;padding:2px 6px;">Controlla</div></div><div>${verificationOutput}</div></div>`
+  : "";
+
+return `<div><div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><div style="font-weight:600;font-size:13px;color:#111827;"><span style="color:${dotColor};">●</span> Sintesi</div><div style="font-size:11px;font-weight:600;color:${statusColor};background:${statusBg};border-radius:6px;padding:2px 6px;">${statusLabel}</div></div><div style="font-size:13px;color:#111827;line-height:1.45;margin-bottom:6px;">${labelStyled || "—"}</div><div style="border-top:1px solid #F3F4F6;padding-top:8px;">${row("🏷️", "Tipo", typeLabel)}${row("📅", "Data", dateLabel)}${row(valueRowIcon, valueRowLabel, amountLabel)}${row("📁", "Progetto", projectLabel)}${row("👤", "Entità", entityLabel)}${t2_form.value?.summary ? row("🔗", "Correlazione", escapeHtml(t2_form.value.summary)) : ""}</div>${missingAssociationNotice}</div>${verificationCard}</div>`;
+
+})()
+  }}
+```
+
+#### Feedback · value, sorgente del wiring base T2
+
+Membro `postimage/feedback_resume.value.txt`, 3254 byte, SHA-256 `76670deff2167b9b4a9ca29440006873ade9b4999f51b988191324444139dd8f` (senza terminatore finale). EOL di visualizzazione secondo il Markdown.
+
+```js
+{{
+(() => {
+  const s = ui_state.value?.feedback_summary || {};
+  const feedbackMode = ui_state.value?.feedback_mode || "event_created";
+
+  const escapeHtml = (value) =>
+    String(value ?? "—")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+
+  const mainMessage =
+    feedbackMode === "project_created"
+      ? "Il progetto è stato creato correttamente."
+      : feedbackMode === "entity_created"
+        ? "L’entità è stata creata correttamente."
+        : "L’evento è stato registrato correttamente.";
+
+  const row = (icon, label, val) => {
+    return `<div style="display:grid;grid-template-columns:24px 92px 1fr;align-items:center;column-gap:4px;min-height:28px;font-size:13px;line-height:1.35;">
+<div style="font-size:13px;text-align:center;">${icon}</div>
+<div style="color:#64748B;">${label}</div>
+<div style="color:#111827;text-align:right;font-weight:600;">${val}</div>
+</div>`;
+  };
+
+  const textBlock = (value) => {
+    const textLabel = escapeHtml(value || "");
+
+    if (!textLabel) return "";
+
+    return `<div style="border-top:1px solid #F3F4F6;margin-top:8px;padding-top:10px;color:#334155;font-size:13px;font-weight:600;text-align:center;line-height:1.4;">
+${textLabel}
+</div>`;
+  };
+
+  let rows = [];
+
+  if (feedbackMode === "project_created") {
+    const projectName = s.project && s.project !== "—"
+      ? `<span style="color:#2563EB;font-weight:700;">${escapeHtml(s.project)}</span>`
+      : "—";
+
+    rows = [
+      row("📁", "Tipo", "Progetto"),
+      row("🏷️", "Nome", projectName),
+      row("✅", "Stato", "Attivo"),
+      textBlock(s.text || "Nuovo progetto creato correttamente.")
+    ];
+  } else if (feedbackMode === "entity_created") {
+    const entityName = s.entity && s.entity !== "—"
+      ? `<span style="color:#059669;font-weight:700;">${escapeHtml(s.entity)}</span>`
+      : "—";
+
+    rows = [
+      row("👤", "Tipo", "Entità"),
+      row("🏷️", "Nome", entityName),
+      textBlock(s.text || "Nuova entità creata correttamente.")
+    ];
+  } else {
+    const typeLabel = escapeHtml(s.type || "Evento");
+    const dateLabel = escapeHtml(s.date || "—");
+    const amountLabel = escapeHtml(s.amount || "—");
+
+    const projectLabel = s.project && s.project !== "—"
+      ? `<span style="color:#64748B;font-weight:500;">${escapeHtml(s.project)}</span>`
+      : "—";
+
+    const entityLabel = s.entity && s.entity !== "—"
+      ? `<span style="color:#059669;font-weight:500;">${escapeHtml(s.entity)}</span>`
+      : "—";
+
+    rows = [
+      row("🏷️", "Tipo", typeLabel),
+      row("📅", "Data", dateLabel),
+      row("€", "Importo", amountLabel),
+      row("📁", "Progetto", projectLabel),
+      row("👤", "Entità", entityLabel),
+      ...(s.operation ? [row("🔗", "Correlazione", escapeHtml(s.operation))] : []),
+      textBlock(s.text || "")
+    ];
+  }
+
+  return `<div style="color:#475569;font-size:14px;line-height:1.45;text-align:center;margin-bottom:12px;">
+${escapeHtml(mainMessage)}
+</div>
+
+<div style="border:1px solid #E5E7EB;border-radius:10px;background:#FFFFFF;padding:12px;margin-top:10px;text-align:left;">
+${rows.join("")}
+</div>`;
+})()
+}}
+```
+
 
 **Provenienza e limiti:** comportamento VERIFICATO LIVE nei checkpoint Q2 del 18–20 novembre 2026; in questo STEP 4 soltanto DOCUMENTATO e riconciliato sui file, senza nuovi accessi Retool/Supabase. UAT Safari UX-R1 4/4 PASS dichiarati dall’utente. Inventario 171→162 riconciliato da prove native; nessun export completo post-Delete. L08: Click «Vai agli eventi» non verificato LIVE, né PASS né FAIL. Draft non pubblicata, manutenzione ancora attiva. Il presente contenuto è PREPARE documentale per review: non attesta propria copia, verifica locale o pubblicazione Git.
 
@@ -83,7 +647,7 @@ Il documento descrive:
 - come button_input_confirm.Hidden legge input_analysis_result.readiness.canShowConfirm
 - come canShowConfirm è distinto da canConfirm
 - come button_input_confirm.Disabled resta guard funzionale separata
-- come button_input_confirm payload resta invariato
+- come le scelte UI alimentano il payload costruito da `confirm_event`
 - come input_analysis_result non legge più ui_visibility_state
 - come ui_visibility_state resta residuo tecnico deprecabile e non fonte della preview
 - come la notice associazioni mancanti usa una micro-copy coerente con la presenza reale dei suggerimenti operativi
@@ -202,15 +766,16 @@ Layer:
 
 Collocazione attuale:
 
-input_home → input_raw e invalidazione della revisione/consenso
+`input_home` → `input_raw`, nuova revisione e invalidazione del consenso per un Change non già gestito. Con input svuotato viene azzerata l’eventuale bozza di correlazione. [Change T2](LOGOS_RETOOL_RUNTIME_REAL.md#handler-t2-input_home)
 → trigger_parse_debounced: richiesta identificata per revisione, testo e contesto
 → parser, project_state, entity_state e Command Intent canonici sulla stessa richiesta
 → suggestion canonica correlata → unico publish di ui_state.analysis e mirror ui_state.parsed
 → analysis_snapshot validato → IAR, Select ordinarie, Tipo e preview
 → decisioni INACTIVE contestuali nelle Select inline, se richieste
+→ compositore facoltativo della correlazione T2
 → button_input_confirm delega confirm_event(begin)
 → guardie/lock, no-op e command guard → preflight e verifica fingerprint/consume-once
-→ un solo ramo insert_event oppure update_event
+→ al più un ramo di scrittura scelto da confirm_event (vedere Lifecycle T2)
 → dopo successo: reset, refresh e feedback/routing contestuale.
 La creazione Project/Entity resta un’azione separata già esistente, non un secondo salvataggio evento.
 
@@ -483,13 +1048,7 @@ né da parsing duplicato nel bottone confirm.
 
 Il save flow non dipende da create_suggestion_state.
 
-create_suggestion_state può aiutare a creare project/entity,
-ma l’evento viene salvato solo tramite:
-
-select_project.value
-select_entity.value
-
-dentro button_input_confirm.
+`create_suggestion_state` può proporre la creazione di Project o Entity. Il pulsante di conferma delega `begin` a `confirm_event`. Il coordinatore risolve le FK dalle selezioni ordinarie o storiche, oppure dalle decisioni contestuali IAR.
 
 insert_project / insert_entity non salvano eventi.
 
@@ -498,7 +1057,7 @@ Command Intent non salva eventi.
 Quando l’input è un comando puro:
 
 - button_input_confirm non deve essere usato
-- insert_event / update_event non devono essere eseguiti
+- il coordinatore non invia scritture del flusso evento
 - Sintesi evento non deve rappresentare il comando come evento
 - Dati evento non devono essere mostrati
 - container_command_intent diventa il layer UI principale
@@ -509,7 +1068,7 @@ Il type viene salvato tramite:
 
 select1.value
 → confirm_event payload.type (pulsante normale solo delegante)
-→ insert_event / update_event
+→ ramo di salvataggio che scrive contenuto
 → events.type
 
 Il save flow non dipende dalla preview per project/entity.
@@ -518,14 +1077,14 @@ project_id viene salvato tramite:
 
 association IAR + scelta contestuale corrente oppure selezione ordinaria/storica
 → confirm_event finalAssociationId("project") → payload.project_id
-→ insert_event / update_event
+→ ramo di salvataggio che scrive contenuto
 → events.project_id
 
 entity_id viene salvato tramite:
 
 association IAR + scelta contestuale corrente oppure selezione ordinaria/storica
 → confirm_event finalAssociationId("entity") → payload.entity_id
-→ insert_event / update_event
+→ ramo di salvataggio che scrive contenuto
 → events.entity_id
 
 ------------------------------------------------
@@ -787,7 +1346,7 @@ requiresUserOverride non salva dati e non blocca Conferma.
 
 ---
 
-Fonte dati strutturata principale:
+Fonte strutturata nella fotografia storica:
 
 ```js
 ui_state.parsed = {
@@ -795,6 +1354,9 @@ ui_state.parsed = {
   unit,
   event_date
 }
+```
+
+Il renderer Q2/T2 usa `analysis_snapshot.value?.parsed`. Le fonti elencate qui sotto appartengono alla fotografia precedente.
 
 Fonti ancora multiple:
 
@@ -1222,7 +1784,7 @@ input vuoto in edit:
 Nota:
 
 button_input_confirm.Hidden è governato da input_analysis_result.
-button_input_confirm.Disabled e payload restano separati.
+`Disabled` resta una proprietà del pulsante. Il payload è costruito dal coordinatore.
 
 Se l’input è un evento ordinario:
 
@@ -1230,7 +1792,7 @@ Se l’input è un evento ordinario:
 - mostra eventuale Da verificare
 - mostra suggestion container se necessario
 - mostra Dati evento
-- button_input_confirm salva evento dopo conferma
+- `button_input_confirm` delega `begin` a `confirm_event`
 
 Se l’input è comando puro:
 
@@ -1520,6 +2082,7 @@ const valueRowIcon =
     : parsedUnit === "ore" || parsedUnit === "minuti"
       ? "⏱️"
       : "🔢";
+```
 
 DATE FORMATTER
 converte YYYY-MM-DD → formato breve leggibile
@@ -2235,7 +2798,7 @@ Aggiornamento Match Engine Unification First Controlled Level:
 - hint ambiguità derivano da isAmbiguous
 - hint più specifici derivano da hasMoreSpecificMatches
 - preview non ricalcola matching decisionale
-- confirm guard blocca solo ambiguità non risolte
+- il pass storico allineò il blocco alle ambiguità non risolte. Per la Draft si applica il [binding Disabled T2](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool)
 
 Limite:
 
@@ -3006,7 +3569,7 @@ insert_event e update_event è:
 Regola:
 
 la Preview non salva direttamente.
-Il salvataggio avviene solo tramite button_input_confirm e le fonti salvabili finali.
+Il pulsante finale delega a `confirm_event`. Il coordinatore usa lo snapshot validato, le decisioni anagrafiche e l’intenzione di correlazione per scegliere il ramo di scrittura. [Lifecycle T2](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2)
 
 Il [Lifecycle Q2](03_LOGOS_Event_Lifecycle.md#contratto-finale-q2--conferma-unica) qualifica snapshot, decisioni contestuali, preflight delle FK nuove e preservazione delle FK storiche. La Preview non autorizza né persiste; l’ID del PATCH proviene dall’evento originale catturato dal coordinatore.
 
@@ -3026,7 +3589,7 @@ Fonti dati salvate:
 ✔ select1.value per type e input_raw per testo, validati contro contesto/fingerprint
 ✔ finalAssociationId sulla proiezione IAR e sulle scelte contestuali per le FK
 
-button_input_confirm delega il solo begin; confirm_event non ricalcola parsing, costruisce il solo payload e invoca il solo ramo INSERT/UPDATE. Reset, events_new e feedback seguono il successo del save.
+`button_input_confirm` delega `begin`. `confirm_event` costruisce il payload dal bundle validato, applica le guardie e sceglie al più una mutazione tra i due rami REST ordinari e i tre rami PostgreSQL T2. Se la scrittura è riconciliata e il contesto è ancora corrente, il coordinatore gestisce reset, feedback, refresh di `events_new` e ritorno contestuale. [Rami T2](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
 
 Relazione:
 
@@ -3158,7 +3721,7 @@ Regola:
 
 La Sintesi rappresenta.
 Dati evento decide.
-button_input_confirm salva.
+`button_input_confirm` delega la conferma. `confirm_event` decide ed esegue il ramo di salvataggio.
 
 La preview non sostituisce:
 
@@ -3189,7 +3752,7 @@ Questo non modifica:
 - select_project.value
 - select_entity.value
 
-Le select restano le fonti salvabili finali.
+Le Select alimentano le scelte. Il coordinatore risolve il payload e il riferimento effettivo secondo il contratto di salvataggio T2.
 
 ------------------------------------------------
 RELAZIONE CON FEEDBACK MOBILE
@@ -3201,21 +3764,21 @@ NON è parte della preview.
 feedback_summary appartiene al post-save.
 
 La preview opera prima della conferma evento.
-Il feedback opera dopo insert_event / update_event.
+Il feedback di salvataggio segue la conferma risolta nel ramo ordinario o T2, con il riscontro previsto per quel ramo.
 
 Differenza:
 
 Preview / Sintesi:
 
 - rappresenta input interpretato
-- usa ui_state.parsed
+- nella fotografia storica usava ui_state.parsed. Il renderer corrente usa analysis_snapshot.parsed
 - usa select1 / select_project / select_entity
 - guida l’utente prima del salvataggio
 
 Feedback:
 
 - conferma salvataggio avvenuto
-- usa feedback_summary
+- usa `feedback_summary`, incluso `operation` quando valorizzato dal coordinatore T2
 - è temporaneo
 - non modifica DB
 - non modifica preview
@@ -3849,7 +4412,7 @@ La decisione se e quando aprirli resta in 00_PROJECT_State / 00_PROJECT_Roadmap 
 
 ## Q2 — sorgenti finali di competenza
 
-Trascrizioni integrali dai file effettivi, non candidate storiche o nuovo codice. Gli hash si riferiscono ai file sorgente UTF-8/LF nel pacchetto di review: per estrarli dal Markdown CRLF normalizzare soltanto EOL del contenitore. Non eliminare spazi iniziali/finali del codice. Provenienza dettagliata nel registro Runtime e nel manifest del lotto. Le descrizioni storiche precedenti non sostituiscono queste proprietà finali.
+Trascrizioni integrali della fotografia Q2, riferite ai file effettivi di quella fase. Per `sintesi.template.value` usare il sorgente successivo nella sezione T2. Gli hash si riferiscono ai file sorgente UTF-8/LF del lotto Q2: per estrarli dal Markdown CRLF normalizzare soltanto EOL del contenitore. Non eliminare spazi iniziali/finali del codice. Provenienza dettagliata nel registro Runtime e nel manifest del lotto. Le descrizioni storiche precedenti non sostituiscono queste proprietà finali.
 
 ### q2-source-preview-analysis-state-funcbody
 
@@ -4195,7 +4758,7 @@ return {
 
 ### q2-source-sintesi-value
 
-`sintesi.template.value` — sorgente integrale. SHA-256 UTF-8/LF `f2724be8b9cd9ad76967c0af11744bc4c0261403060996fb185112cf79b26dcb`, 16150 byte.
+`sintesi.template.value` — sorgente integrale storica Q2. La postimage T2 è riportata nella sezione «Correlazione e feedback T2». SHA-256 UTF-8/LF `f2724be8b9cd9ad76967c0af11744bc4c0261403060996fb185112cf79b26dcb`, 16150 byte.
 
 ```js
 {{
@@ -5121,3 +5684,5 @@ v18 — 2026-11-15 — N21, candidato PREPARE documentale. Contratto e prove nel
 v19 — 2026-11-16 — N21/DOC PREPARE R03: integrati avvisi, alternative, omonimi, storico ed escaping nel sistema Preview.
 
 v20 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
+
+v21 — 2026-12-07 — Consolidamento M05/T2. Sintesi, feedback, ordine mobile osservato e atteso, sorgenti base T2. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.

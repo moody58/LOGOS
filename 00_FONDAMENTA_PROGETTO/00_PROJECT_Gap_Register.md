@@ -1,13 +1,13 @@
 # 00_PROJECT_Gap_Register
-Versione: v35
+Versione: v36
 
-DATA: 2026-12-01
+DATA: 2026-12-07
 
 ## Raccordo corrente — G11 integrato parziale
 
 M04 è PASS qualificato per CF-02/VF-02, consolidato e pubblicato. Core ufficiale 42%, baseline v1.0 invariata. G11 recepisce la tranche D-M05-01 di M05/T1, con le gerarchie stabili in Supabase e nella Draft Retool. Il dettaglio del residuo è nella voce G11 di questo registro. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-M05/T2 ha qualificato il contratto operativo e installato SQL R03. La fruizione applicativa della correlazione è bloccata dal gate REST. G11 rimane **INTEGRATO PARZIALE**. [Stato e condizioni di ripresa](00_PROJECT_State.md#m05t2--stato-parziale-e-condizioni-di-ripresa)
+M05/T2 copre D-M05-02/05/06 nel perimetro UAT della Draft ibrida R01/R02, con SQL R03 e provisioning PostgreSQL R01. Il consolidamento resta pendente. G11 rimane **INTEGRATO PARZIALE**. [Stato T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pendente)
 
 R-A2-01 resta accettato. A2-C, G35, R2 Dirty, N22, UX-A/B/C/D, lint e i residui P1-01 esterni alla tranche M04 restano distinti. Le fotografie Q2 e precedenti mantengono i propri stati e il Core storico 35%.
 
@@ -471,7 +471,7 @@ Tuttavia, quando l’utente scrive un command durante edit mode, possono restare
 Il comportamento è visivamente ambiguo,
 ma non genera rischi funzionali perché:
 
-- update_event viene bloccato da button_input_confirm
+- `button_input_confirm` delega `begin`. In edit `confirm_event` blocca ogni ramo di scrittura quando il comando fresco dello snapshot coincide con l’input normalizzato
 - project/entity non vengono creati
 - edit mode resta attivo
 - Annulla modifica resta disponibile
@@ -552,7 +552,7 @@ Edit flow:
 
 - edit mode resta prevalente
 - text_edit_mode_notice mostra guidance contestuale
-- button_input_confirm blocca update_event se il command è fresco
+- `confirm_event` blocca ogni scrittura evento se il comando fresco dello snapshot corrisponde all’input in edit
 - nessun update_event
 - nessun insert_project / insert_entity
 
@@ -604,7 +604,7 @@ Esito:
 - crea progetto / crea entità durante edit mode non creano record strutturali
 - modifica / correggi / cambia non creano eventi in create flow
 - modifica / correggi / cambia non aggiornano eventi in edit flow
-- button_input_confirm contiene guard locale contro command freschi in edit mode
+- la guardia introdotta in Input Context Consistency apparteneva al Click dell’epoca. Nella Draft T2 il Click delega a `confirm_event`, che applica la guardia
 - input_analysis_result resta alla base stabile
 
 Residuo UX accettato:
@@ -795,7 +795,7 @@ N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezion
 
 **Residuo grafico accettato** — su Safari iPhone alcune righe di pulsanti si sovrappongono o cambiano posizione. Disposizione e leggibilità, in chiaro e dark adattiva, restano non verificate e sono rinviate al perfezionamento grafico. Il PASS funzionale Safari 7/7 resta valido. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. Restano bloccati l'integrazione Retool della correlazione e il collaudo funzionale T2. Le partecipazioni con ruolo D-M05-03 e la genealogia D-M05-04 restano nei rispettivi mandati. La Draft T1 resta distinta dalla pubblicazione. Altri ambiti residui:
+**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Restano consolidamento e una decisione di Publish separata. Le partecipazioni con ruolo D-M05-03 e la genealogia D-M05-04 restano nei rispettivi mandati. La Draft T1 resta distinta dalla pubblicazione. Altri ambiti residui:
 - metadata avanzato
 - merge duplicati
 - alias engine
@@ -805,7 +805,7 @@ N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezion
 - dashboard / KPI / output
 - istanze verticali
 
-**Rischio potenziale Data API.** La mancata esposizione di oggetti T2 può incidere sulle attività con la stessa dipendenza. Il riscontro è circoscritto alle superfici e agli istanti acquisiti su `logos_template`. Causa radice non identificata, guasto generalizzato non dimostrato e stato corrente NON VERIFICATO LIVE. Mitigazione metodologica [AL-10](00_PROJECT_Roadmap.md#residui-e-criteri-anti-loop-approvati).
+**Rischio potenziale Data API.** Il 404/PGRST205 del 1° dicembre riguarda discovery e nuove superfici T2. PostgreSQL dedicato ha consentito il PASS UAT nel perimetro successivo. Causa radice ed estensione ad altre superfici NON VERIFICATE. [Riscontro storico](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#impedimento-storico-della-data-api) · [AL-10](00_PROJECT_Roadmap.md#residui-e-criteri-anti-loop-approvati)
 
 
 I conteggi e i dati export recepiti nella policy sono quelli della sessione Data Structure del giugno 2026, non una nuova verifica live.
@@ -2287,3 +2287,5 @@ v33 — 2026-11-27 — Aggiornati perimetro e residui G11 con il PASS funzionale
 v34 — 2026-11-29 — G24 raccordato al gate strategico BI prima delle installazioni. Dashboard Base dimostrativa distinta dalle dashboard avanzate e verticali rinviabili. Stati e priorità degli altri gap preservati. Raccordati G20 e l’ordine storico a G24.
 
 v35 — 2026-12-01 — Raccordato G11 allo stato parziale M05/T2 e registrato il rischio potenziale della dipendenza Data API. Stato del gap, Core 42% e storico preservati.
+
+v36 — 2026-12-07 — Consolidamento M05/T2. Raccordo G11, Residuo G11, rischio Data API e AL-10. PASS limitato alle prove UAT acquisite.
