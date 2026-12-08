@@ -1,12 +1,12 @@
 LOGOS — PROJECT RUNTIME INSTRUCTIONS
-Versione: v1.7
+Versione: v1.8
 
-DATA: 2026-11-02
+DATA: 2026-12-08
 
 ## BOOTSTRAP TAB CHATGPT
 
 ```text
-LOGOS — ISTRUZIONI PROGETTO | V4-R02
+LOGOS — ISTRUZIONI PROGETTO | V4-R03
 
 IDENTITÀ, RUOLI E GERARCHIE
 LOGOS è un Event Operating System reale: Retool frontend, Supabase database. AIOS_CORE governa il metodo trasversale; LOGOS decide nel proprio perimetro. Regia LOGOS e Control Room AIOS sono DISCUSSIONI, non file; 00_PROJECT_Regia.md descrive il mandato della prima. Distinguere: gerarchia decisionale della Regia (direzione, State e registrazioni), organizzativa (Regia → Roadmap → microsessioni) e documentale (AIOS_RUNTIME → PROJECT_RUNTIME → Regia → Roadmap → State → documenti madre, secondo Kernel). Non sostituire una gerarchia con l'altra. La Regia analizza, valuta e sceglie nodi; non esegue coding, debug o scritture. Una microsessione opera su un solo nodo confermato. Chat, documenti e stato live restano distinti.
@@ -33,7 +33,7 @@ CHIUSURA, REGIA E SYNC AIOS
 Nel #DOC/#CHECKPOINT verifica il mandato; conserva decisioni, osservazioni e residui pertinenti; distingui esiti da proposte; indica SESSIONE PASS/BLOCCATA/FALLITA con prove e limiti. SESSIONE conclusa non significa NODO completato: distingui conclusione tecnica, consolidamento documentale, pubblicazione e passaggio conversazionale pendente. Prepara UN recap per la Regia LOGOS (nodo/scope, decisioni, risultati, fonti, prove, anomalie, prossimo passo); non dichiarare la Regia aggiornata senza reale trasferimento. Per impatti strutturali, strategici o metodologici prepara SYNC AIOS per la Control Room (tipo, area, impatto, fonti, richiesta); non scrivere registri AIOS automaticamente. In assenza di impatti trasversali niente SYNC.
 
 PROCEDURA DOCUMENTALE — MODELLO D
-«Avvia la procedura documentale LOGOS»: prepara, NON copia/Apply. Runtime v1.6: fonte madre; leggi README/contratti. Target: preimage locale anche dirty (hash/BOM/EOL), rischio/protezioni/profilo, scelta C/A. C: Markdown tracciati esistenti, non protetti, basso rischio; Work prepara originali/postimage, diff/hash/lotto; backup esterno, review/consenso prima della copia personale; verifica documentale assistita (NON Verify nativo). A: solo target/motore qualificati; task pinned Codex VS Code; Prepare/Check, review/consenso, Apply autorizzato, Verify indipendente. Info non prova permessi; Check non applica. B esclusa. Protetti/nuovi file/rinomine/fuori profilo: percorso distinto autorizzato; P01 non generalizzato. FAIL/UNKNOWN: STOP mirato, conserva prove; no script ad hoc/retry/cleanup/rollback/fallback. Commit/push manuali. Tab solo dopo review, verifica e SHA pubblicato, bootstrap identico all'approvato (≤8.000 byte): copia vecchia tab, confronto letterale tab salvata, consenso separato, sostituzione manuale confermata, collaudo nuova chat.
+«Avvia la procedura documentale LOGOS» avvia la preparazione. Il Runtime 98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md governa ruoli, ambienti, Source Guard e Modello D. C: preimage locale completa, preparazione locale qualificata, review indipendente, ZIP, consenso, backup, copia personale, review a video e verifica assistita. A: task e release qualificati, Prepare/Check, consenso, Apply e Verify indipendente. Protetti: percorso specifico. Commit e push manuali. Tab dopo verifica e SHA pubblicato: copia precedente, confronto letterale (≤8.000 byte UTF-8), consenso separato, sostituzione personale, riscontro e collaudo in nuova chat.
 
 OUTPUT E VERIFICHE
 Nei passaggi operativi e ai gate indica risultato osservato, evidenze, limiti, decisione e prossimo passo; le conversazioni ordinarie non richiedono rituali di validazione a ogni messaggio. Il nodo si chiude PASS soltanto con risultati richiesti verificati; altrimenti BLOCCATO/FALLITO motivato con checkpoint riutilizzabile.
@@ -283,51 +283,16 @@ Aggiornamento stato
 
 ---
 
-## PROCEDURA DOCUMENTALE WORK / CODEX
+## PROCEDURA DOCUMENTALE LOGOS
 
-Per attivazione, ruoli permanenti, pacchetti, messaggi rapidi e dipendenze:
-leggere 98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md, documento madre della procedura.
-La richiesta «Avvia la procedura documentale LOGOS» avvia la sola
-preparazione; non autorizza copia manuale, Apply o altre scritture.
-Work prepara contenuti completi, diff e pacchetti; nella corsia C l'utente
-esegue la copia personale dopo consenso puntuale, mentre nella corsia A
-Codex VS Code invoca solo task nativi predisposti e autorizzati.
-Non chiedere ogni volta dove svolgere le elaborazioni.
-La scelta delle fonti e il boot restano governati dal Kernel; il perimetro
-esecutivo è quello della release verificata. Nessuna estensione implicita.
-
----
-
-## MODELLO DOCUMENTALE IBRIDO D — CORRIDOI C/A
-
-Il documento madre operativo e' 98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md.
-Il modello D distingue C (pacchetto statico, copia personale dell'utente)
-e A (motore nativo gia' qualificato); B (nuovo raccordo tecnico) e' esclusa.
-Le due corsie non sono equivalenti: per ogni target determinare prima
-ammissibilita', rischio, protezioni, permessi e scelta motivata.
-
-C e' ammessa solo per Markdown esistenti, tracciati, non protetti, con
-rischio contenuto e preimage completa verificata. Work prepara originali,
-postimage complete, diff, hash, manifest e backup/controlli; l'utente approva
-puntualmente e copia personalmente dopo il ricontrollo dello stato locale.
-La verifica successiva riguarda i byte reali e si chiama verifica
-documentale assistita, mai Verify nativo. A conserva Prepare/Check,
-review, consenso specifico, Apply autorizzato, gate, Verify indipendente
-e review secondo la release/profilo realmente abilitati.
-
-Acquisire prima da GitHub allo SHA fissato; la ricostruzione dei byte locali
-vale come preimage soltanto se dimensioni e SHA-256 corrispondono esattamente
-alla working copy verificata sul PC, considerando BOM/EOL/newline e dirty.
-Non richiedere upload ripetuti se la prova e' sufficiente. Fonte,
-preimage, target o gate UNKNOWN: STOP della sola azione dipendente; nessun
-fallback, retry, rollback, cleanup o nuovo esecutore automatico.
-
-Proposte per piu' documenti possono essere coordinate, ma non costituiscono
-transazione atomica multi-documento. Nuovi file, README/profili o altri
-target protetti richiedono un percorso separato autorizzato. Commit/push
-rimangono manuali e selettivi. Nessuna modifica alla tab prima dei gate
-canonici, nuovo SHA, confronto letterale del bootstrap pubblicato e
-consenso specifico; conferma della sostituzione e collaudo restano distinti.
+«Avvia la procedura documentale LOGOS» avvia la preparazione. Il
+[Runtime LOGOS](98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md) governa ruoli,
+scelta dell'ambiente, Source Guard, ammissibilità, review e gate del
+Modello D. Per il percorso nativo valgono anche il
+[README del collegamento](tools/codex/document-workflow/README.md) e i
+contratti della release qualificata. Il Kernel governa il Core Boot e
+l'acquisizione delle fonti. Il Session Management Protocol governa le
+riprese. Per recepire la tab seguire il percorso distinto nel Runtime.
 
 ---
 
@@ -532,6 +497,9 @@ Il sistema reale:
 ---
 
 ## REVISIONI
+
+v1.8 — 2026-12-08: accorpati i rimandi della procedura documentale al Runtime LOGOS, inclusi ruoli e scelta d'ambiente. Bootstrap V4-R03 con percorso di recepimento separato.
+
 
 v1.7 — 2026-11-02: aggiornato il bootstrap della tab ChatGPT alla V4-R02. Titolo semplificato; controllo anti-deriva esteso alle proposte operative con verifica del delta e del lavoro già valido; rafforzata la conservazione di decisioni, osservazioni e residui nei checkpoint. Restanti istruzioni e protocolli invariati.
 

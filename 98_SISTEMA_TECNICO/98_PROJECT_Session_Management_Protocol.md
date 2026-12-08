@@ -1,5 +1,5 @@
 PROJECT — SESSION MANAGEMENT PROTOCOL
-Versione: v1.3
+Versione: v1.4
 
 Documento: 98_PROJECT_Session_Management_Protocol  
 
@@ -67,7 +67,7 @@ Una sessione termina quando:
 - impedimento che richiede restituzione del controllo;  
 - saturazione, perdita di contesto o cambio nodo che richiedono #switch.  
 
-Produrre DOC o CHECKPOINT e dichiarare l'esito della sessione: PASS, BLOCCATA o FALLITA, con prove e limiti. La sessione conclusa non implica il nodo completato. Distinguere conclusione tecnica, consolidamento documentale, pubblicazione e passaggio conversazionale pendente.
+Produrre DOC o CHECKPOINT e dichiarare l'esito della sessione: PASS, BLOCCATA o FALLITA, con prove e limiti. Distinguere chiusura della sessione, conclusione tecnica del nodo, consolidamento, pubblicazione e passaggi conversazionali pendenti. Il nodo ha un solo checkpoint conclusivo. Prima della chiusura conservare le ricevute indispensabili per la ripresa o previste dal percorso tecnico.
 
 ---
 
@@ -148,7 +148,14 @@ Aggiornamento:
 → STATE  
 → documenti  
 
-#switch richiede un BLOCCO DI RIPRESA: nodo e scope, prove e consensi ancora validi, fonti/SHA/checkpoint, decisioni, risultati, rischi e prossimo comando o passo. La nuova chat verifica le fonti necessarie e svolge il Core Boot iniziale. La ripresa sullo stesso nodo non implica un nuovo mandato.
+#switch richiede un BLOCCO DI RIPRESA. Anche il passaggio necessario tra
+ambienti nello stesso nodo usa un unico handoff autosufficiente per fase:
+nodo e scope, fonti e SHA, contratto funzionale pertinente, decisioni
+approvate, risultati verificati, rischi, delta residuo, consensi ancora
+validi e output o prossimo passo. Verificare disponibilità delle fonti,
+stato e autorizzazioni nel contesto di destinazione. Una nuova chat LOGOS
+svolge il Core Boot iniziale. La ripresa sullo stesso nodo conserva il
+mandato. Un'azione dipendente da un esito incerto attende riconciliazione.
 
 ------------------------------------------------
 GESTIONE REGIA
@@ -254,6 +261,10 @@ Peggio:
 
 ❌ Regia lunga e incoerente  
 VERSION HISTORY
+
+v1.4 — 2026-12-08: checkpoint conclusivo unico e ricevute necessarie.
+Accorpato il passaggio fra ambienti con il blocco di ripresa del nodo.
+
 
 v1.3 — 2026-10-27: nodo CP-LOGOS-EFFICACIA-PROTOCOLLI-20261027-01;
 recepito da AIOS Session Protocol v1.5 il controllo contestuale

@@ -1,12 +1,16 @@
-# LOGOS — procedura documentale P5
+# LOGOS — istruzioni operative per Codex
 
-Questa proposta si applica a C:\AIOS_GITHUB\LOGOS dopo provisioning revisionato.
+Queste istruzioni si applicano a C:\AIOS_GITHUB\LOGOS dopo recepimento verificato.
 Le regole del progetto derivano dal Kernel Manifest, da
 UNIVERSAL_PROJECT_RUNTIME_INSTRUCTIONS.md e dai protocolli locali LOGOS.
 
-Work prepara contenuti, delta, profilo, pacchetto e comandi revisionabili.
-Codex esegue letture locali mirate e i comandi esatti del relativo HANDOFF_GUI.
-Non delegare a Codex la riprogettazione del motore per completare un handoff.
+Il Runtime LOGOS governa i ruoli e la scelta dell'ambiente. Per la corsia C
+ammissibile Codex prepara i documenti completi e l'archivio esterno con
+capacità qualificate e autorizzate. L'utente approva e copia personalmente.
+Per i task nativi Work prepara contenuti, delta, profilo, pacchetto e comandi.
+Codex esegue le letture mirate e i comandi esatti del relativo HANDOFF_GUI
+secondo il contratto della release.
+Gli handoff esecutivi nativi usano il motore qualificato e i task predisposti.
 
 Prima di un'azione documentale leggere integralmente la preimage locale,
 anche se dirty. Conservare hash, BOM/EOL e byte fuori dai range approvati.
@@ -16,9 +20,11 @@ Non ripristinare, pulire, staged, committare o pubblicare automaticamente.
 La prima corsia P5 ammette soltanto il documento esistente tracciato
 98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md, modify_ranges, un file per transazione.
 Nuovi target richiedono un adattamento revisionato del perimetro.
-AGENTS, configurazioni e runtime seguono un provisioning distinto dai documenti.
+AGENTS, configurazioni e componenti del motore seguono un provisioning
+distinto. Per la modifica del documento madre Runtime applicare la
+classificazione del target e il percorso approvato.
 
-Preparazione + Check + raccolta precedono la review del contenuto.
+Per i task nativi, preparazione, Check e raccolta precedono la review.
 Apply richiede decisione separata vincolata a stato, artefatti e comando esatti.
 Apply passa dal wrapper approvato dopo setup verificato; poi gate e Verify
 indipendente con raccolta delle evidenze. Nessuna adozione automatica baseline.
@@ -38,14 +44,14 @@ VALIDAZIONE: nodo: OK · scope: OK · deviazione: NO
 
 ## Ingresso documentale permanente
 
-Leggere 98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md per attivazione, divisione
-Work/Codex, archivi, messaggi rapidi, fonti AIOS e dipendenze di ripartenza.
-Non far ripetere questi dettagli all'utente a ogni avvio. Work prepara codice,
-controlli complessi e ZIP; Codex esegue le letture/task pinned e i comandi pronti.
+Leggere 98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md per attivazione, ruoli,
+archivi, messaggi rapidi, fonti AIOS e dipendenze. Riusare le letture valide.
+Nei percorsi nativi Work prepara codice, controlli e ZIP. Codex esegue
+letture e task pinned.
 Nelle letture preliminari completare soltanto blocchi mancanti o rettificare
 un pathname materiale errato se l'handoff lo consente, prima dell'invio operativo.
 Non ricomporre preflight, campi JSON o comandi. Non correggere/riprovare un task.
-Il perimetro effettivo deriva dalla release verificata: la prima corsia P5
-resta quella sopra descritta fino alla nuova qualifica e al provisioning P6.
-Per un altro documento usare il profilo esatto revisionato e la release che
-lo ammette; questo adattatore non abilita da solo nuovi target.
+Il perimetro di ogni task nativo deriva dalla release verificata.
+La prima corsia P5 è quella sopra descritta e il P6 conserva il proprio
+perimetro. Per un task nativo su un altro documento usare il profilo esatto
+revisionato e la release che lo ammette.

@@ -1,9 +1,9 @@
 PROJECT — Runtime System
-Versione: v1.6
+Versione: v1.7
 
 
 
-Data: 2026-10-21
+Data: 2026-12-08
 
 
 
@@ -340,7 +340,7 @@ AGENTS.md, le istruzioni del progetto e AIOS_REFERENCE.md lo richiamano.
 La procedura recepisce il metodo AIOS_CORE con binding e fonti LOGOS;
 non trasferisce implicitamente permessi, target o ricevute di un'altra root.
 
-### Attivazione in Work
+### Attivazione
 
 Richiesta ordinaria:
 
@@ -348,10 +348,10 @@ Richiesta ordinaria:
 Avvia la procedura documentale LOGOS.
 ```
 
-La richiesta attiva preparazione e Check, non autorizza Apply. Se LOGOS è
-già il progetto della sessione basta «Avvia la procedura documentale».
-È una convenzione conversazionale documentata, non una slash command,
-un trigger installato o un servizio automatico in background.
+La richiesta avvia la preparazione. Il Check segue il percorso nativo quando
+è previsto dalla corsia A e il task è qualificato. Copia personale e Apply
+richiedono i rispettivi gate. In una sessione LOGOS basta «Avvia la procedura
+documentale». La richiesta è una convenzione conversazionale.
 
 In una nuova chat acquisire il commit della repository e leggere questo
 Runtime, le istruzioni canoniche, Kernel e checkpoint pertinente secondo
@@ -360,41 +360,83 @@ recuperarlo allo SHA scelto; non richiedere all'utente di ricostruire ruoli,
 archivi o comandi dalla memoria della conversazione. Le nuove pubblicazioni
 non entrano silenziosamente nello snapshot di una sessione già aperta.
 
-Richiesta esplicita di documento e ZIP:
+Per un singolo documento indicare il pathname canonico. Acquisire la
+preimage locale completa con il mezzo disponibile e autorizzato.
+Per un Check nativo usare il messaggio rapido e i binding indicati sotto.
 
-```text
-Avvia la procedura documentale LOGOS usando
-98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md.
-Integra le decisioni e gli esiti verificati di questa sessione nei documenti
-canonici interessati. Prepara in Work le postimage complete, i diff e il
-pacchetto Check con HANDOFF_GUI.txt. Riusa il motore e le prove pertinenti.
-Segnala soltanto gli input locali completi e i binding realmente mancanti.
-```
+### Scelta dell'ambiente
 
-Il riferimento canonico nella repository è:
-https://github.com/moody58/LOGOS/blob/main/98_SISTEMA_TECNICO/98_PROJECT_RUNTIME.md
-Main è soltanto il punto di scoperta: dopo il boot usare il commit risolto.
-L'accesso ai percorsi locali va osservato nella sessione effettiva: quando
-disponibile si acquisiscono i byte locali; altrimenti Codex esegue il task
-di lettura predisposto. Non presumere accesso o indisponibilita.
+Il coordinatore sceglie in anticipo gli ambienti della microsessione in base
+a compito, fonti, permessi, strumenti, continuità e quota osservabile. Un ruolo
+può operare in ambienti diversi. Le attività indipendenti possono proseguire
+nello stesso mandato quando una dipendenza ferma una fase.
 
-### Ruoli permanenti e luogo delle elaborazioni
-
-| Attività | Responsabile / ambiente |
+| Ambiente | Impiego preferenziale secondo le capacità effettive |
 | --- | --- |
-| Analisi, sviluppo logico, decisioni, contenuti e review | Utente e ChatGPT Work |
-| Codice candidato, adattamenti, script e controlli complessi | Work |
-| Assemblaggio di pacchetti, manifest, ZIP e verifiche degli archivi | Work |
-| Letture della working copy e acquisizioni locali necessarie | Codex in VSCode, tramite task predisposto |
-| Check, Apply approvato, gate, Verify indipendente e raccolta locale | Esecutori predisposti e pinned sul PC, invocati da Codex |
-| Review del delta e decisione di applicazione | Utente con Work |
-| Staging selettivo, commit e push | Utente, manualmente in VSCode |
+| Chat standard | Regia, pianificazione, analisi funzionale e architetturale, alternative, contratti, progettazione tecnica, preparazione logica di codice e query, review, disegno dei collaudi e analisi documentale. Letture tramite i connettori disponibili. |
+| Codex VS Code | Working copy, Git, subagenti nativi, sviluppo e test locali, elaborazione di postimage e archivi autorizzati. Per i task nativi valgono ruoli, contratti e runner della release. |
+| Work | Browser e operazioni Retool che richiedono UI, verifiche grafiche o operative, capacità mancanti altrove e task nativi che lo richiedono. |
 
-Questa divisione non va ripetuta in ogni messaggio. Non dipende dal modello
-selezionato: un modello locale leggero deve ricevere istruzioni esecutive
-complete, senza dover riprogettare controlli, indovinare campi JSON,
-costruire archivi o scegliere alternative dopo uno STOP. Le preferenze di
-modello e ragionamento possono cambiare senza cambiare i ruoli.
+Concentrare Codex e Work sulle attività che richiedono le loro capacità.
+Usare Chat standard anche durante le microsessioni se fonti e compito lo
+consentono. Verificare che ogni ambiente disponga delle fonti e operazioni
+necessarie, inclusi connettori e filesystem quando pertinenti.
+
+### Sostenibilità delle quote
+
+Pianificare la settimana usando il saldo e le finestre di ripristino quando
+osservabili. OpenAI documenta che Work e Codex condividono limiti e crediti.
+Registrare ciò che è visibile per il proprio account e distinguere stime
+del fornitore da misure della sessione. Tempo, interventi, trasferimenti,
+ripetizioni, revisioni e costo delle deleghe si rilevano quando misurabili.
+Modello, ragionamento, contesto e lavoro dei subagenti incidono sul consumo.
+Attivare soltanto le deleghe utili e riusare evidenze complete ancora valide.
+Consultare [limiti e utilizzo OpenAI](https://learn.chatgpt.com/docs/pricing).
+
+Quando la quota esecutiva si esaurisce, conservare l'ultimo riscontro e il
+delta. In Chat standard possono proseguire analisi, progettazione,
+preparazione logica, review e pianificazione dei collaudi indipendenti.
+STOP, protezioni e consensi valgono in ogni ambiente. Riconciliare le azioni
+di esito incerto prima di riprendere operazioni che dipendono dal loro stato.
+
+### Ruoli della microsessione
+
+La Regia resta esterna all'esecuzione. Il coordinatore mantiene una
+discussione principale, attiva i soli ruoli utili e raccoglie i riscontri.
+Chi sviluppa conserva l'analisi tecnica necessaria alla propria modifica.
+I ruoli sono incarichi riutilizzabili. Un subagente è un contesto nativo
+effettivamente avviato. Uno stesso agente può svolgere più incarichi
+compatibili, con indipendenza della review quando richiesta.
+
+| Ruolo | Ingresso e fonti necessarie | Responsabilità, autorizzazioni e limiti | Delega e restituzione |
+| --- | --- | --- | --- |
+| 01 LOGOS Coordinator | Mandato, fonti di Boot, stato, Roadmap, decisioni e consensi validi | Governa scope, dipendenze, sequenza, gate e chiusura. Usa il mandato esistente e raccoglie i consensi tecnici pertinenti. | Gestisce il nodo nella discussione principale. Distribuisce incarichi circoscritti e integra decisioni, prove, rischio e prossimo passo. |
+| 02 LOGOS Explorer | Domanda discriminante, Session Boot Matrix, percorsi e SHA, archivi o accessi autorizzati | Acquisisce fonti e prova provenienza, completezza e limiti. Letture mirate, comprese quelle live soltanto se pertinenti e consentite. | Per bibliografie, ricognizioni o letture indipendenti. Restituisce ricevuta e lacune al coordinatore. |
+| 03 LOGOS Analyst | Mandato, fonti madre, contratto funzionale, prove e vincoli | Integra analisi funzionale e architetturale del nodo, valuta alternative e definisce contratti e criteri. Cambi strategici seguono la Regia. | Per un problema con confini e criteri espliciti. Restituisce proposta motivata, contratti, dipendenze e rischi. |
+| 04 LOGOS Database Developer | Contratto deciso, schema, ACL e fonti DB pertinenti, preimage del delta | Analizza il proprio delta DB, prepara SQL e controlli, esegue soltanto nel percorso autorizzato. Scritture e migrazioni hanno i loro gate. | Su un delta DB definito. Restituisce artefatti, prove, stato effettivo e residui. |
+| 05 LOGOS Retool Developer | Contratto, componenti, query e handler pertinenti, preimage Retool | Analizza il proprio delta frontend, prepara wiring e codice, opera sui target autorizzati. Salvataggio, Apply e Publish seguono i relativi gate. | Su componenti o flussi definiti. Restituisce delta, riscontri e limiti della verifica. |
+| 06 LOGOS Reviewer | Contratto, criteri, fonti e pre/postimage o prove complete | Forma un giudizio indipendente prima del confronto. Verifica semantica, regressioni e rispetto del mandato. Lettura e review, con correzioni affidate al responsabile del delta. | Affidare a contesto distinto per delta rilevanti e review C. Restituisce rilievi riproducibili, esito e limiti. |
+| 07 LOGOS Tester | Contratti, criteri, casi di collaudo, target, fixture e consensi pertinenti | Progetta ed esegue prove consentite, distingue esecuzione, effetti e readback. Nuove fixture e test scriventi richiedono il proprio consenso. | Su una matrice circoscritta. Restituisce casi, evidenze, esiti e scostamenti. |
+| 08 LOGOS Documentalist | Decisioni verificate, fonti, preimage complete, CQD, protezioni e corsie | Consolida i documenti madre, prepara il lotto nel percorso ammesso e consegna prove. Copia personale, Apply e pubblicazione seguono i rispettivi gate. | Su documenti e delta definiti. Restituisce postimage complete, inventario, review e residui. |
+
+Delegare soltanto dopo avere verificato accesso alle fonti, contesto e
+restituzione. Il coordinatore consegna scopo, input, permessi, limiti,
+criterio di arresto e output. Riceve risultati direttamente e confronta
+divergenze sulle stesse fonti. I rami che cambiano lo stesso stato
+sono coordinati in sequenza. Quando l'orchestrazione manca, si mantengono
+gli stessi incarichi e si usa una review indipendente disponibile quando
+richiesta. La review semantica e il Verify nativo conservano ambiti distinti.
+
+Le schede sopra sono il riferimento riutilizzabile. Codex documenta
+configurazioni TOML per progetto in `.codex/agents/` e personali in
+`~/.codex/agents/`. I file dichiarano nome, descrizione e istruzioni;
+le autorizzazioni restano quelle effettive della sessione e dei tool.
+Prima di fare affidamento su un profilo personalizzato verificarne
+disponibilità e caricamento nell'IDE. Attivazione o modifica della
+configurazione segue il provisioning autorizzato. La prova LOGOS del
+2026-12-08 qualifica la delega nativa e il ritorno dei risultati, con i
+profili personalizzati ancora da qualificare.
+[Configurazione dei subagenti](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
 ### Fonti e preimage
 
@@ -403,20 +445,15 @@ e scelta del documento canonico. La procedura tecnica trasferisce il delta
 nel documento scelto, senza sostituire CQD, STP, Sistema Fonti o Session
 Management. tools/compare/old.md e new.md non sono fonti canoniche.
 
-Per una modifica usare il contenuto completo della working copy locale,
-anche dirty, con hash dei byte reali, BOM, EOL e newline finale. GitHub e
-HEAD servono per provenienza, confronto e snapshot; non sostituiscono una
-preimage locale non committata. Riutilizzare copie e letture complete solo
-con hash ancora corrispondenti. Acquisire soltanto i contenuti necessari.
-Un nuovo delta locale va integrato nella proposta, non cancellato per far
-coincidere vecchi pin. Versioni nel contenuto e pathname canonici stabili.
+Applicare la Source Guard del Modello D alle fonti e alle preimage.
+Conservare versioni nel contenuto e pathname canonici stabili.
 
 La verifica di completezza riguarda l'intero documento: nessuna sintesi
 sostitutiva, omissione di sezioni o ricostruzione da estratti. Gli anchor
 conversazionali restano in metadati e discussione, secondo l'Anchor System;
 non inserirli come nuovi marcatori nei documenti canonici.
 
-### Due passaggi utente ordinari
+### Due passaggi utente del percorso nativo
 
 1. Preparazione/Check: Work prepara il delta e gli input; Codex esegue il
    task pronto e restituisce le evidenze. Work revisiona postimage completa,
@@ -432,7 +469,7 @@ singole sequenziali, legate allo stato dopo i delta precedenti. Non si
 presume atomicità multi-documento. Una proposta senza aggiornamenti utili
 ha esito «nessun pacchetto necessario», senza un ciclo artificiale.
 
-### Contratto degli archivi
+### Contratto degli archivi dei percorsi nativi
 
 | Tipo | Contenuto / scopo |
 | --- | --- |
@@ -529,13 +566,11 @@ exit code significano UNKNOWN; file conformi non certificano il completamento
 del processo originale. Una lettura successiva può qualificare lo stato
 corrente per una nuova azione, conservando UNKNOWN nella cronologia.
 
-### Evidenze, CQD e continuità
+### Evidenze e CQD del percorso nativo
 
-La raccolta ordinaria restituisce originali, percorsi, dimensioni e pin già
-calcolati dal task. Quando gli originali bastano, caricarli direttamente in
-Work. Se serve un archivio delle prove, assemblarlo in Work secondo il
-manifest; non farlo costruire estemporaneamente da Luna. Non aggiungere
-diagnostiche/hash dopo un PASS soltanto per formattare il riepilogo.
+Raccogliere soltanto le prove necessarie al gate e alla ripresa. Per i task
+nativi usare gli originali, i percorsi, le dimensioni e i pin del task.
+Gli archivi nativi di evidenze seguono il manifest e il contratto sopra.
 
 Work controlla contenuto completo e semantica, pre/postimage, diff reale,
 byte esterni ai range, versioni, rimandi e metriche. Il metodo nativo è
@@ -602,9 +637,9 @@ Pathname esatti ammessi dal motore installato:
 Per lavorare su questi documenti si usa il profilo specifico dell'azione;
 non occorrono nuovi test per ognuno. Codice, AGENTS, configurazioni, nuovi
 file o rinomine hanno il percorso pertinente e non sono modifiche documentali
-implicitamente autorizzate. Le tre integrazioni di questo consolidamento
-restano transazioni distinte: Runtime, istruzioni universali e AIOS_REFERENCE.
-Ogni successiva azione lega fonti e baseline allo stato dopo la precedente.
+implicitamente autorizzate. Nel consolidamento P6 di ottobre 2026,
+Runtime, istruzioni universali e AIOS_REFERENCE erano tre transazioni
+distinte. Ogni azione nativa lega fonti e baseline allo stato che la precede.
 
 ### Capacità e dipendenze realmente disponibili
 
@@ -664,15 +699,15 @@ L'albero della repo AIOS letto a quello SHA non contiene un generatore
 universale installabile né DOC-HANDOFF_FORMAT.md, pur richiamato dal
 contratto: non presentare quei riferimenti come file recuperati. In LOGOS
 il formato esecutivo è definito dallo schema effettivamente presente e
-dalle implementazioni pinned. La preparazione dei pacchetti rimane di Work.
+dalle implementazioni pinned. Work prepara i pacchetti dei task nativi.
 
 ### Ripartenza senza ripetere la divisione dei ruoli
 
 ```text
 Riprendi LOGOS dal checkpoint pertinente e dal Runtime canonico completo.
 Nodo: procedura documentale. Acquisisci soltanto stato e input mancanti;
-riusa fonti e prove immutate. Applica la divisione Work/Codex documentata
-nel Runtime. Riporta stato, capacità effettive, prossimo passo e residuo.
+riusa fonti e prove immutate. Applica la scelta di ambiente del Runtime.
+Riporta stato, capacità effettive, prossimo passo e residuo.
 ```
 
 La tab ChatGPT contiene il blocco BOOTSTRAP TAB CHATGPT delle istruzioni
@@ -685,12 +720,9 @@ al Runtime evita di duplicare qui o nelle chat l'intero manuale.
 
 ### Ingresso, regole LOGOS e percorsi disponibili
 
-L'ingresso resta la chiusura del nodo di lavoro: decisioni ed esiti verificati
-individuano i documenti canonici da rettificare. Le preimage complete della
-working copy, anche dirty, sono la base. Si preparano proposte coordinate,
-diff completi e metriche; seguono Check, review e consenso specifico,
-Apply nel percorso qualificato, Verify indipendente e review visiva in VS Code.
-Commit e push restano manuali. Questo Runtime rimane il documento madre LOGOS.
+L'ingresso, le preimage, la review e la scelta della corsia seguono il Modello D
+in questo Runtime. La release comune documentata qui disciplina i task nativi
+effettivamente qualificati e le loro dipendenze.
 
 Il motore comune separa codice condiviso e regole per repository. LOGOS usa
 root C:\AIOS_GITHUB\LOGOS, origin moody58/LOGOS, branch main e preset
@@ -733,7 +765,7 @@ Runtime P6, AGENTS, configurazioni e file AIOS sono stati conservati.
 Il catalogo condiviso e stato KEEP: nessuna reinstallazione del motore comune.
 Le qualificazioni gia PASS, 24 casi del motore e 8 dell'installatore, sono
 state riutilizzate con pin corrispondenti, senza ripeterle per LOGOS.
-La presente proposta v1.4 non attesta la propria Apply o il proprio Verify.
+La proposta v1.4 documentava l'installazione di ottobre 2026.
 
 Il codice e le prove comuni devono restare nel percorso qualificato
 C:\AIOS_MIGRAZIONE\DWF06_Q01. Il catalogo e
@@ -799,16 +831,16 @@ di una nuova azione. Per ripartire leggere Runtime LOGOS e checkpoint corrente,
 riusando soltanto fonti e prove ancora corrispondenti. Non riaprire backlog
 applicativi o modificare Regia, State e Roadmap per questa chiusura documentale.
 
-## Modello documentale ibrido D — recepimento LOGOS (21 ottobre 2026)
+## Modello documentale ibrido D
 
 ### Finalità e precedenze
 
-La presente integrazione recepisce nel solo ambito LOGOS il modello ibrido D
-approvato in AIOS. Non sostituisce le qualificazioni P5/P6, la release comune
-0.6-R01 o i rispettivi contratti, ricevute e dipendenze. La fonte madre di
-questa procedura per LOGOS resta il presente Runtime; gli altri documenti
-la richiamano senza duplicare il metodo. Le versioni AIOS sono riferimenti
-metodologici, non prova di un'installazione o autorizzazione locale LOGOS.
+Il Modello D è adottato nel perimetro LOGOS. Le qualifiche P5/P6 e 0.6-R01,
+i rispettivi contratti e le dipendenze continuano a governare i task
+nativi. Questo Runtime è il documento madre della procedura LOGOS.
+Le altre fonti richiamano il metodo qui. Le versioni AIOS descrivono
+il metodo trasversale. Installazione e autorizzazione locali si
+qualificano sui componenti e i permessi effettivi.
 
 Per ciascun target, prima di qualsiasi copia o Apply, dichiarare root Git,
 percorso relativo esatto, stato/protezioni, delta, rischio, capacita' effettive
@@ -818,6 +850,14 @@ A si usa se richiesta dalla protezione/enforcement del target o scelta
 esplicitamente e ammessa dai gate reali. L'esistenza di A non impone il suo
 uso per ogni documento. Le corsie non sono tecnicamente equivalenti.
 La corsia B (nuovo bridge/raccordo tecnico) resta esclusa e non installata.
+
+Prima delle attività dipendenti applicare AL-10, nella Roadmap LOGOS. Per ogni
+dipendenza rilevante distinguere connettività, contratto del trasporto, operazioni
+disponibili, esecuzione e riscontro. Riutilizzare le prove complete finché
+restano validi ambiente, binding e ambito. Applicare AL-01…AL-09 senza
+duplicarne i criteri. Rilevare, quando disponibili, tempo, interventi
+dell'utente, passaggi fra ambienti, ripetizioni, revisioni e quote.
+
 
 ### Source Guard condivisa e acquisizione GitHub-first
 
@@ -840,24 +880,51 @@ forzare la corrispondenza. Proteggere file estranei e delta preesistenti.
 
 ### Corsia C — manuale assistito dall'utente
 
-Per un target ammissibile, Work prepara in un unico pacchetto statico esterno
-alla repository originali byte-identici, postimage Markdown complete,
-diff, layout, root e percorsi relativi, versioni/storico, dimensioni,
-SHA-256, manifest e istruzioni di verifica. Il pacchetto e' dichiarativo:
-non esegue comandi e non contiene un'autorizzazione implicita alla copia.
-Prima della sostituzione l'utente approva puntualmente i documenti e il
-delta, ricontrolla HEAD, indice, stato Git e SHA-256 locali, quindi conserva
-un backup esterno integrale delle preimage effettive. Solo l'utente copia
-personalmente i file esattamente approvati.
+Per un target ammissibile la corsia C si svolge ordinariamente in Codex VS
+Code. Qualificare accesso alle preimage complete, capacità di produrre e
+rileggere il lotto esterno, preservazione dei byte e disponibilità di
+review semantica indipendente. Riutilizzare le prove a condizioni
+immutate. Work si usa se serve una capacità concreta o è prescritto dal
+percorso. Launcher e motore restano propri dei task nativi. La presente
+revisione entra in uso dopo pubblicazione verificata e recepimento delle
+istruzioni applicabili.
 
-Dopo la copia, acquisire e confrontare i file effettivi: hash, dimensioni,
-encoding, BOM/EOL, terminatore finale, versioni, storico, diff e assenza
-di modifiche estranee. L'esito e' una **verifica documentale assistita**,
-non una Apply o Verify nativa, e non certifica atomicita' multi-documento.
-Qualsiasi esito anomalo, PARTIAL o UNKNOWN comporta STOP mirato,
-conservazione delle prove e nessun retry, rollback o fallback automatico.
-Commit e push rimangono manuali e selettivi, soltanto dopo review.
+1. Preparare nel percorso locale autorizzato le postimage complete. Nei
+   documenti ufficiali rappresentare lo stato reale, indicando cosa è
+   documentato, verificato live o non verificato. Aggiornare le sezioni
+   competenti con configurazione, codice e contratti attuali. Sostituire o
+   eliminare descrizioni obsolete, riferimenti superati e contraddizioni.
+   Assorbire decisioni, prove, rischi, limiti e residui. Conservare lo
+   storico significativo come tale.
+2. Far rileggere integralmente le postimage e i diff a un revisore
+   indipendente. Usare il CQD vigente e i controlli Markdown qualificati
+   per completezza, versioni, storico e coerenza trasversale. Vincolare
+   la review ai percorsi e agli hash di ciascun documento verificato.
+3. Preparare un unico ZIP dichiarativo esterno con
+   `DOCUMENTI_DA_SOSTITUIRE/`, `ORIGINALI/`, `DIFF/`, `MANIFEST.json`,
+   `REVIEW.md` e `ISTRUZIONI.md`. Nella cartella di sostituzione mettere
+   soltanto Markdown C completi, con lo stesso pathname della repository.
+   Manifest e review legano root, SHA, percorsi, ruoli dei file, preimage,
+   postimage e impronte. Il lotto definitivo diventa approvato con il
+   consenso sullo stesso ZIP e sugli stessi digest. Rileggere lo ZIP per
+   verificare che inventario e byte coincidano con quanto revisionato.
+   I target protetti seguono decisioni e percorsi separati.
+4. Acquisire l'approvazione specifica dell'utente. Applicare Source Guard
+   e verificare un backup esterno, byte per byte, delle preimage effettive.
+5. L'utente sostituisce personalmente i soli documenti approvati, apre il
+   diff a video in VS Code e completa la review visiva. Seguono una sola
+   verifica documentale assistita e il gate di pubblicazione.
+6. Dopo esito positivo e decisione dell'utente, staging selettivo, commit
+   e push sono manuali in PowerShell. Verificare lo SHA pubblicato e
+   dichiarare il rebind delle fonti.
 
+La verifica assistita post-copia confronta i file effettivi con le
+postimage approvate: hash, dimensioni, BOM, EOL, terminatore, diff Git,
+versioni, storico, indice e assenza di modifiche estranee. È proporzionata
+agli artefatti e alle anomalie osservate. Nessuna atomicità multi-file.
+Su esito PARTIAL, FAIL o UNKNOWN, fermare l'azione dipendente e conservare
+le prove. Retry, cleanup, rollback o cambi di percorso richiedono una
+decisione specifica e seguono il percorso qualificato.
 ### Corsia A — percorso nativo qualificato
 
 A e' ammessa esclusivamente quando target, operazione, policy, profilo,
@@ -872,25 +939,56 @@ essere coordinato, ma i file mantengono azioni e binding propri e nessuna
 atomicita' globale e' promessa. Un blocco in A non commuta verso C senza
 scelta esplicita, verifica di ammissibilita' e consenso nuovo.
 
+Al 2026-12-08 il percorso comune 0.6-R01 dipendente dal Python con pin
+non è eseguibile: il digest locale di `python.exe` differisce dal catalogo.
+Conservare il riscontro e fermare l'azione dipendente. P6 e ogni altro
+percorso richiedono una scelta esplicita e i propri binding verificati.
+
 ### Esclusioni, pubblicazione e tab ChatGPT
 
 AGENTS, policy, admission/profili, catalogo, launcher, codice, README del
 collegamento e altri target protetti o fuori profilo non diventano ammessi
 soltanto perche' sono Markdown. Nuovi file, directory, rinomine, asset e
 cambi strutturali richiedono classificazione e un percorso separato
-specificamente autorizzato. State, Roadmap e Kernel non si aggiornano per
-semplice uniformita' stilistica. La dipendenza esterna
-C:\AIOS_MIGRAZIONE\DWF06_Q01 e le prove storiche restano da preservare.
+specificamente autorizzato per target, operazione e pin. I precedenti P01
+restano vincolati a target, pin e consensi originari. Per i percorsi
+protetti rispettare enforcement ed eventuale provisioning. State,
+Roadmap e Kernel si aggiornano per gli effetti pertinenti. Preservare
+dipendenza esterna C:\AIOS_MIGRAZIONE\DWF06_Q01 e prove storiche.
 
 Dopo verifica appropriata, review e commit/push manuali verificare il
 nuovo SHA pubblicato; dichiarare rebind delle fonti. La tab LOGOS usa solo
 il blocco BOOTSTRAP TAB CHATGPT delle istruzioni canoniche. Qualsiasi
 candidata va confrontata letteralmente con il bootstrap pubblicato ed
-essere entro 8.000 byte UTF-8. La dicitura storica "V4 DEFINITIVA — NON
-PUBBLICATA" non si corregge implicitamente. Consegna della tab, consenso,
-sostituzione manuale e collaudo in nuova chat sono gate distinti.
+essere entro 8.000 byte UTF-8. Conservare una copia della tab precedente.
+Dopo consenso specifico l'utente sostituisce personalmente la tab,
+rilegge il testo effettivamente salvato e ne confronta il contenuto
+letterale con il blocco pubblicato. Collaudare in una nuova chat.
+Se cambia AGENTS.md, verificare il recepimento in un nuovo contesto
+Codex prima del primo uso operativo del metodo.
 Non attestare identita' byte-per-byte con la tab realmente installata se
 il suo contenuto non e' direttamente acquisibile.
+
+
+### Continuità e chiusura del nodo
+
+Applicare il Session Management Protocol per ripresa, stallo e chiusura.
+Il coordinatore risolve le dipendenze comprese nel mandato usando i
+consensi organizzativi ancora validi. I consensi tecnici seguono i gate
+delle azioni e si rinnovano se consumati o se cambiano i binding.
+
+Usare le discussioni di supporto entro lo stesso mandato. Verificare se il
+contesto è trasferibile fra Chat, Codex e Work. Quando serve il passaggio,
+accorparlo in un handoff autosufficiente per fase, secondo il Session
+Management Protocol. Ridurre i passaggi intermedi e dichiarare eventuali
+limiti dell'orchestrazione.
+
+Registrare azioni tentate, persistite, verificate o di esito incerto,
+ultimo riscontro, delta residuo e consensi riutilizzabili. Conservare
+ricevute per ripresa o richieste dal percorso tecnico. Il checkpoint
+conclusivo è unico per nodo. Recap ed eventuale SYNC seguono le istruzioni
+canoniche. Registrare nei documenti madre lo stato effettivo e il residuo
+pertinente.
 
 Principio operativo
 
@@ -922,6 +1020,12 @@ Il suo obiettivo è mantenere:
 ## Storico revisioni
 
 Versione corrente, poi revisioni precedenti in ordine cronologico.
+
+v1.7 — 2026-12-08 — Organizzazione dei ruoli e scelta fra ambienti;
+continuità e sostenibilità delle quote. Consolidata la corsia C, con
+preparazione locale qualificata, review semantica indipendente e ZIP
+unico. Consensi, protezioni e percorsi nativi conservano i propri gate.
+
 
 v1.6 — 2026-10-21: recepito in LOGOS il modello ibrido D con corsia C
 manuale assistita e corsia A nativa qualificata, scelta per target e
