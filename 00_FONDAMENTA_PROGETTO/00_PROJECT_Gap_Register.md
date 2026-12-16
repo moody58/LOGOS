@@ -1,7 +1,13 @@
 # 00_PROJECT_Gap_Register
-Versione: v37
+Versione: v38
 
-DATA: 2026-12-07
+DATA: 2026-12-15
+
+## G11 dopo M05/T3
+
+**INTEGRATO PARZIALE.** D-M05-03 copre le coppie Entity e ruolo per Event, Operation e Project. Nel perimetro R01 sono accettati inserimento ordinario, gestione facoltativa e recupero. Restano distinte la FK primaria, la gerarchia stabile e l’identità dell’operazione. Le variazioni correnti non riscrivono i terminali né gli intervalli chiusi.
+
+Il primo scostamento Safari resta senza diagnosi. La rettifica finale verificata chiude il residuo MULTIRUOLO. I due casi di bozza rilevati per lettura del sorgente sono [limiti di copertura](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#limiti-di-copertura-t3), senza attribuzione causale. Le fixture vanno escluse dalle istanze. D-M05-04 rimane residua. Nessuna estensione del PASS a VF-06 o all’intera M05.
 
 ## Raccordo corrente — G11 integrato parziale
 
@@ -795,7 +801,7 @@ N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezion
 
 **Residuo grafico accettato** — su Safari iPhone alcune righe di pulsanti si sovrappongono o cambiano posizione. Disposizione e leggibilità, in chiaro e dark adattiva, restano non verificate e sono rinviate al perfezionamento grafico. Il PASS funzionale Safari 7/7 resta valido. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Il consolidamento documentale è pubblicato e verificato. Publish Retool conserva il proprio gate. Le partecipazioni con ruolo D-M05-03 e la genealogia D-M05-04 restano nei rispettivi mandati. La Draft T1 resta distinta dalla pubblicazione. Altri ambiti residui:
+**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Il consolidamento documentale è pubblicato e verificato. Publish Retool conserva il proprio gate. D-M05-03 ha PASS tecnico in Draft nel perimetro R01. La genealogia D-M05-04 resta da qualificare. La Draft T1 resta distinta dalla pubblicazione. Altri ambiti residui:
 - metadata avanzato
 - merge duplicati
 - alias engine
@@ -1455,7 +1461,7 @@ Nel REENTRY storico non era stato assegnato un prossimo nodo.
 L'ordine di backlog precedente resta un riferimento storico. Lo snapshot N20 documenta il consolidamento N20/DOC-01. Il raccordo in apertura riporta lo stato corrente. Nessun nodo funzionale
 successivo è assegnato da questo elenco.
 
-Readiness G11 completata. Il macro-gap resta INTEGRATO PARZIALE dopo N16, N18, N20, N21, UX-06 Q2 e M05/T1. Lo stato e i residui sono nella voce G11.
+Readiness G11 completata. Il macro-gap resta INTEGRATO PARZIALE dopo N16, N18, N20, N21, UX-06 Q2 e M05/T1, T2 e T3. Lo stato e i residui sono nella voce G11.
 
 Backlog non attivato:
 1. G11 — valutare nei mandati pertinenti i residui della voce G11, inclusi omonimie concorrenti e metadata guidato.
@@ -2294,3 +2300,5 @@ v35 — 2026-12-01 — Raccordato G11 allo stato parziale M05/T2 e registrato il
 v36 — 2026-12-07 — Consolidamento M05/T2. Raccordo G11, Residuo G11, rischio Data API e AL-10. PASS limitato alle prove UAT acquisite.
 
 v37 — 2026-12-07 — Registrata la chiusura T2 nel residuo G11, che resta INTEGRATO PARZIALE. Recepita la policy anagrafica Q1 e precisati i riscontri e le verifiche pendenti N22 in G25.
+
+v38 — 2026-12-15 — Recepita D-M05-03 nel G11 parziale. Separati i limiti UAT dalla genealogia residua.

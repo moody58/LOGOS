@@ -1,13 +1,21 @@
 # 00_PROJECT_System
-Versione: v17
+Versione: v18
 
-DATA: 2026-12-07
+DATA: 2026-12-15
+
+## Partecipazioni nel Core universale
+
+D-M05-03 aggiunge a Event, Operation e Project zero o più coppie esplicite Entity e ruolo. Il significato dipende dall’ambito. La partecipazione diretta al Project descrive il contenitore anche senza un suo evento. Un’Operation può avere partecipanti già con l’ancora, prima degli incassi. L’Event registra le attribuzioni del fatto senza ereditare quelle correnti dei contenitori. Nessuna propagazione o riclassificazione delle FK primarie, di Entity.type, del parent o dell’efficacia economica.
+
+Il catalogo è configurabile in amministrazione. L’applicazione usa ruoli abilitati su richiesta. ASPRI e ADEXIMA restano future istanze derivate, senza ruoli precostituiti nel Core. L’utente espande la sezione solo quando serve. `confirm_event` governa anche le modifiche alle sole coppie Event. Le modifiche correnti di Project e Operation esistenti hanno comandi autonomi circoscritti al rispettivo oggetto.
+
+[Schema e storico](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#partecipazioni-con-ruolo) · [Architettura della Draft](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft) · [Stato](00_PROJECT_State.md#m05t3--esito-al-15-dicembre-2026)
 
 ## Raccordo corrente — Core e gerarchie stabili
 
 M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Il Core ufficiale è 42% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. Partecipazioni e genealogia D-M05-03/04 seguono i rispettivi mandati. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. Partecipazioni D-M05-03 con PASS integrato R01 in Draft. Genealogia D-M05-04 residua. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 R-A2-01, G35, R2 Dirty e N22 restano distinti. Release, replica e integrazioni avanzate mantengono i propri gate.
 
@@ -22,7 +30,7 @@ Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima version
 
 La conferma degli eventi è coordinata da confirm_event, separata dalla rappresentazione. Input/parser/Match Engine/Command Intent restano moduli canonici; un bundle correlato lega analisi, contesto e consumer. IAR compone l’associazione; l’utente decide separatamente sui candidati INACTIVE ammessi, poi usa un solo pulsante finale. Nessuna nuova ricerca manuale INACTIVE o riattivazione automatica; NULL escluso dalle nuove eccezioni e FK storiche invariate preservate.
 
-La vecchia interfaccia modale è rimossa; lo stato interno event_confirmation resta condiviso dal coordinatore. Toggle e suggerimenti sono presentazione, non un secondo sistema di associazioni. Il coordinatore mantiene command/no-op, preflight, fingerprint, lock e consume-once con al più una mutazione per conferma. REST gestisce il percorso ordinario e il riscontro evento. PostgreSQL gestisce l’apertura con ancora atomica, il cambio del solo legame e l’UPDATE combinato R02. L’identità UUID per installazione resta distinta da Event, Project, Entity e rettifica. Il database impone almeno un evento per operazione e protegge i terminali. I riscontri sono richieste distinte dalla scrittura.
+La vecchia interfaccia modale è rimossa; lo stato interno event_confirmation resta condiviso dal coordinatore. Toggle e suggerimenti sono presentazione, non un secondo sistema di associazioni. Il coordinatore mantiene command/no-op, preflight, fingerprint, lock e consume-once con al più una mutazione per conferma. REST gestisce il percorso ordinario e il riscontro evento. PostgreSQL gestisce l’apertura con ancora atomica, il cambio del solo legame e l’UPDATE combinato R02 e, quando pertinente, il salvataggio atomico T3. L’identità UUID per installazione resta distinta da Event, Project, Entity e rettifica. Il database impone almeno un evento per operazione e protegge i terminali. I riscontri sono richieste distinte dalla scrittura.
 
 Fonti: [Input](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md), [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md), [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md), [Preview](../01_RUNTIME_LOGOS/06_LOGOS_View_Preview_System.md) e [fotografia Runtime](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#fotografia-finale-q2--draft-inline-senza-modale). Il perimetro Q2 resta quello della conferma degli eventi. Il layer Anagrafiche descrive il delta M05/T1. Il [contratto ibrido T2](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-ibrido) descrive il delta della persistenza eventi.
 
@@ -1155,7 +1163,7 @@ non null.
 
 `button_input_confirm` delega `begin` a `confirm_event`. Il coordinatore cattura il parsed del bundle correlato, il Tipo e le FK risolte dalla proiezione IAR e dalle decisioni contestuali. La Preview rappresenta gli stessi dati senza costruire il payload.
 
-Il coordinatore cattura contesto e fingerprint, applica command guard, no-op e preflight, quindi consuma l’eventuale consenso e sceglie al più una mutazione. Hidden legge `canShowConfirm`. Disabled combina `canConfirm`, invio pendente, decisioni anagrafiche e guardia `t2_form`. L’inserimento ordinario, anche con legame esplicito, e l’edit del solo contenuto usano REST. Apertura con ancora, cambio del solo legame e modifica combinata usano PostgreSQL. Reset, feedback e aggiornamento della lista seguono il riscontro previsto. [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2) · [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-ibrido)
+Il coordinatore cattura contesto e fingerprint, applica command guard, no-op e preflight, quindi consuma l’eventuale consenso e sceglie al più una mutazione. Hidden legge `canShowConfirm`. Disabled combina `canConfirm`, invio pendente, decisioni anagrafiche e guardie `t2_form` e `t3_event_resolution`. Con delta Event o coppie in apertura prevale `t3_save_event` via PostgreSQL. Negli altri casi valgono i percorsi T2. L’inserimento ordinario, anche con legame esplicito, e l’edit del solo contenuto usano REST. Apertura con ancora, cambio del solo legame e modifica combinata usano PostgreSQL. Reset, feedback e aggiornamento della lista seguono il riscontro previsto. [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2) · [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-ibrido)
 
 **Fotografia storica del solo percorso INSERT/UPDATE.** L’ordine con `savePromise` e i risultati seguenti appartengono alla baseline precedente.
 
@@ -1708,7 +1716,7 @@ cleanup obsolete UI guards / query reduction non ancora eseguito
 gli alias guida edit generici sono gestiti a primo livello in G21. Restano ulteriori casi di coerenza tra suggestion in creazione e modifica e il residuo visivo G39.
 creazione guidata project/entity implementata a primo livello controllato
 l’override esplicito con match generico è integrato a primo livello in G22. La variante avanzata resta fuori dal perimetro qualificato.
-alias e deduplicazione avanzata da attuare. D-M05-02/05/06 sono coperti nel perimetro UAT T2. Le estensioni D-M05-03/04 restano residue.
+alias e deduplicazione avanzata da attuare. D-M05-02/05/06 sono coperti nel perimetro UAT T2. D-M05-03 coperta da T3 nel perimetro R01. D-M05-04 residua.
 
 DIREZIONE EVOLUTIVA
 
@@ -1749,7 +1757,7 @@ Candidati non immediati:
 
 - PREVIEW MODEL / HINT STATE CONSOLIDATION
 - INPUT ANALYSIS MODEL / SINGLE INTERPRETATION LAYER
-- DATA STRUCTURE / ENTITY HIERARCHY — capacità residue di P1-02. D-M05-01 è attuata e D-M05-02/05/06 hanno PASS UAT in T2.
+- DATA STRUCTURE / ENTITY HIERARCHY — capacità residue di P1-02. D-M05-01 è attuata e D-M05-02/05/06 hanno PASS UAT in T2. D-M05-03 ha PASS tecnico in T3.
 - ECONOMIC DIRECTION ADVANCED
 - ALIAS / SYNONYMS CONTROLLED MATCHING
 - MATCH CONFIDENCE / RANKING ADVANCED
@@ -2014,3 +2022,5 @@ v15 — 2026-11-27 — Integrato il confine architetturale D-M05-01 nel layer An
 v16 — 2026-12-05 — Consolidamento M05/T2. Raccordo corrente, architettura alta e dipendenze dei layer. PASS limitato alle prove UAT acquisite. Riesame R03 documentale della stessa versione candidata.
 
 v17 — 2026-12-07 — Raccordati chiusura M05/T2 e policy Q1 di conservazione delle anagrafiche. Nelle sezioni operative sono stati allineati associazioni, comandi in edit e limiti residui G21/G22/G39.
+
+v18 — 2026-12-15 — Integrate le partecipazioni facoltative e i confini della conferma unica. D-M05-04 resta residua.

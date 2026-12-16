@@ -1,7 +1,15 @@
 # 06_LOGOS_View_Preview_System
-Versione: v21
+Versione: v23
 
-DATA: 2026-12-07
+DATA: 2026-12-16
+
+## Layout condiviso T3
+
+Nella Draft il valore della Sintesi resta quello T2. Il contenitore `container_inactive_associations` ospita `participation_event` all’ordinale 0. Al suo interno `sintesi` è all’ordinale 0 e `participation_event_card` all’ordinale 1. L’utente può lasciare chiuse le partecipazioni senza aggiungere campi, caricamenti del catalogo ruoli o passaggi obbligatori alla registrazione. I pannelli di Operation, Project e archivio si aprono nei [contesti pertinenti](04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft).
+
+Il pannello espanso consente di aggiungere coppie complete in successione. Ogni riga della ListView ha identità composta `entity_id|role_code`, etichetta a larghezza piena e comando di rimozione separato. Due ruoli della stessa Entity restano distinguibili. Richiudere la scheda Event mantiene la bozza corrente. L’annullamento la scarta. Le attribuzioni archiviate sono consultabili senza modificare il terminale.
+
+Il 15 dicembre il viewport Chrome 390 × 844 CSS px ha mostrato un documento largo 390 px, senza scorrimento orizzontale, e pulsanti di riga distinti dopo la riapertura. La modifica simulata è stata annullata. L’accettazione iPhone deriva dalle conferme su Safari reale e dalle letture Supabase. [Evidenze R01](LOGOS_RETOOL_RUNTIME_REAL.md#collaudo-integrato-r01). Il polish generale AL-05 conserva il proprio perimetro.
 
 Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
 
@@ -766,16 +774,18 @@ Layer:
 
 Collocazione attuale:
 
-`input_home` → `input_raw`, nuova revisione e invalidazione del consenso per un Change non già gestito. Con input svuotato viene azzerata l’eventuale bozza di correlazione. [Change T2](LOGOS_RETOOL_RUNTIME_REAL.md#handler-t2-input_home)
+`input_home` → `input_raw`, nuova revisione e invalidazione del consenso per un Change non già gestito. Con input svuotato viene azzerata l’eventuale bozza di correlazione e si azzerano le bozze di partecipazione pertinenti. [Change corrente](LOGOS_RETOOL_RUNTIME_REAL.md#handler-esistenti-modificati)
 → trigger_parse_debounced: richiesta identificata per revisione, testo e contesto
 → parser, project_state, entity_state e Command Intent canonici sulla stessa richiesta
 → suggestion canonica correlata → unico publish di ui_state.analysis e mirror ui_state.parsed
 → analysis_snapshot validato → IAR, Select ordinarie, Tipo e preview
 → decisioni INACTIVE contestuali nelle Select inline, se richieste
 → compositore facoltativo della correlazione T2
+
+→ partecipazioni Event ed eventuale apertura Operation su richiesta
 → button_input_confirm delega confirm_event(begin)
 → guardie/lock, no-op e command guard → preflight e verifica fingerprint/consume-once
-→ al più un ramo di scrittura scelto da confirm_event (vedere Lifecycle T2)
+→ al più una scrittura scelta da `confirm_event` secondo la matrice T2/T3
 → dopo successo: reset, refresh e feedback/routing contestuale.
 La creazione Project/Entity resta un’azione separata già esistente, non un secondo salvataggio evento.
 
@@ -2798,7 +2808,9 @@ Aggiornamento Match Engine Unification First Controlled Level:
 - hint ambiguità derivano da isAmbiguous
 - hint più specifici derivano da hasMoreSpecificMatches
 - preview non ricalcola matching decisionale
-- il pass storico allineò il blocco alle ambiguità non risolte. Per la Draft si applica il [binding Disabled T2](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool)
+- il pass storico allineò il blocco alle ambiguità non risolte. La Draft applica il [Disabled T3](LOGOS_RETOOL_RUNTIME_REAL.md#guardie-dei-campi-t3). La chiave presente blocca Conferma, mentre gli altri campi interessati controllano esplicitamente il valore false.
+
+La gerarchia e gli ordinali attuali sono nel [registro dei componenti T3](04_LOGOS_Retool_Architecture.md#componenti-e-posizioni-t3). Le posizioni degli export precedenti conservano valore storico.
 
 Limite:
 
@@ -3569,7 +3581,7 @@ insert_event e update_event è:
 Regola:
 
 la Preview non salva direttamente.
-Il pulsante finale delega a `confirm_event`. Il coordinatore usa lo snapshot validato, le decisioni anagrafiche e l’intenzione di correlazione per scegliere il ramo di scrittura. [Lifecycle T2](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2)
+Il pulsante finale delega a `confirm_event`. Il coordinatore usa lo snapshot validato, le decisioni anagrafiche, l’intenzione di correlazione e il delta delle coppie per scegliere il ramo di scrittura. [Lifecycle T3](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni)
 
 Il [Lifecycle Q2](03_LOGOS_Event_Lifecycle.md#contratto-finale-q2--conferma-unica) qualifica snapshot, decisioni contestuali, preflight delle FK nuove e preservazione delle FK storiche. La Preview non autorizza né persiste; l’ID del PATCH proviene dall’evento originale catturato dal coordinatore.
 
@@ -3589,7 +3601,7 @@ Fonti dati salvate:
 ✔ select1.value per type e input_raw per testo, validati contro contesto/fingerprint
 ✔ finalAssociationId sulla proiezione IAR e sulle scelte contestuali per le FK
 
-`button_input_confirm` delega `begin`. `confirm_event` costruisce il payload dal bundle validato, applica le guardie e sceglie al più una mutazione tra i due rami REST ordinari e i tre rami PostgreSQL T2. Se la scrittura è riconciliata e il contesto è ancora corrente, il coordinatore gestisce reset, feedback, refresh di `events_new` e ritorno contestuale. [Rami T2](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
+`button_input_confirm` delega `begin`. `confirm_event` costruisce il payload dal bundle validato, applica le guardie e sceglie al più una mutazione tra il [ramo T3 se richiesto](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni), i due rami REST ordinari e i tre rami PostgreSQL T2. Se la scrittura è riconciliata e il contesto è ancora corrente, il coordinatore gestisce reset, feedback, refresh di `events_new` e ritorno contestuale. [Rami T2](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
 
 Relazione:
 
@@ -3752,7 +3764,7 @@ Questo non modifica:
 - select_project.value
 - select_entity.value
 
-Le Select alimentano le scelte. Il coordinatore risolve il payload e il riferimento effettivo secondo il contratto di salvataggio T2.
+Le Select alimentano le scelte. Il coordinatore risolve il payload e il riferimento effettivo secondo il contratto T2 esteso dal salvataggio atomico T3.
 
 ------------------------------------------------
 RELAZIONE CON FEEDBACK MOBILE
@@ -3764,7 +3776,7 @@ NON è parte della preview.
 feedback_summary appartiene al post-save.
 
 La preview opera prima della conferma evento.
-Il feedback di salvataggio segue la conferma risolta nel ramo ordinario o T2, con il riscontro previsto per quel ramo.
+Il feedback di salvataggio segue la conferma risolta nel ramo ordinario, T2 o T3, con il riscontro previsto per quel ramo.
 
 Differenza:
 
@@ -3778,7 +3790,7 @@ Preview / Sintesi:
 Feedback:
 
 - conferma salvataggio avvenuto
-- usa `feedback_summary`, incluso `operation` quando valorizzato dal coordinatore T2
+- usa `feedback_summary`, incluso `operation` quando valorizzato dal coordinatore corrente
 - è temporaneo
 - non modifica DB
 - non modifica preview
@@ -5686,3 +5698,7 @@ v19 — 2026-11-16 — N21/DOC PREPARE R03: integrati avvisi, alternative, omoni
 v20 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
 
 v21 — 2026-12-07 — Consolidamento M05/T2. Sintesi, feedback, ordine mobile osservato e atteso, sorgenti base T2. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
+
+v22 — 2026-12-15 — Registrati layout condiviso, gestione di più coppie e distinzione tra viewport Chrome e Safari reale.
+
+v23 — 2026-12-16 — Corretti il contenitore della Sintesi e i rimandi ai controlli attuali di input e conferma.

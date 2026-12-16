@@ -1,7 +1,33 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v13
+Versione: v15
 
-DATA: 2026-12-07
+DATA: 2026-12-16
+
+## Supabase M05/T3
+
+**PASS acquisito su `logos_template`**, ref `utvwefciuxtwoqvvcwel`. Installazione e Verify di `20261208200108 / logos_m05_t3_participation_roles_r03` e, dopo riconciliazione, `20261209204919 / logos_m05_t3_catalog_admin_r01`. Le evidenze sono riferite alle rispettive esecuzioni. Il consolidamento non ripete le prove. [Schema e funzioni](05_LOGOS_Database_Schema.md#partecipazioni-con-ruolo)
+
+### Privilegi e provisioning T3
+
+Lo schema `logos_t3` appartiene a postgres. Il proprietario degli oggetti è `logos_t3_owner`, NOLOGIN, NOINHERIT, senza superuser, creazione ruoli o database né replica, con BYPASSRLS. Il privilegio rende rilevante il perimetro delle funzioni SECURITY DEFINER. Il ruolo conserva USAGE sullo schema e perde CREATE. Il grant temporaneo con SET viene revocato. Rimane la membership amministrativa preesistente di `postgres` in `logos_t3_owner`, concessa da `supabase_admin` con ADMIN attivo, INHERIT e SET disattivati. Le dipendenze in public usano grant di colonna su events, operations e projects e l’esecuzione di `logos_t2_start_operation`.
+
+Il login `logos_retool_t2` ha USAGE nello schema privato ed EXECUTE sulle sole cinque funzioni applicative T3 con search_path vuoto. Nessun accesso diretto alle tabelle, alla vista, al tipo o alle routine interne T3. Revoche nello schema per PUBLIC, anon, authenticated e service_role. Le autorizzazioni T2 restano distinte.
+
+Il provisioning consente a `postgres` SELECT sul catalogo, INSERT su scope, code, label ed enabled e UPDATE solo su label ed enabled. Non concede DELETE né cambio della chiave. La membership temporanea usata per il grant è revocata nella stessa transazione con verifica delle ACL e ripristino delle membership. Nessuna estensione del login applicativo. Il catalogo universale nasce vuoto. Le voci sintetiche non sono valori iniziali del Core.
+
+Il [testo del provisioning](#provisioning-amministrativo-del-catalogo) conserva autorizzazioni e asserzioni esatte del registro migrazioni.
+
+### Gate AL-10 e riscontri
+
+AL-10/01–05 PASS attraverso `supabase_pg_t2`, con qualificazione di accesso, tipi e operazioni per `role_catalog`, `read_roles`, `save_event`, `set_operation_roles` e `set_project_roles`. Acquisiti casi positivi, no-op e rifiuto atteso. La verifica del trasporto vale per la risorsa PostgreSQL. Non attesta nuove esposizioni PostgREST. [Configurazioni Retool](LOGOS_RETOOL_RUNTIME_REAL.md#query-della-draft-t3)
+
+Le prove locali precedenti comprendono 14 simulazioni funzionali, 10 prove PGlite e otto prove PostgreSQL 17.12 multibackend. Queste ultime coprono concorrenza, finalizzazione, DELETE NEW, protezione differita dell’ultima ancora, rollback atomico e rilettura indipendente al COMMIT con profilo applicativo locale. Le prove locali restano distinte dai Verify sull’installazione.
+
+### Fixture sintetiche T3
+
+Il lotto R01 lascia tre Event (due NEW e ANCORA WRITTEN), una Operation e cinque righe aggiuntive, di cui due storiche tra Operation e Project. Restano inoltre cinque ruoli abilitati del lotto AL-10. Sono conteggi di lotto, non totali del database. Escludere fixture, legami, storico e ruoli sintetici dalla futura derivazione delle istanze. Nessun cleanup autorizzato.
+
+Il 15 dicembre 2026 la lettura PID `2287797` delle 21:47:34 CET trovava già la sola A/A su MULTIRUOLO `5546cf0e-b110-4164-a400-5c050121ac56`. Dopo la conferma in chat, la sessione indipendente PID `2287799` delle 21:48:16 CET ha riscontrato la stessa coppia e lo stesso MD5 dell’intera riga Event `f818a679423326910ad55ab887ae8a78`. Entity A `b5429821-61c0-4d60-b37d-dbe132567d9a`, ruolo `collaudo_al10_20261209_a`. Primaria B `89880296-e6f7-46cd-8bbe-5493eacaa2f6`, NEW, testo `LOGOS T3 UI 20261210 MULTIRUOLO RETTIFICA`, progetto e riferimento nulli. Questi campi e updated_at sono invariati rispetto all’osservazione B/A. La coppia è stata verificata separatamente dalla riga Event. [Sequenza completa](LOGOS_RETOOL_RUNTIME_REAL.md#collaudo-integrato-r01)
 
 ## Verifica storica Supabase M05/T2
 
@@ -451,12 +477,14 @@ Questo documento è fonte canonica per:
 - runtime Supabase reale LOGOS as-is
 - comportamento Supabase effettivo
 - ruolo di Supabase come persistenza con protezioni lifecycle e accesso
-- schema public lato Supabase nel runtime reale
+- schema public per le relazioni di base e schema privato logos_t3 per le partecipazioni
 - tabelle realmente presenti:
   - events
   - projects
   - entities
   - system_logs
+  - operations
+- logos_t3 con catalogo, tre relazioni di partecipazione, vista interna e funzioni dedicate
 - struttura reale delle tabelle Supabase
 - vincoli realmente presenti / assenti
 - RPC realmente presenti
@@ -509,7 +537,7 @@ PostgreSQL / Supabase
 
 Schema:
 
-public
+public per le relazioni di base, logos_t3 per le partecipazioni
 
 Ruolo:
 
@@ -534,7 +562,7 @@ INPUT
 → select_project / select_entity  
 → preview_analysis_state / input_analysis_result solo come helper UI read-only  
 → `button_input_confirm` delega `begin` a `confirm_event`  
-→ scrittura REST ordinaria o query PostgreSQL T2, secondo il ramo  
+→ scrittura REST ordinaria o query PostgreSQL T2/T3 secondo il ramo
 → Supabase  
 
 ---
@@ -573,10 +601,115 @@ CORE:
 - projects
 - entities
 - operations (installata con R03, esposizione REST bloccata nell'ultima verifica storica)
+- partecipazioni T3 via funzioni PostgreSQL dedicate, fuori dal catalogo REST ordinario
 
 SUPPORT:
 
 - system_logs
+
+## Provisioning amministrativo del catalogo
+
+Testo dello statement registrato per `20261209204919 / logos_m05_t3_catalog_admin_r01` su `logos_template`. Il ripristino delle membership è verificato rispetto allo stato iniziale. La membership ADMIN preesistente con SET e INHERIT disattivati resta distinta dal grant temporaneo con SET. Le autorizzazioni amministrative persistenti sono limitate al catalogo. Il [sorgente R03](05_LOGOS_Database_Schema.md#sql-integrale-delle-partecipazioni) documenta la base su cui interviene il provisioning. Questo estratto è conservato per lettura e non autorizza operazioni.
+
+<details><summary>20261209204919</summary>
+
+SHA-256 <code>cd9dcb9413efebc401453cc6b01c451a97eedd0ed8cab168743f62fb774c9125</code> (UTF-8, LF finale).
+
+```sql
+-- LOGOS M05/T3, provisioning R01. Target via Supabase ref utvwefciuxtwoqvvcwel.
+-- One statement. The role transition and its reversal share the ACL transaction.
+DO $provision$
+DECLARE
+    v_catalog pg_catalog.regclass := 'logos_t3.participation_roles'::pg_catalog.regclass;
+    v_owner pg_catalog.regrole := 'logos_t3_owner'::pg_catalog.regrole;
+    v_admin pg_catalog.regrole := 'postgres'::pg_catalog.regrole;
+    v_membership_before pg_catalog.jsonb;
+    v_membership_after pg_catalog.jsonb;
+    v_columns pg_catalog.jsonb;
+    v_expected_columns constant pg_catalog.jsonb := '[
+        ["scope","text",true,null], ["code","text",true,null],
+        ["label","text",true,null], ["enabled","boolean",true,null]
+    ]';
+BEGIN
+    PERFORM pg_catalog.set_config('search_path', 'pg_catalog, pg_temp', true);
+    IF session_user <> 'postgres' OR current_user <> 'postgres'
+       OR current_database() <> 'postgres' OR pg_is_in_recovery()
+       OR current_setting('server_version_num')::integer / 10000 <> 17
+       OR (SELECT rolsuper FROM pg_roles WHERE oid = v_admin) IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'LOGOS T3 provisioning: unexpected installer session';
+    END IF;
+    PERFORM set_config('lock_timeout', '2s', true);
+    -- Capture the role grant by issuer before any change.
+    SELECT coalesce(jsonb_agg(jsonb_build_array(
+               m.grantor::regrole::text, m.member::regrole::text,
+               m.admin_option, m.inherit_option, m.set_option)
+               ORDER BY m.grantor, m.member), '[]'::jsonb)
+      INTO v_membership_before
+      FROM pg_auth_members AS m WHERE m.roleid = v_owner;
+    -- Compare the observed relation and column ACLs.
+    SELECT jsonb_agg(jsonb_build_array(a.attname, format_type(a.atttypid, a.atttypmod),
+               a.attnotnull, a.attacl::text) ORDER BY a.attnum)
+      INTO v_columns
+      FROM pg_attribute AS a
+     WHERE a.attrelid = v_catalog AND a.attnum > 0 AND NOT a.attisdropped;
+    IF v_membership_before IS DISTINCT FROM '[["supabase_admin","postgres",true,false,false]]'::jsonb
+       OR EXISTS (SELECT 1 FROM pg_auth_members WHERE member = v_owner)
+       OR (SELECT rolcanlogin FROM pg_roles WHERE oid = v_owner) IS DISTINCT FROM false
+       OR v_columns IS DISTINCT FROM v_expected_columns
+       OR NOT EXISTS (
+           SELECT 1 FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+            WHERE c.oid = v_catalog AND c.relkind = 'r' AND c.relowner = v_owner
+              AND NOT c.relrowsecurity
+              AND c.relacl::text = '{logos_t3_owner=arwdDxtm/logos_t3_owner}'
+              AND n.nspowner = v_admin
+              AND n.nspacl::text = '{postgres=UC/postgres,logos_t3_owner=U/postgres,logos_retool_t2=U/postgres}'
+       ) THEN
+        RAISE EXCEPTION 'LOGOS T3 provisioning: catalog ACL or membership preimage changed';
+    END IF;
+    -- The catalog owner issues the only durable grant.
+    GRANT logos_t3_owner TO postgres WITH ADMIN FALSE, INHERIT FALSE, SET TRUE GRANTED BY postgres;
+    SET LOCAL ROLE logos_t3_owner;
+    IF current_user <> 'logos_t3_owner' THEN
+        RAISE EXCEPTION 'LOGOS T3 provisioning: unexpected grantor';
+    END IF;
+    GRANT SELECT, INSERT (scope, code, label, enabled), UPDATE (label, enabled)
+        ON TABLE logos_t3.participation_roles TO postgres;
+    -- Revoke only the membership created by this statement.
+    SET LOCAL ROLE NONE;
+    REVOKE logos_t3_owner FROM postgres GRANTED BY postgres RESTRICT;
+    SELECT coalesce(jsonb_agg(jsonb_build_array(
+               m.grantor::regrole::text, m.member::regrole::text,
+               m.admin_option, m.inherit_option, m.set_option)
+               ORDER BY m.grantor, m.member), '[]'::jsonb)
+      INTO v_membership_after
+      FROM pg_auth_members AS m WHERE m.roleid = v_owner;
+    -- An unexpected final state rolls back the entire statement.
+    IF current_user <> 'postgres'
+       OR v_membership_after IS DISTINCT FROM v_membership_before
+       OR pg_has_role(v_admin, v_owner, 'SET') OR pg_has_role(v_admin, v_owner, 'USAGE')
+       OR NOT EXISTS (
+           SELECT 1 FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+            WHERE c.oid = v_catalog AND c.relowner = v_owner
+              AND c.relacl::text = '{logos_t3_owner=arwdDxtm/logos_t3_owner,postgres=r/logos_t3_owner}'
+              AND n.nspowner = v_admin
+              AND n.nspacl::text = '{postgres=UC/postgres,logos_t3_owner=U/postgres,logos_retool_t2=U/postgres}'
+       ) OR EXISTS (
+           SELECT 1 FROM pg_attribute AS a
+            WHERE a.attrelid = v_catalog AND a.attnum > 0 AND NOT a.attisdropped
+              AND a.attacl::text IS DISTINCT FROM CASE a.attname
+                  WHEN 'scope' THEN '{postgres=a/logos_t3_owner}'
+                  WHEN 'code' THEN '{postgres=a/logos_t3_owner}'
+                  WHEN 'label' THEN '{postgres=aw/logos_t3_owner}'
+                  WHEN 'enabled' THEN '{postgres=aw/logos_t3_owner}'
+              END
+       ) THEN
+        RAISE EXCEPTION 'LOGOS T3 provisioning: unexpected final ACL or membership';
+    END IF;
+END;
+$provision$ LANGUAGE plpgsql;
+```
+
+</details>
 
 ------------------------------------------------
 TABELLA: events
@@ -659,7 +792,7 @@ Campi popolati:
 
 ---
 
-`events.reference_id` è un UUID nullable dalla R03. `events_new` lo espone per lo snapshot d’edit; la correlazione esplicita è attiva nella Draft ibrida nel perimetro UAT documentato. [Percorsi e riscontri](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2)
+`events.reference_id` è un UUID nullable dalla R03. `events_new` lo espone per lo snapshot d’edit; la correlazione esplicita è attiva nella Draft ibrida nel perimetro UAT documentato. [Percorsi e riscontri](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2) La routine T3 può salvare nella medesima transazione riferimento e partecipazioni.
 
 Campi non utilizzati o non consolidati:
 
@@ -798,7 +931,7 @@ entity_state
 select_project
 select_entity
 `button_input_confirm` delega la conferma al coordinatore, che usa fonti runtime controllate
-REST riceve il body strutturato per inserimento ed edit ordinari. Le query PostgreSQL T2 ricevono argomenti espliciti e tipizzati dal medesimo coordinatore.
+REST riceve il body strutturato per inserimento ed edit ordinari. Le query PostgreSQL T2 e T3 ricevono argomenti espliciti e tipizzati dal medesimo coordinatore.
 
 Supporto attuale:
 
@@ -862,9 +995,9 @@ Nota:
 
 La guardia database rifiuta le operazioni incompatibili con il lifecycle, oltre alle guardie UI Retool.
 
-Ingresso edit nella Draft T2:
+Ingresso edit nella Draft T3
 
-`btn_edit` cattura l’evento NEW e il suo riferimento, quindi avvia l’analisi correlata. Gli helper anagrafici e il compositore della correlazione alimentano le guardie del coordinatore. [Wiring](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool)
+All’ingresso consentito `btn_edit` cattura l’evento NEW e il riferimento, poi avvia l’analisi correlata. Le guardie comprendono lo stato di riconciliazione T3, gli helper anagrafici e il compositore. Vedere il [registro T3](LOGOS_RETOOL_RUNTIME_REAL.md#cablaggio-corrente-t3).
 
 ------------------------------------------------
 PROJECT / ENTITY CREATE SUGGESTION — IMPATTO SUPABASE
@@ -978,7 +1111,7 @@ Regole:
 - ui_visibility_state non viene salvato
 - button_input_confirm.Disabled resta guard funzionale lato Retool
 - `confirm_event` costruisce il payload e i bind del ramo applicabile
-- Gli helper UI non inviano mutazioni. Le scritture passano dagli endpoint REST ordinari o dalle query PostgreSQL T2 secondo il ramo; le scritture anagrafiche restano distinte.
+- Gli helper UI non inviano mutazioni. Le scritture passano dagli endpoint REST ordinari o dalle query PostgreSQL T2 e T3 secondo il ramo. Le scritture anagrafiche restano distinte.
 
 Nota:
 
@@ -1334,7 +1467,7 @@ evento NEW
 → select_project / select_entity
 → preview
 → conferma delegata a `confirm_event`
-→ solo contenuto via REST oppure apertura con ancora NEW, solo legame o combinata via PostgreSQL
+→ con delta Event o coppie in apertura, `t3_save_event` atomico via PostgreSQL. Negli altri casi solo contenuto via REST oppure apertura con ancora NEW, solo legame o combinata via PostgreSQL
 → stato invariato NEW. I rami che scrivono contenuto possono aggiornare Tipo e FK anagrafiche
 → riscontro del ramo e refresh di `events_new` con contesto ancora corrente. Il no-op non scrive
 
@@ -1409,7 +1542,7 @@ gerarchia Entity stabile con vincoli R02 e consultazione nella Draft T1
 operations:
 
 registro UUID della R03, immutabile e con almeno un evento associato a fine transazione
-usato dal percorso PostgreSQL T2 su Draft secondo l’inventario e le ACL in apertura
+usato dal percorso PostgreSQL T2 e dall’apertura atomica T3. Le partecipazioni correnti hanno intervalli propri.
 
 system_logs:
 
@@ -1465,7 +1598,7 @@ PROJECT / ENTITY — LIMITI DEL PERIMETRO ATTUALE
 nessun alias system
 nessun fuzzy matching
 nessuna deduplicazione strutturale DB
-gerarchie monogenitore Project/Entity attive nel perimetro T1. La genealogia avanzata resta fuori dal perimetro qualificato.
+gerarchie monogenitore Project/Entity attive nel perimetro T1. La genealogia avanzata resta fuori dal perimetro qualificato. I ruoli T3 sono distinti dai parent.
 creazione guidata project/entity implementata lato Retool a primo livello controllato
 insert_project / insert_entity disponibili come scritture controllate
 nessuna creazione automatica project/entity lato DB
@@ -1480,6 +1613,8 @@ Il database LOGOS:
 applica i vincoli referenziali RESTRICT del nodo 14 mantenendo associazioni nullable
 applica le FK parent e le guardie di ciclo R02 alle gerarchie stabili M05/T1
 applica registro, FK e guardie R03 alla correlazione degli eventi M05/T2, verificata nel perimetro UAT della Draft ibrida sul percorso PostgreSQL qualificato
+
+Gestisce le partecipazioni esplicite T3 per Event, Operation e Project attraverso le cinque funzioni autorizzate.
 delega interpretazione, matching e scelta semantica a Retool
 applica anche protezioni lifecycle e accesso
 riceve dati più coerenti dopo Normalization Layer Base
@@ -1506,7 +1641,7 @@ grande capacità inutilizzata
 
 ⚠ qualità semantica e matching dipendono dal frontend; riferimenti, lifecycle e accesso sono protetti anche nel database
 
-⚠ modifiche eventi non sono versionate
+⚠ Le modifiche dei NEW non hanno versionamento generale. Gli intervalli delle partecipazioni Operation e Project mantengono lo storico specifico.
 
 ⚠ Supabase non esegue parsing/matching; applica anche guardie lifecycle e accesso
 
@@ -1690,3 +1825,7 @@ Rettifica documentale R02 della candidata v11 — 2026-12-01 — Integrati firme
 v12 — 2026-12-07 — Consolidamento M05/T2. Inventario R03 e ACL R01, binding Session Pooler, baseline e riscontro UAT. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
 
 v13 — 2026-12-07 — Registrata la raccomandazione di sicurezza rinviata durante il blocco REST, con stato ed esposizione successivi non attestati. Allineato il riepilogo corrente agli oggetti T2 R03 installati e al perimetro UAT PostgreSQL.
+
+v14 — 2026-12-15 — Registrati Verify T3 e amministrazione catalogo, AL-10, riscontri e fixture da escludere dalle istanze.
+
+v15 — 2026-12-16 — Integrato lo statement di provisioning e aggiornati i percorsi effettivi di edit e salvataggio.

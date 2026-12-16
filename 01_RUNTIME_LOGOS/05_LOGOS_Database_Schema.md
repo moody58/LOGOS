@@ -1,7 +1,35 @@
 # 05_LOGOS_Database_Schema
-Versione: v18
+Versione: v20
 
-DATA: 2026-12-07
+DATA: 2026-12-16
+
+## Partecipazioni con ruolo
+
+Migrazione `20261208200108 / logos_m05_t3_participation_roles_r03`. Sorgente `T3_R03.sql`, 25.287 byte, SHA-256 `e60cbe16ff221f2514f28a68193d1820c510f3db67c08ba859370fdf531448ad`. [Proprietà e ACL](LOGOS_SUPABASE_RUNTIME_REAL.md#privilegi-e-provisioning-t3) · [Query tipizzate](LOGOS_RETOOL_RUNTIME_REAL.md#query-della-draft-t3) Il [sorgente SQL R03 integrale](#sql-integrale-delle-partecipazioni) è riportato accanto alle relazioni operative.
+
+### Relazioni nello schema logos_t3
+
+Ogni oggetto ammette 0..N coppie esplicite. Un’Entity può avere più ruoli e un ruolo può ricorrere per più Entity. Nessun singleton, requisito generale di Stato ACTIVE, backfill, inferenza da metadata o propagazione fra ambiti. Restano autonomi FK primarie, gerarchie, correlazione, rettifica ed efficacia economica.
+
+| Relazione | Chiave primaria | Significato |
+| --- | --- | --- |
+| `participation_roles` | `scope, code` | Ambito event, operation o project. Codice in collation C conforme a `^[a-z][a-z0-9_]*$`, label non vuota dopo btrim, enabled obbligatorio con default true. |
+| `event_entity_roles` | `event_id, entity_id, role_code` | Attribuzione diretta all’evento. Nessun intervallo né registro delle successive bozze NEW. |
+| `operation_entity_roles` | `operation_id, entity_id, role_code, valid_from` | Partecipazione all’operazione, anche prima dell’incasso. |
+| `project_entity_roles` | `project_id, entity_id, role_code, valid_from` | Partecipazione diretta al contenitore, indipendente dai suoi eventi. |
+
+Ogni tabella di partecipazioni usa FK UUID reali verso il genitore e `public.entities`, ambito generato e FK composta `(scope, role_code)` verso il catalogo. UPDATE e DELETE RESTRICT. Indici su Entity e sulla coppia di catalogo. La vista interna `role_links` unifica la lettura per parent_id. Il tipo `event_fields` rappresenta i campi confrontati di Event.
+
+Per Operation e Project l’indice unico parziale sulla tripla genitore, Entity e ruolo impedisce doppioni attivi. `valid_from` è timestamptz obbligatorio. `valid_to` nullo indica la riga corrente, altrimenti deve superare l’inizio. Il setter chiude le uscite e inserisce gli ingressi allo stesso istante, avanzando di almeno un microsecondo rispetto all’ultimo estremo del genitore. Rientrare crea un nuovo intervallo. La disabilitazione impedisce nuove attribuzioni ma conserva le precedenti. Le etichette sono quelle lette dal catalogo, senza versionamento del testo.
+
+### Contratto delle funzioni applicative
+
+- `role_catalog(text)` restituisce code e label abilitati nell’ambito. `read_roles(text,uuid)` restituisce entity_id, role_code, role_label, enabled, valid_from e valid_to anche per gli intervalli chiusi. Per Event le due date sono nulle. Zero righe non dimostrano l’esistenza del genitore.
+- `set_operation_roles(uuid,jsonb,jsonb)` e `set_project_roles(uuid,jsonb,jsonb)` ricevono ID, insieme corrente atteso e insieme desiderato. In READ COMMITTED acquisiscono il lock advisory transazionale per genitore, verificano esistenza e atteso. Invariato restituisce false senza aggiornare. Un delta applicato restituisce true.
+- `save_event(uuid,jsonb,jsonb,boolean,jsonb,jsonb,jsonb)` riceve ID, snapshot atteso, campi desiderati, apertura esplicita, coppie Event attese e desiderate, coppie Operation in apertura. In creazione ID e snapshot atteso sono SQL NULL e l’atteso coppie è `[]`. Senza apertura l’ultimo parametro è SQL NULL. In apertura il riferimento desiderato è nullo e si usa `public.logos_t2_start_operation`. Restituisce una riga con event_id, operation_id e roles Event. Il delta è atomico anche con apertura e coppie dell’Operation.
+- Ogni insieme è un array JSON di oggetti con le sole chiavi entity_id e role_code, ordinato per il confronto e privo di doppioni. Lo snapshot comprende raw_input, type, amount numerico o null, unit, event_date ISO YYYY-MM-DD o null, project_id, entity_id e reference_id. In edit la routine blocca la riga FOR NO KEY UPDATE, richiede NEW e confronta i campi e le coppie. A soli ruoli modificati evita l’UPDATE della riga base.
+- `event_role_guard` vieta UPDATE diretto delle coppie e limita inserimento e rimozione a NEW. `events_t3_remove_roles` interviene prima del DELETE dell’evento. Un rifiuto differito T2 al COMMIT ripristina anche le coppie. WRITTEN ed ERROR conservano le attribuzioni.
+- Errori rilevanti comprendono formato o isolamento non ammesso (22023), doppione (23505), FK o ruolo assente nell’ambito (23503), guardia o ruolo disabilitato in aggiunta (23514), contesa (55P03) e snapshot superato (P0001). Nessuna garanzia generale di idempotenza.
 
 ## M05/T2 — identità delle operazioni e correlazione degli eventi
 
@@ -887,7 +915,7 @@ Non devono diventare type base del core.
 
 D-M05-01, approvata in P1-02 e attuata in M05/T1, usa `projects.parent_project_id` verso `projects.id` e `entities.parent_entity_id` verso `entities.id`. Ogni figlio ha zero o un superiore e ogni superiore zero o più figli. Gli UUID restano le identità. `NULL` identifica il primo livello. Nel perimetro T1 si leggono superiore, figli diretti e discendenti senza cambiare identità o classificazione. Un superiore inattivo o con stato non definito non viene staccato automaticamente.
 
-Il legame esprime una struttura stabile, per esempio un contenitore e un sottocontenitore. Alias, omonimie, similarità testuali, ruolo occasionale, correlazioni di operazione e genealogia a due genitori appartengono a contratti separati. `metadata` resta descrittivo. Le FK primarie degli eventi non cambiano. D-M05-02/05/06 sono attuate nel perimetro T2 collaudato. D-M05-03/04 seguono i rispettivi mandati. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
+Il legame esprime una struttura stabile, per esempio un contenitore e un sottocontenitore. Alias, omonimie, similarità testuali, ruolo occasionale, correlazioni di operazione e genealogia a due genitori appartengono a contratti separati. `metadata` resta descrittivo. Le FK primarie degli eventi non cambiano. D-M05-02/05/06 sono attuate nel perimetro T2 collaudato. D-M05-03 è attuata in T3. D-M05-04 resta residua. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
 ### Vincoli e concorrenza
 
@@ -1408,7 +1436,7 @@ Caratteristiche:
 
 - append-only controllato
 - ogni riga = evento
-- modificabile in stato NEW. `update_event` copre il contenuto ordinario, mentre i rami PostgreSQL T2 gestiscono i cambi di legame e la modifica combinata.
+- modificabile in stato NEW. `update_event` copre il contenuto ordinario, mentre i rami PostgreSQL T2 gestiscono i cambi di legame e la modifica combinata. Con delta Event o coppie in apertura prevale `logos_t3.save_event`.
 - nessuna modifica applicativa prevista su eventi WRITTEN / ERROR
 - nessuno storico revisioni
 - updated_at usato per tracking ultima modifica
@@ -1666,7 +1694,7 @@ modifica evento
 
 CORRELAZIONE OPERATIVA M05/T2
 
-`events.reference_id` è persistito nello schema PostgreSQL come UUID nullable con FK verso `operations.id`. Nel percorso T2, il solo legame di un NEW passa dalla RPC SQL. L'UPDATE combinato R02 impiega un solo statement con predicati su ID, NEW e `reference_id IS NOT DISTINCT FROM` rispetto al riferimento atteso. L'edit ordinario conserva il riferimento. [Query tipizzata](LOGOS_RETOOL_RUNTIME_REAL.md#sql-t2-retool) [Contratto SQL R03](#delta-r03-installato)
+`events.reference_id` è persistito nello schema PostgreSQL come UUID nullable con FK verso `operations.id`. Nel percorso T2, il solo legame di un NEW passa dalla RPC SQL. L'UPDATE combinato R02 impiega un solo statement con predicati su ID, NEW e `reference_id IS NOT DISTINCT FROM` rispetto al riferimento atteso. L'edit ordinario conserva il riferimento. [Query tipizzata](LOGOS_RETOOL_RUNTIME_REAL.md#sql-t2-retool) [Contratto SQL R03](#delta-r03-installato) Con delta di partecipazioni Event o coppie in apertura, `logos_t3.save_event` integra anche il riferimento.
 
 
 CAMPI NON UTILIZZATI O NON CONSOLIDATI:
@@ -2036,6 +2064,526 @@ CREATE INDEX events_reference_id_idx ON public.events(reference_id)
 
 **Uso e limiti.** R03 è installata con migrazione `20261130211923`. La baseline del 1° dicembre aveva zero operazioni e tutti i riferimenti NULL, senza backfill. L’UAT successivo ha osservato due operazioni e tre nuovi eventi di prova. Il ruolo dedicato R01 ha grant a livello di colonna e usa i default nell’apertura. Le guardie DB valgono anche per l’UPDATE diretto R02. La concorrenza sul solo contenuto e l’idempotenza globale restano fuori copertura. [Inventario R03](LOGOS_SUPABASE_RUNTIME_REAL.md#inventario-postgresql-r03) · [Contratto ibrido](04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-ibrido)
 
+## SQL integrale delle partecipazioni
+
+Il blocco documenta il sorgente `T3_R03.sql` associato alla migrazione installata `20261208200108`. Conserva intestazione e controlli originali del candidato qualificato. Il riferimento semantico è il [contratto delle partecipazioni](#partecipazioni-con-ruolo). La [migrazione amministrativa successiva](LOGOS_SUPABASE_RUNTIME_REAL.md#provisioning-amministrativo-del-catalogo) modifica le sole autorizzazioni specificate. Il codice è riportato per consultazione. Nessuna riesecuzione prevista.
+
+<details><summary>20261208200108</summary>
+
+SHA-256 <code>e60cbe16ff221f2514f28a68193d1820c510f3db67c08ba859370fdf531448ad</code> (UTF-8, LF finale).
+
+```sql
+-- LOGOS M05/T3 R03 - Candidato per laboratorio e review.
+BEGIN;
+SET LOCAL search_path = pg_catalog, pg_temp;
+SET LOCAL lock_timeout = '2s';
+SET LOCAL statement_timeout = '30s';
+
+CREATE ROLE logos_t3_owner NOLOGIN NOINHERIT NOSUPERUSER
+    NOCREATEROLE NOCREATEDB NOREPLICATION BYPASSRLS;
+GRANT logos_t3_owner TO CURRENT_USER WITH SET TRUE, INHERIT FALSE GRANTED BY CURRENT_USER;
+CREATE SCHEMA logos_t3;
+GRANT USAGE,CREATE ON SCHEMA logos_t3 TO logos_t3_owner;
+
+CREATE TABLE logos_t3.participation_roles (
+    scope text NOT NULL CHECK (scope IN ('event','operation','project')),
+    code text NOT NULL CHECK (code COLLATE pg_catalog."C" ~ '^[a-z][a-z0-9_]*$'),
+    label text NOT NULL CHECK (btrim(label) <> ''),
+    enabled boolean NOT NULL DEFAULT true,
+    PRIMARY KEY (scope,code)
+);
+
+CREATE TABLE logos_t3.event_entity_roles (
+    event_id uuid NOT NULL REFERENCES public.events(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    entity_id uuid NOT NULL REFERENCES public.entities(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    scope text GENERATED ALWAYS AS ('event'::text) STORED,
+    role_code text NOT NULL,
+    PRIMARY KEY (event_id,entity_id,role_code),
+    FOREIGN KEY (scope,role_code) REFERENCES logos_t3.participation_roles(scope,code)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+);
+CREATE INDEX ON logos_t3.event_entity_roles(entity_id);
+CREATE INDEX ON logos_t3.event_entity_roles(scope,role_code);
+
+CREATE TABLE logos_t3.operation_entity_roles (
+    operation_id uuid NOT NULL REFERENCES public.operations(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    entity_id uuid NOT NULL REFERENCES public.entities(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    scope text GENERATED ALWAYS AS ('operation'::text) STORED,
+    role_code text NOT NULL,
+    valid_from timestamptz NOT NULL,
+    valid_to timestamptz CHECK (valid_to > valid_from),
+    PRIMARY KEY (operation_id,entity_id,role_code,valid_from),
+    FOREIGN KEY (scope,role_code) REFERENCES logos_t3.participation_roles(scope,code)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+);
+CREATE INDEX ON logos_t3.operation_entity_roles(entity_id);
+CREATE INDEX ON logos_t3.operation_entity_roles(scope,role_code);
+CREATE UNIQUE INDEX ON logos_t3.operation_entity_roles(operation_id,entity_id,role_code) WHERE valid_to IS NULL;
+
+CREATE TABLE logos_t3.project_entity_roles (
+    project_id uuid NOT NULL REFERENCES public.projects(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    entity_id uuid NOT NULL REFERENCES public.entities(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    scope text GENERATED ALWAYS AS ('project'::text) STORED,
+    role_code text NOT NULL,
+    valid_from timestamptz NOT NULL,
+    valid_to timestamptz CHECK (valid_to > valid_from),
+    PRIMARY KEY (project_id,entity_id,role_code,valid_from),
+    FOREIGN KEY (scope,role_code) REFERENCES logos_t3.participation_roles(scope,code)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+);
+CREATE INDEX ON logos_t3.project_entity_roles(entity_id);
+CREATE INDEX ON logos_t3.project_entity_roles(scope,role_code);
+CREATE UNIQUE INDEX ON logos_t3.project_entity_roles(project_id,entity_id,role_code) WHERE valid_to IS NULL;
+
+
+CREATE VIEW logos_t3.role_links AS
+SELECT scope,event_id AS parent_id,entity_id,role_code,NULL::timestamptz AS valid_from,NULL::timestamptz AS valid_to
+FROM logos_t3.event_entity_roles
+UNION ALL
+SELECT scope,operation_id AS parent_id,entity_id,role_code,valid_from,valid_to
+FROM logos_t3.operation_entity_roles
+UNION ALL
+SELECT scope,project_id AS parent_id,entity_id,role_code,valid_from,valid_to
+FROM logos_t3.project_entity_roles;
+
+CREATE TYPE logos_t3.event_fields AS (
+    raw_input text, type text, amount numeric, unit text, event_date date,
+    project_id uuid, entity_id uuid, reference_id uuid
+);
+
+CREATE FUNCTION logos_t3.parse_event(p_value jsonb)
+RETURNS logos_t3.event_fields LANGUAGE plpgsql STABLE
+SET search_path = '' SET datestyle = 'ISO, YMD'
+AS $fn$
+DECLARE
+    v_keys text[] := ARRAY['raw_input','type','amount','unit','event_date','project_id','entity_id','reference_id'];
+BEGIN
+    IF jsonb_typeof(p_value) IS DISTINCT FROM 'object' THEN
+        RAISE EXCEPTION 'event snapshot requires an object' USING ERRCODE='22023';
+    END IF;
+    IF NOT (p_value ?& v_keys) OR p_value - v_keys <> '{}'::jsonb
+       OR EXISTS (
+           SELECT 1 FROM jsonb_each(p_value) AS e(key,value)
+           WHERE jsonb_typeof(e.value) NOT IN ('null',CASE WHEN e.key='amount' THEN 'number' ELSE 'string' END)
+       ) THEN
+        RAISE EXCEPTION 'event snapshot fields or types differ' USING ERRCODE='22023';
+    END IF;
+    IF (p_value->>'event_date') COLLATE pg_catalog."C" !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN
+        RAISE EXCEPTION 'event_date must be ISO YYYY-MM-DD or null' USING ERRCODE='22023';
+    END IF;
+    RETURN jsonb_populate_record(NULL::logos_t3.event_fields,p_value);
+END
+$fn$;
+
+CREATE FUNCTION logos_t3.pairs(p_value jsonb)
+RETURNS jsonb LANGUAGE plpgsql IMMUTABLE SET search_path = ''
+AS $fn$
+DECLARE
+    v_value jsonb;
+    v_count bigint;
+    v_unique bigint;
+BEGIN
+    IF jsonb_typeof(p_value) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION 'participations require an array' USING ERRCODE='22023';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_value) AS x(item)
+        WHERE (CASE WHEN jsonb_typeof(x.item)='object' THEN
+            jsonb_typeof(x.item->'entity_id')='string'
+            AND jsonb_typeof(x.item->'role_code')='string'
+            AND x.item-'entity_id'-'role_code'='{}'::jsonb
+            AND (x.item->>'role_code') COLLATE pg_catalog."C" ~ '^[a-z][a-z0-9_]*$'
+            ELSE false END) IS NOT TRUE
+    ) THEN
+        RAISE EXCEPTION 'invalid participation pair' USING ERRCODE='22023';
+    END IF;
+    SELECT coalesce(jsonb_agg(to_jsonb(d) ORDER BY d.entity_id,d.role_code COLLATE pg_catalog."C"),'[]'::jsonb),
+           count(*),count(DISTINCT (d.entity_id,d.role_code))
+      INTO v_value,v_count,v_unique
+      FROM jsonb_to_recordset(p_value) AS d(entity_id uuid,role_code text);
+    IF v_count <> v_unique THEN
+        RAISE EXCEPTION 'duplicate participation pair' USING ERRCODE='23505';
+    END IF;
+    RETURN v_value;
+END
+$fn$;
+
+CREATE FUNCTION logos_t3.current_pairs(p_scope text,p_id uuid)
+RETURNS jsonb LANGUAGE sql VOLATILE SET search_path = ''
+AS $fn$
+    SELECT coalesce(jsonb_agg(jsonb_build_object('entity_id',r.entity_id,'role_code',r.role_code)
+                             ORDER BY r.entity_id,r.role_code COLLATE pg_catalog."C"),'[]'::jsonb)
+    FROM logos_t3.role_links r
+    WHERE r.scope=p_scope AND r.parent_id=p_id AND r.valid_to IS NULL
+$fn$;
+
+CREATE FUNCTION logos_t3.check_roles(p_scope text,p_delta jsonb)
+RETURNS void LANGUAGE plpgsql VOLATILE SET search_path = ''
+AS $fn$
+DECLARE
+    v_code text;
+    v_enabled boolean;
+BEGIN
+    FOR v_code IN
+        SELECT DISTINCT d.role_code COLLATE pg_catalog."C" FROM jsonb_to_recordset(p_delta) AS d(role_code text)
+        ORDER BY 1
+    LOOP
+        SELECT r.enabled INTO v_enabled FROM logos_t3.participation_roles r
+         WHERE r.scope=p_scope AND r.code=v_code FOR SHARE;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'role does not exist in scope' USING ERRCODE='23503';
+        END IF;
+        IF NOT v_enabled THEN
+            RAISE EXCEPTION 'role disabled for new assignments' USING ERRCODE='23514';
+        END IF;
+    END LOOP;
+END
+$fn$;
+
+CREATE FUNCTION logos_t3.guard_event_role()
+RETURNS trigger LANGUAGE plpgsql VOLATILE SET search_path = ''
+AS $fn$
+DECLARE
+    v_status text;
+BEGIN
+    IF TG_OP='UPDATE' THEN
+        RAISE EXCEPTION 'event pairs are replaced by delta' USING ERRCODE='23514';
+    END IF;
+    SELECT e.status INTO v_status FROM public.events e
+      WHERE e.id=CASE WHEN TG_OP='DELETE' THEN OLD.event_id ELSE NEW.event_id END
+      FOR NO KEY UPDATE;
+    IF v_status IS DISTINCT FROM 'NEW' THEN
+        RAISE EXCEPTION 'participations require a NEW event' USING ERRCODE='23514';
+    END IF;
+    IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END
+$fn$;
+
+CREATE FUNCTION logos_t3.on_delete_event()
+RETURNS trigger LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+    IF OLD.status='NEW' THEN
+        DELETE FROM logos_t3.event_entity_roles WHERE event_id=OLD.id;
+    END IF;
+    RETURN OLD;
+END
+$fn$;
+
+
+CREATE FUNCTION logos_t3.set_operation_roles(p_id uuid,p_expected jsonb,p_desired jsonb)
+RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+    v_expected jsonb := logos_t3.pairs(p_expected);
+    v_desired jsonb := logos_t3.pairs(p_desired);
+    v_add jsonb;
+    v_at timestamptz;
+BEGIN
+    IF p_id IS NULL OR current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION 'READ COMMITTED and parent UUID required' USING ERRCODE='22023';
+    END IF;
+    IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:T3:operation:'||p_id::text,0)) THEN
+        RAISE EXCEPTION 'participations busy' USING ERRCODE='55P03';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.operations WHERE id=p_id) THEN
+        RAISE EXCEPTION 'parent not found' USING ERRCODE='23503';
+    END IF;
+    IF logos_t3.current_pairs('operation',p_id) <> v_expected THEN
+        RAISE EXCEPTION 'participation snapshot changed' USING ERRCODE='P0001';
+    END IF;
+    IF v_desired=v_expected THEN RETURN false; END IF;
+    SELECT coalesce(jsonb_agg(x.item),'[]'::jsonb) INTO v_add
+      FROM jsonb_array_elements(v_desired) AS x(item)
+     WHERE NOT (v_expected @> jsonb_build_array(x.item));
+    PERFORM logos_t3.check_roles('operation',v_add);
+    SELECT greatest(clock_timestamp(),max(greatest(r.valid_from,r.valid_to))+interval '1 microsecond')
+      INTO v_at FROM logos_t3.operation_entity_roles r WHERE r.operation_id=p_id;
+    UPDATE logos_t3.operation_entity_roles r SET valid_to=v_at WHERE r.operation_id=p_id AND r.valid_to IS NULL
+      AND NOT (v_desired @> jsonb_build_array(jsonb_build_object('entity_id',r.entity_id,'role_code',r.role_code)));
+    INSERT INTO logos_t3.operation_entity_roles(operation_id,entity_id,role_code,valid_from)
+      SELECT p_id,d.entity_id,d.role_code,v_at FROM jsonb_to_recordset(v_add) AS d(entity_id uuid,role_code text);
+    RETURN true;
+END
+$fn$;
+
+CREATE FUNCTION logos_t3.set_project_roles(p_id uuid,p_expected jsonb,p_desired jsonb)
+RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+    v_expected jsonb := logos_t3.pairs(p_expected);
+    v_desired jsonb := logos_t3.pairs(p_desired);
+    v_add jsonb;
+    v_at timestamptz;
+BEGIN
+    IF p_id IS NULL OR current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION 'READ COMMITTED and parent UUID required' USING ERRCODE='22023';
+    END IF;
+    IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:T3:project:'||p_id::text,0)) THEN
+        RAISE EXCEPTION 'participations busy' USING ERRCODE='55P03';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.projects WHERE id=p_id) THEN
+        RAISE EXCEPTION 'parent not found' USING ERRCODE='23503';
+    END IF;
+    IF logos_t3.current_pairs('project',p_id) <> v_expected THEN
+        RAISE EXCEPTION 'participation snapshot changed' USING ERRCODE='P0001';
+    END IF;
+    IF v_desired=v_expected THEN RETURN false; END IF;
+    SELECT coalesce(jsonb_agg(x.item),'[]'::jsonb) INTO v_add
+      FROM jsonb_array_elements(v_desired) AS x(item)
+     WHERE NOT (v_expected @> jsonb_build_array(x.item));
+    PERFORM logos_t3.check_roles('project',v_add);
+    SELECT greatest(clock_timestamp(),max(greatest(r.valid_from,r.valid_to))+interval '1 microsecond')
+      INTO v_at FROM logos_t3.project_entity_roles r WHERE r.project_id=p_id;
+    UPDATE logos_t3.project_entity_roles r SET valid_to=v_at WHERE r.project_id=p_id AND r.valid_to IS NULL
+      AND NOT (v_desired @> jsonb_build_array(jsonb_build_object('entity_id',r.entity_id,'role_code',r.role_code)));
+    INSERT INTO logos_t3.project_entity_roles(project_id,entity_id,role_code,valid_from)
+      SELECT p_id,d.entity_id,d.role_code,v_at FROM jsonb_to_recordset(v_add) AS d(entity_id uuid,role_code text);
+    RETURN true;
+END
+$fn$;
+
+
+CREATE FUNCTION logos_t3.save_event(
+    p_event_id uuid,p_expected_event jsonb,p_event jsonb,p_open_operation boolean,
+    p_expected_pairs jsonb,p_desired_pairs jsonb,p_operation_pairs jsonb DEFAULT NULL
+) RETURNS TABLE(event_id uuid,operation_id uuid,roles jsonb)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+    v_event logos_t3.event_fields := logos_t3.parse_event(p_event);
+    v_expected logos_t3.event_fields;
+    v_current logos_t3.event_fields;
+    v_expected_pairs jsonb := logos_t3.pairs(p_expected_pairs);
+    v_desired jsonb := logos_t3.pairs(p_desired_pairs);
+    v_add jsonb;
+    v_status text;
+    v_id uuid := p_event_id;
+    v_operation uuid := v_event.reference_id;
+BEGIN
+    IF current_setting('transaction_isolation') <> 'read committed' OR p_open_operation IS NULL THEN
+        RAISE EXCEPTION 'READ COMMITTED and explicit opening flag required' USING ERRCODE='22023';
+    END IF;
+    IF p_operation_pairs IS NOT NULL AND NOT p_open_operation THEN
+        RAISE EXCEPTION 'operation participations require opening' USING ERRCODE='22023';
+    END IF;
+    IF p_open_operation AND v_event.reference_id IS NOT NULL THEN
+        RAISE EXCEPTION 'opening takes no target reference' USING ERRCODE='22023';
+    END IF;
+    IF p_event_id IS NULL THEN
+        IF p_expected_event IS NOT NULL OR v_expected_pairs <> '[]'::jsonb THEN
+            RAISE EXCEPTION 'unexpected snapshot for new event' USING ERRCODE='22023';
+        END IF;
+    ELSE
+        v_expected := logos_t3.parse_event(p_expected_event);
+        SELECT e.status INTO v_status FROM public.events e WHERE e.id=v_id FOR NO KEY UPDATE;
+        IF NOT FOUND OR v_status IS DISTINCT FROM 'NEW' THEN
+            RAISE EXCEPTION 'event missing or no longer NEW' USING ERRCODE='P0001';
+        END IF;
+        SELECT e.raw_input,e.type,e.amount,e.unit,e.event_date,e.project_id,e.entity_id,e.reference_id
+          INTO v_current FROM public.events e WHERE e.id=v_id;
+        IF v_expected IS DISTINCT FROM v_current
+           OR v_expected_pairs <> logos_t3.current_pairs('event',v_id) THEN
+            RAISE EXCEPTION 'event snapshot changed' USING ERRCODE='P0001';
+        END IF;
+    END IF;
+
+    IF p_open_operation THEN
+        SELECT x.event_id,x.operation_id INTO STRICT v_id,v_operation
+          FROM public.logos_t2_start_operation(
+            v_event.raw_input,v_event.type,v_event.amount,v_event.unit,v_event.event_date,
+            v_event.project_id,v_event.entity_id,p_event_id,v_expected.reference_id
+          ) x;
+    ELSIF p_event_id IS NULL THEN
+        INSERT INTO public.events(raw_input,type,amount,unit,event_date,project_id,entity_id,
+                                  reference_id,status,updated_at,payload)
+        VALUES(v_event.raw_input,v_event.type,v_event.amount,v_event.unit,v_event.event_date,
+               v_event.project_id,v_event.entity_id,v_event.reference_id,'NEW',now(),'{}'::jsonb)
+        RETURNING id INTO v_id;
+    ELSIF v_current IS DISTINCT FROM v_event THEN
+        UPDATE public.events e
+           SET raw_input=v_event.raw_input,type=v_event.type,amount=v_event.amount,unit=v_event.unit,
+               event_date=v_event.event_date,project_id=v_event.project_id,entity_id=v_event.entity_id,
+               reference_id=v_event.reference_id,updated_at=now()
+         WHERE e.id=v_id;
+    END IF;
+
+    SELECT coalesce(jsonb_agg(x.item),'[]'::jsonb) INTO v_add
+      FROM jsonb_array_elements(v_desired) AS x(item)
+     WHERE NOT (v_expected_pairs @> jsonb_build_array(x.item));
+    PERFORM logos_t3.check_roles('event',v_add);
+    DELETE FROM logos_t3.event_entity_roles r WHERE r.event_id=v_id
+      AND NOT (v_desired @> jsonb_build_array(jsonb_build_object('entity_id',r.entity_id,'role_code',r.role_code)));
+    INSERT INTO logos_t3.event_entity_roles(event_id,entity_id,role_code)
+      SELECT v_id,d.entity_id,d.role_code FROM jsonb_to_recordset(v_add) AS d(entity_id uuid,role_code text);
+    IF p_operation_pairs IS NOT NULL THEN
+        PERFORM logos_t3.set_operation_roles(v_operation,'[]'::jsonb,p_operation_pairs);
+    END IF;
+    RETURN QUERY SELECT v_id,v_operation,logos_t3.current_pairs('event',v_id);
+END
+$fn$;
+
+CREATE FUNCTION logos_t3.read_roles(p_scope text,p_id uuid)
+RETURNS TABLE(entity_id uuid,role_code text,role_label text,enabled boolean,
+              valid_from timestamptz,valid_to timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+    SELECT a.entity_id,a.role_code,r.label,r.enabled,a.valid_from,a.valid_to
+      FROM logos_t3.role_links a JOIN logos_t3.participation_roles r
+        ON (r.scope,r.code)=(a.scope,a.role_code)
+     WHERE a.scope=p_scope AND a.parent_id=p_id
+     ORDER BY a.valid_from NULLS FIRST,a.entity_id,a.role_code COLLATE pg_catalog."C"
+$fn$;
+
+CREATE FUNCTION logos_t3.role_catalog(p_scope text)
+RETURNS TABLE(code text,label text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+    SELECT r.code,r.label FROM logos_t3.participation_roles r
+    WHERE r.scope=p_scope AND r.enabled ORDER BY r.label,r.code
+$fn$;
+
+
+GRANT USAGE ON SCHEMA public TO logos_t3_owner;
+GRANT SELECT (id,status,raw_input,type,amount,unit,event_date,project_id,entity_id,reference_id),
+      INSERT (raw_input,type,amount,unit,event_date,project_id,entity_id,reference_id,status,updated_at,payload),
+      UPDATE (raw_input,type,amount,unit,event_date,project_id,entity_id,reference_id,updated_at)
+      ON public.events TO logos_t3_owner;
+GRANT SELECT (id), INSERT (created_at) ON public.operations TO logos_t3_owner;
+GRANT SELECT (id) ON public.projects TO logos_t3_owner;
+GRANT EXECUTE ON FUNCTION public.logos_t2_start_operation(text,text,numeric,text,date,uuid,uuid,uuid,uuid)
+      TO logos_t3_owner;
+
+CREATE TRIGGER event_role_guard BEFORE INSERT OR UPDATE OR DELETE ON logos_t3.event_entity_roles
+FOR EACH ROW EXECUTE FUNCTION logos_t3.guard_event_role();
+CREATE TRIGGER events_t3_remove_roles BEFORE DELETE ON public.events
+FOR EACH ROW EXECUTE FUNCTION logos_t3.on_delete_event();
+
+REVOKE ALL ON SCHEMA logos_t3 FROM PUBLIC,anon,authenticated,service_role,logos_retool_t2;
+REVOKE ALL ON ALL TABLES IN SCHEMA logos_t3 FROM PUBLIC,anon,authenticated,service_role,logos_retool_t2;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA logos_t3 FROM PUBLIC,anon,authenticated,service_role,logos_retool_t2;
+REVOKE ALL ON TYPE logos_t3.event_fields FROM PUBLIC,anon,authenticated,service_role,logos_retool_t2;
+GRANT USAGE ON SCHEMA logos_t3 TO logos_retool_t2;
+GRANT EXECUTE ON FUNCTION logos_t3.save_event(uuid,jsonb,jsonb,boolean,jsonb,jsonb,jsonb) TO logos_retool_t2;
+GRANT EXECUTE ON FUNCTION logos_t3.set_operation_roles(uuid,jsonb,jsonb) TO logos_retool_t2;
+GRANT EXECUTE ON FUNCTION logos_t3.set_project_roles(uuid,jsonb,jsonb) TO logos_retool_t2;
+GRANT EXECUTE ON FUNCTION logos_t3.read_roles(text,uuid) TO logos_retool_t2;
+GRANT EXECUTE ON FUNCTION logos_t3.role_catalog(text) TO logos_retool_t2;
+
+ALTER TABLE logos_t3.participation_roles OWNER TO logos_t3_owner;
+ALTER TABLE logos_t3.event_entity_roles OWNER TO logos_t3_owner;
+ALTER TABLE logos_t3.operation_entity_roles OWNER TO logos_t3_owner;
+ALTER TABLE logos_t3.project_entity_roles OWNER TO logos_t3_owner;
+ALTER VIEW logos_t3.role_links OWNER TO logos_t3_owner;
+ALTER TYPE logos_t3.event_fields OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.parse_event(jsonb) OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.pairs(jsonb) OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.current_pairs(text,uuid) OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.check_roles(text,jsonb) OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.guard_event_role() OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.on_delete_event() OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.save_event(uuid,jsonb,jsonb,boolean,jsonb,jsonb,jsonb) OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.set_operation_roles(uuid,jsonb,jsonb) OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.set_project_roles(uuid,jsonb,jsonb) OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.read_roles(text,uuid) OWNER TO logos_t3_owner;
+ALTER FUNCTION logos_t3.role_catalog(text) OWNER TO logos_t3_owner;
+REVOKE CREATE ON SCHEMA logos_t3 FROM logos_t3_owner;
+REVOKE logos_t3_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
+
+DO $acl$
+DECLARE
+    v_role text;
+    v_function oid;
+    v_owner oid := 'logos_t3_owner'::regrole;
+    v_retool oid := 'logos_retool_t2'::regrole;
+    v_installer oid := current_user::regrole;
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_auth_members m
+        WHERE m.roleid=v_owner AND (m.member<>v_installer OR m.set_option OR m.inherit_option)
+    ) OR EXISTS (
+        SELECT 1 FROM pg_auth_members m WHERE m.member=v_owner
+    ) THEN
+        RAISE EXCEPTION 'unexpected role membership for participation owner';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM pg_namespace n CROSS JOIN LATERAL aclexplode(n.nspacl) a
+        WHERE n.nspname='logos_t3' AND a.grantee NOT IN (v_installer,v_owner,v_retool)
+    ) OR EXISTS (
+        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        CROSS JOIN LATERAL aclexplode(c.relacl) a
+        WHERE n.nspname='logos_t3' AND a.grantee<>v_owner
+    ) OR EXISTS (
+        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        JOIN pg_attribute col ON col.attrelid=c.oid
+        CROSS JOIN LATERAL aclexplode(col.attacl) a
+        WHERE n.nspname='logos_t3' AND a.grantee<>v_owner
+    ) OR EXISTS (
+        SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+        CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+        WHERE n.nspname='logos_t3' AND a.grantee NOT IN (
+           v_owner,CASE WHEN p.proname IN ('save_event','set_operation_roles','set_project_roles',
+                                         'read_roles','role_catalog') THEN v_retool ELSE v_owner END)
+    ) THEN
+        RAISE EXCEPTION 'unexpected ACL grantee in private schema';
+    END IF;
+    IF NOT has_schema_privilege(v_owner,'logos_t3','USAGE')
+       OR has_schema_privilege(v_owner,'logos_t3','CREATE')
+       OR NOT has_schema_privilege(v_owner,'public','USAGE') THEN
+        RAISE EXCEPTION 'unexpected schema privileges for participation owner';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM (VALUES
+            ('public.events','SELECT',ARRAY['id','status','raw_input','type','amount','unit','event_date','project_id','entity_id','reference_id']),
+            ('public.events','INSERT',ARRAY['raw_input','type','amount','unit','event_date','project_id','entity_id','reference_id','status','updated_at','payload']),
+            ('public.events','UPDATE',ARRAY['raw_input','type','amount','unit','event_date','project_id','entity_id','reference_id','updated_at']),
+            ('public.operations','SELECT',ARRAY['id']),
+            ('public.operations','INSERT',ARRAY['created_at']),
+            ('public.projects','SELECT',ARRAY['id'])
+        ) AS spec(relation,privilege,columns)
+        CROSS JOIN LATERAL unnest(spec.columns) AS requested(column_name)
+        WHERE NOT has_column_privilege(v_owner,spec.relation,requested.column_name,spec.privilege)
+    ) OR NOT has_function_privilege(v_owner,
+        'public.logos_t2_start_operation(text,text,numeric,text,date,uuid,uuid,uuid,uuid)','EXECUTE') THEN
+        RAISE EXCEPTION 'missing grants for participation owner';
+    END IF;
+    IF has_table_privilege(v_owner,'public.events','DELETE,TRUNCATE,TRIGGER')
+       OR has_table_privilege(v_owner,'public.operations','UPDATE,DELETE,TRUNCATE,TRIGGER')
+       OR has_table_privilege(v_owner,'public.projects','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') THEN
+        RAISE EXCEPTION 'unexpected grants for participation owner';
+    END IF;
+    FOREACH v_role IN ARRAY ARRAY['anon','authenticated','service_role','logos_retool_t2'] LOOP
+        IF EXISTS (
+            SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='logos_t3' AND c.relkind IN ('r','v')
+              AND (has_table_privilege(v_role,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+                   OR has_any_column_privilege(v_role,c.oid,'SELECT,INSERT,UPDATE,REFERENCES'))
+        ) THEN
+            RAISE EXCEPTION 'unexpected direct participation access for %',v_role;
+        END IF;
+        IF has_schema_privilege(v_role,'logos_t3','CREATE')
+           OR (v_role<>'logos_retool_t2' AND has_schema_privilege(v_role,'logos_t3','USAGE')) THEN
+            RAISE EXCEPTION 'unexpected participation schema privilege for %',v_role;
+        END IF;
+        FOR v_function IN
+            SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+             WHERE n.nspname='logos_t3'
+               AND (v_role<>'logos_retool_t2' OR p.proname NOT IN
+                    ('save_event','set_operation_roles','set_project_roles','read_roles','role_catalog'))
+        LOOP
+            IF has_function_privilege(v_role,v_function,'EXECUTE') THEN
+                RAISE EXCEPTION 'unexpected participation routine privilege for %',v_role;
+            END IF;
+        END LOOP;
+    END LOOP;
+END
+$acl$;
+COMMIT;
+```
+
+</details>
+
 TABELLA: system_logs
 
 Funzione:
@@ -2058,7 +2606,7 @@ tramite entity_id opzionale, protetto dalla FK validata events_entity_id_fkey
 
 events → operations
 
-tramite reference_id opzionale, protetto dalla FK events_reference_id_fkey. Ogni operazione mantiene almeno un evento.
+tramite reference_id opzionale, protetto dalla FK events_reference_id_fkey. Ogni operazione mantiene almeno un evento. Le partecipazioni dirette all’operazione restano indipendenti dai legami degli eventi.
 
 Nota:
 
@@ -2581,7 +3129,7 @@ alfie mario rossi
 PROJECT / ENTITY CREATE SUGGESTION E DATABASE
 ------------------------------------------------
 
-Le catene della tranche originaria sotto conservano l’evidenza di creazione e selezione anagrafica. La conferma dell’evento segue oggi il [Lifecycle T2](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2).
+Le catene della tranche originaria sotto conservano l’evidenza di creazione e selezione anagrafica. La conferma dell’evento segue oggi il [Lifecycle T3](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni).
 
 Decisione:
 
@@ -3126,7 +3674,7 @@ Limiti:
 - nessun command_intent_state persistito
 - nessuna deduplicazione DB avanzata
 - nessun alias system
-- nessuna relazione project/entity
+- nessuna associazione automatica Project/Entity. La partecipazione esplicita è gestita da `logos_t3.project_entity_roles`.
 - nessuna gerarchia automatica
 - nessun vincolo DB introdotto dal nodo Create Suggestion; le FK evento appartengono al nodo 14
 
@@ -3281,8 +3829,8 @@ eventuale bonifica type storico
 
 ENTITY:
 
-partecipazioni, genealogia e ulteriori estensioni di P1-02. L’identità e la correlazione facoltativa D-M05-02/05/06 sono attuate nel perimetro UAT T2.
-entity-project link
+Genealogia e ulteriori estensioni residue di P1-02. D-M05-02/05/06 coperte da T2, partecipazioni D-M05-03 da T3.
+Eventuali legami Entity–Project diversi dalle partecipazioni con ruolo richiedono un contratto proprio.
 alias project/entity
 deduplicazione
 command intent avanzato oltre create project/entity
@@ -3615,3 +4163,7 @@ Rettifica documentale R03 della candidata v16 — 2026-12-01 — Aggiunta la sch
 v17 — 2026-12-07 — Consolidamento M05/T2. R03, schede events/operations, garanzie e utilizzo SQL R02. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
 
 v18 — 2026-12-07 — Recepita la policy Q1 per INACTIVE, il futuro ARCHIVED e le precondizioni amministrative. Riconciliate le schede Project/Entity con Nome, Tipologia e ACTIVE esplicito nei quattro flussi N18.
+
+v19 — 2026-12-15 — Documentate le partecipazioni R03, le tutele di stato, la concorrenza e le routine per ambito.
+
+v20 — 2026-12-16 — Integrato nel corpo il sorgente completo SQL R03 e il rimando al provisioning amministrativo.

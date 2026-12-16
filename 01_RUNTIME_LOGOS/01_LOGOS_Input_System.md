@@ -1,7 +1,22 @@
-# 01_LOGOS_Input_System_v26
-Versione: v26
+# 01_LOGOS_Input_System_v28
+Versione: v28
 
-DATA: 2026-12-07
+DATA: 2026-12-16
+
+## Input con partecipazioni facoltative
+
+In Home la sezione Event è chiusa all’ingresso. La registrazione con zero coppie non richiede nuovi campi o conferme. L’utente espande il pannello per leggere o aggiungere più coppie. Sceglie Entity e ruolo, poi aggiunge la coppia completa. Le sole scelte nelle Select non sono una partecipazione. La stessa Entity può comparire con ruoli differenti. Una riga si rimuove per identità della coppia, indipendentemente dall’Entity primaria.
+
+| Stato della bozza | Effetto sulla conferma |
+| --- | --- |
+| Ambito non aperto o non pronto | Nessuna istruzione di cancellazione. L’edit ordinario non riscrive le coppie. |
+| Insieme caricato e invariato, anche vuoto | Nessun delta. L’ordine delle righe è irrilevante. |
+| Rimozione esplicita dell’ultima coppia | Desiderato vuoto e atteso non vuoto costituiscono una modifica effettiva. |
+| Nuova Operation con coppie | Apertura, ancora ed eventuali coppie Event e Operation passano dallo stesso salvataggio. |
+
+La chiusura del pannello Event nello stesso contesto conserva la bozza. `window.__logosT3Compose` distingue nuovo input e UUID in edit, con rami event e opening. Lo svuotamento dell’input, il cambio di contesto, l’annullamento e l’uscita dopo salvataggio o no-op invalidano le bozze pertinenti. Un testo ancora valorizzato rinnova l’analisi senza richiedere un nuovo inserimento delle coppie. La modifica di una Operation già esistente o di un Project ha conferma propria, fuori dalla scrittura Event.
+
+Un errore del catalogo facoltativo non introduce un requisito per l’input ordinario. Se il salvataggio dipende da dati non verificabili, il coordinatore conserva l’input e ferma l’invio interessato. [Conferma e riconciliazione](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni) · [Guardie e sorgenti](LOGOS_RETOOL_RUNTIME_REAL.md#query-della-draft-t3)
 
 Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
 
@@ -266,7 +281,7 @@ Regole:
 - ambiguità non risolta → blocco; assenza di match o suggestion ignorata non rende obbligatoria un’associazione;
 - la risoluzione dell’ambiguità è necessaria ma non sufficiente: restano tutte le guardie canoniche e le decisioni richieste.
 
-Disabled corrente T2: readiness e token anagrafici restano parte del binding, insieme a fetching e validazione del compositore di correlazione. Vedere il [binding documentato](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool).
+Il [Disabled T3](LOGOS_RETOOL_RUNTIME_REAL.md#guardie-dei-campi-t3) di Conferma blocca il reinvio se esiste la chiave di contesto in `t3_event_resolution`. Restano attive readiness, validazione dei token anagrafici, invio pendente e guardia del compositore.
 Il risultato G33 rimosse il fallback grezzo matches.length; non descrive da solo la disponibilità finale Q2.
 
 ---
@@ -396,7 +411,7 @@ Decisione consolidata:
 - in create flow gli alias “modifica”, “correggi”, “cambia” vengono trattati come guida non operativa
 - non creano eventi
 - non mostrano Sintesi evento / Dati evento / Conferma evento
-- nella Draft T2 `confirm_event` blocca la conferma in edit quando il comando dello snapshot corrente coincide con l’input normalizzato
+- nella Draft T3 `confirm_event` blocca la conferma in edit quando il comando dello snapshot corrente coincide con l’input normalizzato
 - input_analysis_result resta rollbackato alla base stabile
 - non è stato introdotto un nuovo engine command/edit
 - non è stato modificato il payload
@@ -481,7 +496,7 @@ Regole:
 - input_analysis_result non è Event Interpretation Engine
 - ui_visibility_state è deprecabile ma non eliminato
 - button_input_confirm.Hidden è migrato a input_analysis_result
-- button_input_confirm.Disabled resta proprietà del componente ma dipende da readiness IAR, fetching, choiceValues correnti e guardia `t2_form`
+- `button_input_confirm.disabled` controlla la presenza della chiave `new` o `event:<UUID>`, oltre a readiness IAR, fetching, choiceValues correnti e guardia `t2_form`.
 - la guardia G33 solo isAmbiguous è un esito storico, non il binding finale
 - il payload corrente è costruito soltanto in confirm_event
 - save readiness completa non è ancora centralizzata
@@ -796,7 +811,7 @@ label / sintesi (preview)
 
 FLOW ATTUALE:
 
-`input_home` → `input_raw`, nuova revisione e invalidazione del consenso per un Change non già gestito. Il testo vuoto azzera la bozza T2, se presente. [Change T2](LOGOS_RETOOL_RUNTIME_REAL.md#handler-t2-input_home)
+`input_home` aggiorna `input_raw`, rinnova la revisione e invalida il consenso per un Change non già gestito, salvo esito T3 irrisolto. Svuotare il testo azzera le bozze T2 e T3 pertinenti. [Change corrente](LOGOS_RETOOL_RUNTIME_REAL.md#handler-esistenti-modificati)
 → trigger_parse_debounced: richiesta identificata per revisione, testo e contesto
 → parser, project_state, entity_state e Command Intent canonici sulla stessa richiesta
 → suggestion canonica correlata → unico publish di ui_state.analysis e mirror ui_state.parsed
@@ -805,7 +820,7 @@ FLOW ATTUALE:
 → eventuale scelta esplicita di correlazione tramite il compositore T2
 → button_input_confirm delega confirm_event(begin)
 → guardie/lock, no-op e command guard → preflight e verifica fingerprint/consume-once
-→ al più un ramo di scrittura ordinaria o T2
+→ al più un ramo di scrittura, con precedenza T3 quando cambiano le coppie Event o si apre un’Operation con coppie
 → dopo successo: reset, refresh e feedback/routing contestuale.
 La creazione Project/Entity resta un’azione separata già esistente, non un secondo salvataggio evento.
 → feedback temporaneo
@@ -891,7 +906,7 @@ ui_visibility_mode = latch empty / event / command
 
 Routing di conferma:
 
-`button_input_confirm` delega `begin`. Dopo una scrittura riconciliata con contesto ancora corrente, `confirm_event` mostra il feedback per 1800 ms e torna a Home per una nuova acquisizione o alla lista eventi per un edit. Entrambi i percorsi comprendono i rispettivi rami T2. Se contenuto e legame restano invariati e non viene aperta un’operazione, il no-op torna subito alla lista senza mutazioni o feedback.
+`button_input_confirm` delega `begin`. Dopo una scrittura riconciliata con contesto ancora corrente, `confirm_event` mostra il feedback per 1800 ms e torna a Home per una nuova acquisizione o alla lista eventi per un edit. Entrambi i percorsi comprendono i rami T2 e il ramo atomico T3 quando pertinente. Se contenuto, legame e coppie Event restano invariati e non viene aperta un’operazione, il no-op torna subito alla lista senza mutazioni o feedback.
 
 Command create project:
 → btn_command_create_project: Nome da candidateName/input command e guardia canExecute
@@ -972,8 +987,8 @@ Dopo creazione verificata tramite page1.create_anagrafica:
 
 EDIT FLOW:
 
-Guardia base d’ingresso edit Q2, estesa dal wiring T2 descritto sotto. btn_edit invalida analysis/consenso con epoch e revisione; inizializza l’evento e il modo edit tramite i risultati delle query canoniche, verificandoli dopo ogni await; carica testo visibile/tecnico e FK storiche; avvia il solo trigger correlato con analysis_revision_id e analysis_expected_context. Se setValue genera un nuovo proprietario della revisione, l’handler superato si ferma. Non usare await del solo debounce come attestazione di analisi completa.
-Architecture conserva la fotografia Q2. Le proprietà T2 di `btn_edit`, annullamento e navigazione, con gli ID degli handler e i membri sorgente della base, sono nel [registro del wiring](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool).
+La guardia T3 preserva la bozza se in Home resta un evento da riscontrare. All’ingresso consentito `btn_edit` invalida analisi e consenso, rimuove la composizione e il pannello precedenti e rilascia la chiave pertinente solo se verificata. Inizializza l’evento e il modo edit, verifica i risultati dopo le attese, carica testo e FK storiche e avvia l’analisi per revisione e contesto. Un handler superato si ferma. Il solo debounce non dimostra l’esito dell’analisi.
+Architecture conserva la fotografia Q2. Il [registro T3](LOGOS_RETOOL_RUNTIME_REAL.md#cablaggio-corrente-t3) contiene le proprietà e i sorgenti correnti di modifica, annullamento e navigazione, inclusi gli ID degli handler.
 La notice edit e i consumer seguono il medesimo snapshot/contesto.
 
 Percorsi possibili:
@@ -1802,7 +1817,7 @@ La visibilità del bottone Conferma resta governata da:
 
 input_analysis_result.readiness.canShowConfirm
 
-La proprietà Disabled resta nel componente e usa il binding T2 richiamato in «MATCHING NON DECISIONALE». IAR fornisce la readiness canonica; il componente verifica anche fetching/scelte, mentre confirm_event conserva le guardie finali.
+La proprietà Disabled resta nel componente e usa il [binding T3](LOGOS_RETOOL_RUNTIME_REAL.md#guardie-dei-campi-t3) con controllo della chiave di risoluzione. IAR fornisce la readiness canonica; il componente verifica anche fetching/scelte, mentre confirm_event conserva le guardie finali.
 
 **Fotografia G33:** il vecchio controllo era limitato a isAmbiguous e non modificò gli altri layer. Questa descrizione conserva l’esito storico, non il binding corrente Q2.
 - payload
@@ -3667,7 +3682,7 @@ Regola:
 
 CONFERMA EVENTO
 
-Il normale pulsante delega il solo begin a confirm_event. Non costruisce il payload e non persiste. Hidden legge canShowConfirm; Disabled combina readiness canonica, isFetching e validità delle due scelte contestuali correnti e guardia T2, secondo il [Disabled riscontrato](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool).
+Il normale pulsante delega il solo begin a confirm_event. Non costruisce il payload e non persiste. Hidden legge canShowConfirm; Disabled combina readiness canonica, isFetching e validità delle due scelte contestuali correnti e guardie T2 e T3, compreso l’esito pendente per contesto. [Disabled attuale](LOGOS_RETOOL_RUNTIME_REAL.md#query-della-draft-t3).
 
 Il coordinatore `confirm_event` cattura snapshot corrente, fingerprint e contesto di correlazione, valida le scelte e costruisce il payload comune. Mantiene lock, guardia sui comandi freschi in edit e preflight. Una FK storica invariata resta valida; per una nuova associazione si richiede ACTIVE oppure consenso esplicito per un candidato INACTIVE univoco ammesso. «Non collegare» produce null per l’associazione anagrafica in decisione e lascia intatte le altre FK valide. Stato NULL e ambiguità restano esclusi dall’eccezione INACTIVE.
 
@@ -3676,10 +3691,11 @@ Il coordinatore `confirm_event` cattura snapshot corrente, fingerprint e contest
 - **Apertura di un’operazione**. `t2_start_operation` (PostgreSQL) crea l’operazione e il primo NEW oppure usa come ancora il NEW in modifica, con ID catturato e riferimento precedente atteso, NULL incluso. Il riscontro rilegge evento e operazione.
 - **Modifica del solo legame**. `t2_set_event_reference` (PostgreSQL) collega, sostituisce o rimuove il riferimento del NEW usando ID e riferimento precedente atteso. Il riscontro rilegge l’evento.
 - **Modifica combinata R02**. `t2_patch_event` (PostgreSQL) aggiorna contenuto e legame del NEW con riferimento precedente atteso, NULL incluso. Un `event_id: null` indica zero righe aggiornate. Il riscontro rilegge ID, NEW, contenuto e riferimento.
+- **Partecipazioni T3**. Se cambiano le coppie Event o si apre un’Operation con coppie, `t3_save_event` sostituisce il ramo ordinario o T2 pertinente. Riscontro dei campi esatti, del legame e degli insiemi coinvolti.
 
-Un comando puro segue il flusso Command Intent. Se un comando fresco dello snapshot coincide con l’input normalizzato in edit, il coordinatore ferma la conferma e mantiene l’edit. Un edit senza variazioni di testo, Tipo, FK anagrafiche o correlazione e senza apertura di un’operazione segue il no-op e torna alla lista eventi. In questi casi la conferma non scrive eventi.
+Un comando puro segue il flusso Command Intent. Se un comando fresco dello snapshot coincide con l’input normalizzato in edit, il coordinatore ferma la conferma e mantiene l’edit. Un edit senza variazioni di testo, Tipo, FK anagrafiche o correlazione, senza delta delle coppie Event e senza apertura di un’operazione segue il no-op e torna alla lista eventi. In questi casi la conferma non scrive eventi.
 
-L’invio precede reset e feedback. Fallimento o esito non verificato non autorizzano retry automatici. Dopo salvataggio risolto: reset input/Select, feedback, refresh events_new, reset helper edit e ritorno contestuale dopo 1800 ms sotto epoch. La fonte integrale unica di questa logica è il [Lifecycle](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2). Nessun Success handler UI duplicato sugli endpoint.
+L’invio precede reset e feedback. Fallimento o esito non verificato non autorizzano retry automatici. Dopo salvataggio risolto: reset input/Select, feedback, refresh events_new, reset helper edit e ritorno contestuale dopo 1800 ms sotto epoch. La fonte integrale unica di questa logica è il [sorgente di confirm_event](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event). Nessun Success handler UI duplicato sugli endpoint.
 
 I seguenti estratti del vecchio Click rimangono soltanto come snapshot storico del flusso precedente a Q2; non rappresentano l’implementazione corrente e non vanno ricopiati sopra il coordinatore.
 
@@ -3863,7 +3879,7 @@ Il codice runtime effettivo di button_input_confirm è stato aggiornato per:
 
 Regola:
 
-Gli estratti precedenti descrivono la fase storica pre-Q2 e non sono script da copiare. Le invarianti tuttora valide restano tali; fonti, builder e wiring correnti sono il contratto Q2 e i sorgenti integrali finali nelle rispettive madri.
+Gli estratti precedenti conservano la fase pre-Q2. Per l’analisi resta valido il contratto Q2. Per il salvataggio e le proprietà modificate valgono il [sorgente corrente di confirm_event](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) e il [registro T3](LOGOS_RETOOL_RUNTIME_REAL.md#cablaggio-corrente-t3).
 Il feedback_summary è solo UI temporanea e non viene salvato nel DB.
 
 Risultato:
@@ -3921,7 +3937,7 @@ Regole:
 - non modifica payload
 - azzerato dopo auto-return
 
-Comportamento in T2:
+Esito in T2 e T3 dopo la verifica delle guardie e degli eventuali stati pendenti
 
 - Scrittura da nuova acquisizione. Il coordinatore riscontra il risultato, poi, se il contesto è ancora corrente, resetta input e correlazione, mostra il feedback e aggiorna la lista prima del ritorno a Home.
 - Scrittura da edit. Dopo lo stesso controllo, il coordinatore gestisce il feedback e il ritorno alla lista eventi, con reset degli helper edit.
@@ -4081,7 +4097,7 @@ acquisto 50 euro materiale nuovo
 
 UPDATE FLOW — MODIFICA REST DEL SOLO CONTENUTO
 
-`update_event` usa l’ID originale e `status=eq.NEW` e omette il riferimento. I percorsi di sola correlazione, apertura a partire dal NEW e modifica combinata seguono il [Lifecycle T2](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2).
+`update_event` usa l’ID originale e `status=eq.NEW` e omette il riferimento. In assenza di delta T3, i percorsi di sola correlazione, apertura a partire dal NEW e modifica combinata seguono il [Lifecycle T2](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2).
 
 Payload:
 
@@ -5921,9 +5937,9 @@ ui_visibility_state non è più letto da input_analysis_result
 ui_visibility_state resta residuo tecnico deprecabile
 Full Visibility Migration degli Hidden principali completata
 button_input_confirm.Hidden migrato
-button_input_confirm.Disabled usa readiness.canConfirm, confirm_event.isFetching, choiceValues correnti e guardia del compositore T2
+button_input_confirm.Disabled usa readiness.canConfirm, confirm_event.isFetching, choiceValues correnti e guardia del compositore T2 e blocco contestuale `t3_event_resolution`.
 Disabled resta proprietà del componente; le guardie finali restano nel coordinatore
-`confirm_event` costruisce il payload comune e sceglie al più una mutazione tra due rami REST ordinari e tre rami PostgreSQL T2, dopo le guardie e i controlli previsti. [Contratto dei rami](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
+`confirm_event` costruisce il payload comune e sceglie al più una mutazione. Il [ramo T3](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni) ha precedenza quando richiesto. Altrimenti restano i due rami REST ordinari e i tre rami PostgreSQL T2.
 save readiness completa non centralizzata
 rendering progressivo input evento normale ridotto tramite UI Readiness e input_analysis_result
 micro-flash feedback project/entity ancora presente
@@ -8005,9 +8021,11 @@ setTimeout(() => { if (window.__logosAnalysisEpoch === epoch) input_home.focus()
 }}
 ```
 
-### Ingresso, modifica e annullamento nel cablaggio T2
+<a id="ingresso-modifica-e-annullamento-nel-cablaggio-t2"></a>
 
-Il parser, gli adapter, il matching e Command Intent continuano a produrre l’analisi correlata. Gli handler T2 sono responsabili dello stato della correlazione e delle invalidazioni ai confini di route, input ed edit. `btn_edit` carica l’evento e il riferimento nello snapshot d’edit. `input_home`, i due annullamenti, la navigazione e le transizioni Command Intent mantengono le invalidazioni secondo i ruoli riportati nel registro. Un esito superato non può pubblicare o salvare un nuovo contesto. `t2_form` deriva le opzioni e la possibilità di confermare. `t2_operation_action` gestisce cambio esplicito e catalogo senza mutazione di business. Apertura o collegamento si risolvono soltanto dopo conferma. [Sorgenti effettivi documentati e ID degli handler](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool)
+### Ingresso, modifica e annullamento nella Draft T3
+
+Il parser, gli adapter, il matching e Command Intent producono l’analisi correlata. Gli handler controllano l’eventuale esito irrisolto prima delle transizioni in Home. Il cambio di contesto elimina le bozze pertinenti e libera soltanto la chiave verificata. `btn_edit` carica l’evento e il riferimento nello snapshot. `input_home` conserva la composizione a testo non vuoto. `t2_form` deriva le opzioni e la possibilità di confermare. `t2_operation_action` governa il catalogo e la scelta esplicita, senza persistere Event. Uscendo dalla modalità di apertura elimina il ramo opening della bozza. Cambiando selezione invalida il pannello collegato. Per le differenze nella proiezione UI vedere i [limiti rilevati](LOGOS_RETOOL_RUNTIME_REAL.md#limiti-di-copertura-t3). Apertura e collegamento si risolvono dopo conferma. Sorgenti e ID nel [registro T3](LOGOS_RETOOL_RUNTIME_REAL.md#cablaggio-corrente-t3).
 
 
 ### Q2 — configurazione di esecuzione e stati analisi
@@ -8792,3 +8810,7 @@ v24 — 2026-11-16 — N21/DOC PREPARE R03: integrati matching, suggestion, Sele
 v25 — 2026-11-20 — Q2/STEP 4 PREPARE documentale finale: contratti correnti inline, sorgenti/configurazioni di competenza e rinvii riconciliati; storia preservata. Nessuna propria copia/Apply o pubblicazione attestata.
 
 v26 — 2026-12-07 — Consolidamento M05/T2. Disabled, ingressi edit/input/cancel, configurazione esecuzione, wiring e invalidazioni. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
+
+v27 — 2026-12-15 — Integrate bozze Event e apertura Operation, confronto delle coppie, guardie e reset T3.
+
+v28 — 2026-12-16 — Allineati i controlli Disabled e le invalidazioni di input, modifica, navigazione e annullamento ai sorgenti T3.

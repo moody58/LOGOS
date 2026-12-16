@@ -1,13 +1,611 @@
 # LOGOS_RETOOL_RUNTIME_REAL
-Versione: v33
+Versione: v35
 
-DATA: 2026-12-07
+DATA: 2026-12-16
+
+## Draft Classic M05/T3
+
+**Configurazione rilevata.** Logos `18ea4684-29de-11f1-b868-0b05f2d402b2`, page1, main, Latest, production. Apply e Verify della Draft acquisiti come PASS. Nessun Publish attestato. L’export integrale `Logos (63).json` contiene 278 oggetti plugin, page.id `530323101`, updatedAt `2026-12-12T05:57:06.108Z`, 884.624 byte, SHA-256 `5837a33a40381375fd1460545eaa9083eccddc5cc0f7b986f5bc9e00c89bf37d`. Il timestamp identifica la configurazione, non il collaudo. `530284389` identifica la preimage della patch post-commit (export 62). Gli export 58 e 60 coincidono e documentano la base post-R02 prima di T3.
+
+### Query della Draft T3
+
+Le cinque query PostgreSQL sono associate a `supabase_pg_t2` (`5f30c0db-ffe3-404c-b5ea-1ca6cbea3802`, login `logos_retool_t2`). Le due GET usano `supabase_api_secure_test` (`8630d849-f250-4840-a005-47810223f6ea`). Tutte e sette sono manuali, senza avvio al caricamento o al cambio modello, con cache e transformer disattivati e timeout 10.000 ms. Notifiche native successo ed errore abilitate sulle cinque SQL e disabilitate sulle due GET. I seguenti valori provengono dalle proprietà query e _additionalScope dei plugin nell’export 63.
+
+#### t3_role_catalog
+
+Parametri t3_scope.
+
+```sql
+SELECT code, label FROM logos_t3.role_catalog({{ t3_scope }}::text);
+```
+
+#### t3_read_roles
+
+Parametri t3_scope, t3_parent_id.
+
+```sql
+SELECT entity_id, role_code, role_label, enabled, valid_from, valid_to
+FROM logos_t3.read_roles({{ t3_scope }}::text, {{ t3_parent_id }}::uuid);
+```
+
+#### t3_save_event
+
+Parametri t3_event_id, t3_expected_event, t3_event, t3_open_operation, t3_expected_pairs, t3_desired_pairs, t3_operation_pairs.
+
+```sql
+SELECT event_id, operation_id, roles FROM logos_t3.save_event(
+  {{ t3_event_id }}::uuid, {{ t3_expected_event }}::jsonb, {{ t3_event }}::jsonb,
+  {{ t3_open_operation }}::boolean, {{ t3_expected_pairs }}::jsonb,
+  {{ t3_desired_pairs }}::jsonb, {{ t3_operation_pairs }}::jsonb
+);
+```
+
+#### t3_set_operation_roles
+
+Parametri t3_parent_id, t3_expected_pairs, t3_desired_pairs.
+
+```sql
+SELECT logos_t3.set_operation_roles(
+  {{ t3_parent_id }}::uuid, {{ t3_expected_pairs }}::jsonb, {{ t3_desired_pairs }}::jsonb
+) AS changed;
+```
+
+#### t3_set_project_roles
+
+Parametri t3_parent_id, t3_expected_pairs, t3_desired_pairs.
+
+```sql
+SELECT logos_t3.set_project_roles(
+  {{ t3_parent_id }}::uuid, {{ t3_expected_pairs }}::jsonb, {{ t3_desired_pairs }}::jsonb
+) AS changed;
+```
+
+#### t3_read_event_exact
+
+Parametri t2_event_id.
+
+```text
+events?select=id,reference_id,raw_input,type,amount,t3_amount_exact:amount::text,unit,event_date,project_id,entity_id,updated_at,status&id=eq.{{ t2_event_id }}
+```
+
+#### t3_terminal_events
+
+Parametri t3_offset.
+
+```text
+events?select=id,reference_id,raw_input,type,event_date,status&status=in.(WRITTEN,ERROR)&order=created_at.desc.nullslast,id.asc&limit=51&offset={{ t3_offset }}
+```
+
+Il catalogo restituisce i ruoli abilitati per ambito. La lettura delle partecipazioni include storico e ruoli disabilitati. Gli insiemi sono array JSON di coppie `entity_id` e `role_code`. I setter confrontano atteso e desiderato. Il comando evita l’invio se coincidono, richiede changed vero per la mutazione e rilegge l’insieme corrente e il genitore tramite `t2_read_operation` o `projects_list`. In caso incerto conserva la richiesta per verifica. Il [coordinatore Event](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni) applica il contratto di `save_event`, con controllo dell’importo esatto e rilettura degli ambiti coinvolti. L’archivio richiede 51 righe per pagina da 50, ordina per creazione decrescente con null in fondo e UUID crescente, elimina duplicati per UUID e ricontrolla stato e riferimento del dettaglio.
+
+### Stato e comandi nativi T3
+
+I [quattro pannelli in pagina](04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft) condividono la proiezione `t3_roles_view`. `t3_roles_state` parte da null, `t3_event_resolution` da un oggetto vuoto. Il Click di `button_input_confirm` delega begin a `confirm_event`. La presenza della chiave di risoluzione blocca l’invio anche dopo riscontro, fino all’uscita dal modulo. `t3_reconcile_event` delega check_event. Il corpo del coordinatore è nel [Lifecycle](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event).
+
+Il [registro del cablaggio](#cablaggio-corrente-t3) integra questi sorgenti con i comandi dei pannelli, gli handler modificati e le condizioni Disabled per contesto.
+
+<details><summary>button_input_confirm.disabled</summary>
+
+SHA-256 <code>4c9fa9aaf1ebcec35a43deb6551fb265c1e4e388627355d214501a9495c812c9</code> (senza LF finale).
+
+```js
+{{ Object.hasOwn(t3_event_resolution.value || {}, (edit_mode.data === true ? "event:" + editing_event.data?.id : "new")) || t2_form.value?.invalid === true || !input_analysis_result.value?.readiness?.canConfirm || confirm_event.isFetching || ["project", "entity"].some(layer => { const entry = input_analysis_result.value?.association?.[layer]; const value = layer === "project" ? select_inline_inactive_project.value : select_inline_inactive_entity.value; return entry?.requiresDecision && ![entry.choiceValues?.link, entry.choiceValues?.skip].some(token => typeof token === "string" && token.length > 0 && token === value); }) }}
+```
+
+</details>
+
+<details><summary>t3_roles_action.query</summary>
+
+SHA-256 <code>4ae92022daf5f3eaa65ee0449b0a8442a6b10b3d620187029b1429b4bd860d38</code> (LF finale).
+
+```js
+const t3Uuid = value => typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+const t3RoleCode = value => typeof value === "string" && /^[a-z][a-z0-9_]*$/.test(value);
+const t3PairKey = pair => `${pair.entity_id}|${pair.role_code}`;
+
+const t3Rows = (result, columns) => {
+  const data = result && Object.keys(result).length === 1 && Object.hasOwn(result, "data") ? result.data : result;
+  if (Array.isArray(data) && data.every(row => row && columns.every(key => Object.hasOwn(row, key)))) return data;
+  if (data && typeof data === "object" && !Array.isArray(data) &&
+      columns.every(key => Array.isArray(data[key]) && data[key].length === data[columns[0]].length)) {
+    return data[columns[0]].map((_, index) => Object.fromEntries(columns.map(key => [key, data[key][index]])));
+  }
+  throw new Error("Risposta partecipazioni non valida");
+};
+
+const t3ExactlyOne = (result, columns) => {
+  const rows = t3Rows(result, columns);
+  if (rows.length !== 1) throw new Error("Attesa una sola riga");
+  return rows[0];
+};
+
+const t3Pairs = value => {
+  const input = typeof value === "string" ? JSON.parse(value) : value;
+  if (!Array.isArray(input)) throw new Error("Elenco partecipazioni non valido");
+  const pairs = input.map(row => {
+    if (!t3Uuid(row?.entity_id) || !t3RoleCode(row?.role_code)) throw new Error("Coppia entità/ruolo non valida");
+    return {entity_id:row.entity_id.toLowerCase(), role_code:row.role_code};
+  });
+  const keys = pairs.map(t3PairKey);
+  if (new Set(keys).size !== keys.length) throw new Error("Partecipazione duplicata");
+  return pairs;
+};
+
+const t3PairsKey = value => JSON.stringify(t3Pairs(value).map(t3PairKey).sort());
+
+const t3RoleRows = result => {
+  const rows = t3Rows(result, ["entity_id","role_code","role_label","enabled","valid_from","valid_to"]);
+  const dateOK = value => value === null || (typeof value === "string" && Number.isFinite(Date.parse(value)));
+  if (rows.some(row => !t3Uuid(row.entity_id) || !t3RoleCode(row.role_code) ||
+      typeof row.role_label !== "string" || typeof row.enabled !== "boolean" ||
+      !dateOK(row.valid_from) || !dateOK(row.valid_to) ||
+      (row.valid_to !== null && (row.valid_from === null || Date.parse(row.valid_to) < Date.parse(row.valid_from))))) {
+    throw new Error("Storico partecipazioni non valido");
+  }
+  t3Pairs(rows.filter(row => row.valid_to === null));
+  return rows;
+};
+
+const t3Call = (query, additionalScope) => new Promise((resolve, reject) => {
+  Promise.resolve(query.trigger({additionalScope,onSuccess:resolve,onFailure:reject})).catch(reject);
+});
+
+const t3Rejection = (error, depth = 0) => {
+  if (depth > 4 || error == null) return false;
+  const states = ["22023","23503","23505","23514","42501","55P03","P0001"];
+  const messages = ["operation participations require opening","event missing or no longer NEW","event snapshot changed",
+    "parent not found","participation snapshot changed","role does not exist in scope","role disabled for new assignments",
+    "participations busy","duplicate participation pair","invalid participation pair"];
+  if (typeof error === "string") {
+    if (messages.includes(error.trim())) return true;
+    try { return t3Rejection(JSON.parse(error),depth+1); } catch { return false; }
+  }
+  if (typeof error !== "object") return false;
+  return [error.code,error.sqlstate,error.sqlState].some(code => states.includes(code)) ||
+    [error.message,error.error,error.data,error.response,error.cause].some(value => t3Rejection(value,depth+1));
+};
+
+const t3LoadRoles = async (scope, id) => {
+  if (!["event","operation","project"].includes(scope) || !t3Uuid(id)) throw new Error("Contesto partecipazioni non valido");
+  return t3RoleRows(await t3Call(t3_read_roles,{t3_scope:scope,t3_parent_id:id}));
+};
+
+const t3CurrentPairs = rows => t3Pairs(rows.filter(row => row.valid_to === null));
+const t3ComposerKey = () => edit_mode.data === true ? editing_event.data?.id : "new";
+const t3Opening = () => window.__logosT2Draft?.key === t3ComposerKey() && window.__logosT2Draft?.mode === "new";
+const t3ExistingOperation = () => {
+  const draft = window.__logosT2Draft?.key === t3ComposerKey() ? window.__logosT2Draft : null;
+  return draft?.mode === "existing" ? (draft.loading ? null : draft.selectedId) :
+    !draft || draft.mode === "keep" ? (edit_mode.data === true ? editing_event.data?.reference_id : null) : null;
+};
+
+const jsonNumber = /^(-?)(0|[1-9]\d*)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/;
+
+function exactAmountLiteral(amount) {
+  if (amount === null) return "null";
+  if (typeof amount === "number" && !Number.isFinite(amount)) throw new TypeError("Importo non finito");
+  if (typeof amount !== "number" && typeof amount !== "string") throw new TypeError("Tipo importo non valido");
+  const literal = String(amount);
+  if (!jsonNumber.test(literal)) throw new TypeError("Importo PostgreSQL non valido");
+  return literal;
+}
+
+function canonicalAmount(amount) {
+  if (amount === null) return null;
+  const [, sign, integer, fraction = "", exponent = "0"] = exactAmountLiteral(amount).match(jsonNumber);
+  const nonZero = (integer + fraction).replace(/^0+/, "");
+  if (!nonZero) return "0";
+  const digits = nonZero.replace(/0+$/, "");
+  const power = BigInt(exponent) - BigInt(fraction.length) + BigInt(nonZero.length - digits.length);
+  return `${sign}${digits}e${power}`;
+}
+
+function encodeEventForPostgres(event) {
+  const {raw_input, type, amount, unit, event_date, project_id, entity_id, reference_id} = event;
+  const otherFields = {raw_input, type, unit, event_date, project_id, entity_id, reference_id};
+  if (Object.values(otherFields).some(value => value !== null && typeof value !== "string")) {
+    throw new TypeError("Snapshot evento incompleto");
+  }
+  // The text projection of a persisted numeric stays a JSON number on the wire.
+  return JSON.stringify(otherFields).slice(0, -1) + ',"amount":' + exactAmountLiteral(amount) + '}';
+}
+
+const t3EventKeys = ["raw_input","type","amount","unit","event_date","project_id","entity_id","reference_id"];
+const t3RestEventKeys = ["id","status","updated_at","t3_amount_exact",...t3EventKeys];
+
+const t3EventFields = (source, amount) => {
+  if (!source || t3EventKeys.some(key => !Object.hasOwn(source, key))) throw new Error("Snapshot evento incompleto");
+  const fields = Object.fromEntries(t3EventKeys.map(key => [key, source[key]]));
+  fields.amount = amount;
+  exactAmountLiteral(fields.amount);
+  for (const key of ["project_id","entity_id","reference_id"]) {
+    if (fields[key] !== null && !t3Uuid(fields[key])) throw new Error("Identità evento non valida");
+    if (fields[key] !== null) fields[key] = fields[key].toLowerCase();
+  }
+  for (const key of ["raw_input","type","unit","event_date"]) {
+    if (fields[key] !== null && typeof fields[key] !== "string") throw new Error("Tipo campo evento non valido");
+  }
+  if (fields.event_date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(fields.event_date)) throw new Error("Data evento non valida");
+  return fields;
+};
+
+const t3PersistedEvent = row => {
+  if (!row || !Object.hasOwn(row, "t3_amount_exact") ||
+      (row.t3_amount_exact !== null && typeof row.t3_amount_exact !== "string") ||
+      (row.amount === null) !== (row.t3_amount_exact === null)) throw new Error("Importo esatto non disponibile");
+  return t3EventFields(row, row.t3_amount_exact);
+};
+
+const t3EventKey = fields => JSON.stringify(t3EventKeys.map(key => key === "amount" ? canonicalAmount(fields.amount) : fields[key]));
+
+const t3ReconcileOpeningSnapshot = (original, fresh) => {
+  if (!Object.hasOwn(original,"updated_at") || fresh.updated_at !== original.updated_at || fresh.status !== "NEW") {
+    throw new Error("Lo snapshot dell’evento è cambiato");
+  }
+  const exact = t3PersistedEvent(fresh);
+  const observed = t3EventFields(original,exact.amount);
+  const amountMatches = original.amount === null ? exact.amount === null : exact.amount !== null &&
+    (typeof original.amount === "string" ? canonicalAmount(original.amount) === canonicalAmount(exact.amount) :
+      Number(exact.amount) === original.amount);
+  if (!amountMatches || t3EventKey(observed) !== t3EventKey(exact)) throw new Error("I campi dell’evento sono cambiati");
+  return exact;
+};
+
+const t3ReadEvent = async id => {
+  if (!t3Uuid(id)) throw new Error("ID evento non disponibile");
+  const row = t3ExactlyOne(await t3Call(t3_read_event_exact,{t2_event_id:id}), t3RestEventKeys);
+  if (row.id !== id || !["NEW","WRITTEN","ERROR"].includes(row.status)) throw new Error("Identità evento cambiata");
+  return row;
+};
+
+const t3VerifySavedEvent = async record => {
+  if (!t3Uuid(record.id)) throw new Error("ID evento da riconciliare separatamente");
+  const [event, roles] = await Promise.all([t3ReadEvent(record.id),t3LoadRoles("event",record.id)]);
+  const reference = record.open ? (record.operationId || event.reference_id) : record.fields.reference_id;
+  if (record.open && (!t3Uuid(reference) || reference === record.beforeReference || reference === event.id)) {
+    throw new Error("Riferimento Operation non riconciliato");
+  }
+  if (event.status !== "NEW" || t3EventKey(t3PersistedEvent(event)) !== t3EventKey({...record.fields,reference_id:reference}) ||
+      t3PairsKey(t3CurrentPairs(roles)) !== t3PairsKey(record.desired)) throw new Error("Evento o ruoli non riconciliati");
+  if (record.open) {
+    const operation = t3ExactlyOne(await t3Call(t2_read_operation,{t2_operation_id:reference}),["id"]);
+    if (operation.id !== reference || operation.id === event.id) throw new Error("Operazione non riconciliata");
+    if (record.openPairs !== null && t3PairsKey(t3CurrentPairs(await t3LoadRoles("operation",reference))) !== t3PairsKey(record.openPairs)) {
+      throw new Error("Ruoli Operation non riconciliati");
+    }
+  }
+  return event;
+};
+
+const t3SaveKey = key => key === "new" ? "new" : `event:${key}`;
+
+const notifyT3 = (description, notificationType = "warning") => utils.showNotification({title:"Partecipazioni",description,notificationType});
+const publishT3 = async panel => {
+  window.__logosT3Panel = panel;
+  await t3_roles_state.setValue(panel);
+};
+const panel = window.__logosT3Panel;
+const view = () => ui_state.value?.view;
+const actionT3 = t3_action;
+const isComposition = kind => kind === "event" || kind === "opening";
+const panelIdentity = item => JSON.stringify([item.view,item.kind,item.scope ?? null,item.id ?? null,item.key ?? null]);
+const activeT3 = item => {
+  if (!item || view() !== item.view) return false;
+  if (isComposition(item.kind)) return t3ComposerKey() === item.key && (item.kind !== "opening" || t3Opening());
+  if (item.kind === "project") return table_projects_anag.selectedRow?.id === item.id;
+  if (item.kind === "linked") return t3ComposerKey() === item.key && t3ExistingOperation() === item.id;
+  return true;
+};
+const pendingSaved = (scope, id) => window.__logosT3SavedPending?.[`${scope}:${id}`];
+const editPairRead = ctx => ctx.id ? t3LoadRoles(ctx.scope,ctx.id) : Promise.resolve([]);
+const panelTokenMatches = expected => window.__logosT3Panel === expected && activeT3(expected);
+const resetPickers = async () => {
+  await Promise.all([
+    participation_event_entity,
+    participation_event_role,
+    participation_operation_entity,
+    participation_operation_role,
+    participation_project_entity,
+    participation_project_role,
+    participation_archive_entity,
+    participation_archive_role
+  ].map(picker => picker.clearValue()));
+};
+const readCatalogue = async scope => {
+  const rows = t3Rows(await t3Call(t3_role_catalog,{t3_scope:scope}),["code","label"]);
+  const codes = rows.map(row => row.code);
+  if (rows.some(row => !t3RoleCode(row.code) || typeof row.label !== "string") || new Set(codes).size !== codes.length) {
+    throw new Error("Catalogo ruoli non valido");
+  }
+  return rows;
+};
+
+const storeComposition = current => {
+  if (!isComposition(current.kind)) return;
+  const previous = window.__logosT3Compose?.key === current.key ? window.__logosT3Compose : {key:current.key};
+  window.__logosT3Compose = {...previous,[current.kind]:{
+    scope:current.scope,ready:current.ready,expected:current.expected,desired:current.desired,
+    rows:current.rows,catalogue:current.catalogue
+  }};
+};
+
+const openRoles = async ctx => {
+  if (!activeT3(ctx) || (ctx.id !== null && !t3Uuid(ctx.id))) return;
+  if (panel?.ready && !panel.loading && ['kind','scope','view','id','key'].every(k => panel[k] === ctx[k])) {
+    return publishT3({...panel,expanded:true});
+  }
+  const saved = isComposition(ctx.kind) && window.__logosT3Compose?.key === ctx.key ? window.__logosT3Compose[ctx.kind] : null;
+  if (saved?.ready) {
+    const restored = {...ctx,...saved,loading:false,message:""};
+    await publishT3(restored);
+    if (panelTokenMatches(restored)) {
+      await resetPickers();
+    }
+    return;
+  }
+  const unresolved = pendingSaved(ctx.scope,ctx.id);
+  const waiting = {...ctx,ready:false,loading:true,rows:[],catalogue:[],expected:[],desired:[],message:"Caricamento…"};
+  await publishT3(waiting);
+  if (!panelTokenMatches(waiting)) return;
+  await resetPickers();
+  if (!panelTokenMatches(waiting)) return;
+  try {
+    if (ctx.kind === "terminal") {
+      const event = await t3ReadEvent(ctx.id);
+      if (!["WRITTEN","ERROR"].includes(event.status) || event.reference_id !== ctx.reference) throw new Error("Evento terminale cambiato");
+    }
+    if (ctx.scope === "operation" && ctx.id) {
+      const operation = t3ExactlyOne(await t3Call(t2_read_operation,{t2_operation_id:ctx.id}),["id"]);
+      if (operation.id !== ctx.id) throw new Error("Operation non verificata");
+    }
+    if (!panelTokenMatches(waiting)) return;
+    const [rows,catalogue] = await Promise.all([editPairRead(ctx),ctx.readOnly ? [] : readCatalogue(ctx.scope)]);
+    if (!panelTokenMatches(waiting)) return;
+    const original = t3CurrentPairs(rows);
+    const ready = {...waiting,ready:true,loading:false,rows,catalogue,expected:unresolved?.expected || original,
+      desired:unresolved?.desired || original,unresolved:Boolean(unresolved),message:unresolved ? "Esito da verificare." : ""};
+    storeComposition(ready);
+    await publishT3(ready);
+  } catch {
+    if (panelTokenMatches(waiting)) await publishT3({...waiting,loading:false,message:"Dati indisponibili. Chiudi e riapri la sezione per rileggere."});
+  }
+};
+
+const listTerminals = async old => {
+  const starting = old || {kind:"terminal_list",view:"events",items:[],offset:0,more:true};
+  if (!activeT3(starting) || !starting.more || starting.loading) return;
+  const waiting = {...starting,loading:true,message:"Caricamento…"};
+  await publishT3(waiting);
+  if (!panelTokenMatches(waiting)) return;
+  try {
+    const response = await t3Call(t3_terminal_events,{t3_offset:starting.offset});
+    if (!panelTokenMatches(waiting)) return;
+    const page = t3Rows(response,["id","status","reference_id","raw_input","event_date"]);
+    if (page.length > 51 || page.some(row => !t3Uuid(row.id) || !["WRITTEN","ERROR"].includes(row.status) ||
+        (row.reference_id !== null && !t3Uuid(row.reference_id)))) throw new Error("Elenco terminali non valido");
+    const byId = new Map(starting.items.map(item => [item.id,item]));
+    for (const row of page.slice(0,50)) {
+      const title = String(row.raw_input || "Evento").replace(/\s+/g," ").slice(0,90);
+      byId.set(row.id,{id:row.id,status:row.status,reference:row.reference_id,label:`${title} · ${row.event_date || ""} · ${row.status}`});
+    }
+    await publishT3({...waiting,loading:false,items:[...byId.values()],offset:starting.offset+50,more:page.length>50,
+      message:byId.size ? "" : "Nessun evento concluso."});
+  } catch {
+    if (panelTokenMatches(waiting)) await publishT3({...starting,loading:false,message:"Elenco indisponibile."});
+  }
+};
+
+if (actionT3 === "close") {
+  if (!activeT3(panel) || panel.loading || window.__logosT3PanelWrite || window.__logosEventConfirmPending) return;
+  return publishT3({...panel,expanded:false});
+}
+if (window.__logosEventConfirmPending || window.__logosT3PanelWrite) return;
+if (view() === "home" && actionT3 !== "check_event" && window.__logosT3EventPending?.[t3SaveKey(t3ComposerKey())]) {
+  return notifyT3("Verifica l’esito dell’evento prima di cambiare altre partecipazioni.");
+}
+
+if (actionT3 === "open_event" || actionT3 === "open_opening") {
+  const kind = actionT3 === "open_event" ? "event" : "opening";
+  const key = t3ComposerKey();
+  if (view() !== "home" || !input_analysis_result.value?.mode?.effectiveIsInputFlow || !key ||
+      (key !== "new" && (!t3Uuid(key) || editing_event.data?.status !== "NEW")) || (kind === "opening" && !t3Opening())) return;
+  return openRoles({view:"home",kind,key,scope:kind === "event" ? "event" : "operation",id:kind === "event" && key !== "new" ? key : null});
+}
+if (actionT3 === "open_project") {
+  const id = table_projects_anag.selectedRow?.id;
+  if (view() === "anagrafiche" && t3Uuid(id)) return openRoles({view:"anagrafiche",kind:"project",scope:"project",id});
+  return;
+}
+if (actionT3 === "open_linked") {
+  const id = t3ExistingOperation();
+  if (view() === "home" && t3Uuid(id)) return openRoles({view:"home",kind:"linked",key:t3ComposerKey(),scope:"operation",id});
+  return;
+}
+if (actionT3 === "check_event") {
+  const key = t3SaveKey(t3ComposerKey());
+  const record = window.__logosT3EventPending?.[key];
+  if (view() !== "home" || !record || window.__logosT3EventCheck) return;
+  window.__logosT3EventCheck = true;
+  try {
+    if (!t3Uuid(record.id)) {
+      notifyT3("ID evento assente. Serve una verifica indipendente prima di proseguire. L’input è conservato.");
+      return;
+    }
+    await t3VerifySavedEvent(record);
+    await events_new.trigger();
+    // Keep this form locked. Returning to the list removes any stale draft of this event.
+    window.__logosT3EventPending[key] = {...record,verified:true};
+    await t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+    notifyT3("Salvataggio riscontrato. Chiudi il modulo e controlla la lista eventi.","success");
+  } catch {
+    notifyT3("Esito ancora da verificare. Conserva l’evento e le selezioni.");
+  } finally {
+    window.__logosT3EventCheck = false;
+  }
+  return;
+}
+if (actionT3 === "open_terminals" && view() === "events") {
+  if (panel?.kind === "terminal_list") {
+    return publishT3({...panel,expanded:true});
+  }
+  return listTerminals(null);
+}
+if (!activeT3(panel) || panel.expanded === false) return;
+if (actionT3 === "toggle_history") return publishT3({...panel,historyOpen:panel.historyOpen !== true});
+if (actionT3 === "more" && panel.kind === "terminal_list") return listTerminals(panel);
+if (actionT3 === "pick_terminal" && panel.kind === "terminal_list" && !panel.loading) {
+  const row = panel.items.find(item => item.id === t3_choice);
+  if (row) return openRoles({kind:"terminal",view:"events",scope:"event",id:row.id,reference:row.reference,readOnly:true,terminalList:panel});
+  return;
+}
+if (actionT3 === "open_terminal_operation" && panel.kind === "terminal" && panel.ready && t3Uuid(panel.reference)) {
+  return openRoles({kind:"terminal_operation",view:"events",scope:"operation",id:panel.reference,terminalList:panel.terminalList});
+}
+if (actionT3 === "back_terminals" && panel.terminalList) {
+  await participation_archive_terminal.clearValue();
+  return publishT3({...panel.terminalList,expanded:true});
+}
+if (!panel.ready || panel.loading || panel.readOnly) return;
+
+if (actionT3 === "add" || actionT3 === "remove") {
+  if (panel.unresolved || t3_choice?.panel !== panelIdentity(panel)) return;
+  let next = panel.desired;
+  if (actionT3 === "add") {
+    const candidate = {entity_id:t3_choice.entityId,role_code:t3_choice.roleCode};
+    if (!t3Uuid(candidate.entity_id) || !panel.catalogue.some(role => role.code === candidate.role_code) ||
+        !(entities_list.data || []).some(row => row.id === candidate.entity_id)) return notifyT3("Scegli un’entità e un ruolo disponibile.");
+    if (next.some(pair => t3PairKey(pair) === t3PairKey(candidate))) return notifyT3("Questa coppia è già presente.");
+    next = t3Pairs([...next,candidate]);
+  } else {
+    if (!next.some(pair => t3PairKey(pair) === t3_choice.pairKey)) return;
+    next = next.filter(pair => t3PairKey(pair) !== t3_choice.pairKey);
+  }
+  const changed = {...panel,desired:next,message:""};
+  storeComposition(changed);
+  return publishT3(changed);
+}
+
+if (isComposition(panel.kind) || (!panel.unresolved && actionT3 !== "save") || (panel.unresolved && actionT3 !== "check_saved")) return;
+if (!t3Uuid(panel.id)) return;
+const key = `${panel.scope}:${panel.id}`;
+const record = pendingSaved(panel.scope,panel.id) || {expected:t3Pairs(panel.expected),desired:t3Pairs(panel.desired)};
+if (actionT3 === "save" && t3PairsKey(record.expected) === t3PairsKey(record.desired)) return;
+const waiting = {...panel,loading:true,message:actionT3 === "save" ? "Salvataggio…" : "Verifica…"};
+window.__logosT3PanelWrite = true;
+let invoked = false;
+let writeReturned = false;
+try {
+  await publishT3(waiting);
+  if (!panelTokenMatches(waiting)) return;
+  if (actionT3 === "save") {
+    const query = panel.scope === "project" ? t3_set_project_roles : t3_set_operation_roles;
+    window.__logosT3SavedPending ||= {};
+    window.__logosT3SavedPending[key] = record;
+    invoked = true;
+    const reply = await t3Call(query,{t3_parent_id:panel.id,t3_expected_pairs:JSON.stringify(record.expected),t3_desired_pairs:JSON.stringify(record.desired)});
+    writeReturned = true;
+    const row = t3ExactlyOne(reply,["changed"]);
+    if (row.changed !== true) throw new Error("Mutazione non riconciliata");
+  }
+  const rows = await t3LoadRoles(panel.scope,panel.id);
+  const actual = t3CurrentPairs(rows);
+  if (t3PairsKey(actual) !== t3PairsKey(record.desired)) throw new Error("Rilettura incoerente");
+  if (panel.scope === "operation") {
+    const operation = t3ExactlyOne(await t3Call(t2_read_operation,{t2_operation_id:panel.id}),["id"]);
+    if (operation.id !== panel.id) throw new Error("Operation non riletta");
+  } else {
+    const projects = await t3Call(projects_list,{});
+    if (!Array.isArray(projects) || projects.filter(project => project.id === panel.id).length !== 1) throw new Error("Project non riletto");
+  }
+  delete window.__logosT3SavedPending[key];
+  if (panelTokenMatches(waiting)) {
+    await publishT3({...panel,loading:false,unresolved:false,rows,expected:actual,desired:actual,message:"Partecipazioni salvate."});
+  }
+} catch (error) {
+  const rejected = invoked && !writeReturned && t3Rejection(error);
+  if (rejected) delete window.__logosT3SavedPending[key];
+  if (panelTokenMatches(waiting)) await publishT3({...panel,loading:false,unresolved:!rejected && (invoked || panel.unresolved),
+    message:rejected ? "Modifica rifiutata. Le selezioni sono conservate." : "Esito da verificare. Le selezioni sono conservate."});
+} finally {
+  window.__logosT3PanelWrite = false;
+}
+```
+
+</details>
+
+<details><summary>t3_roles_view.funcBody</summary>
+
+SHA-256 <code>a1a713cc0094ce389693edf56e9081a6c7702b18059a1fac27345a8cd3255e10</code> (LF finale).
+
+```js
+const panel = {{ t3_roles_state.value }};
+const entities = {{ entities_list.data || [] }};
+const locked = {{ confirm_event.isFetching || t3_roles_action.isFetching }};
+const view = {{ ui_state.value?.view }};
+const isEdit = {{ edit_mode.data === true }};
+const current = {{ editing_event.data }};
+const projectId = {{ table_projects_anag.selectedRow?.id }};
+const correlations = {{ t2_form.value }};
+const active = panel && panel.view === view &&
+  (!['event','opening','linked'].includes(panel.kind) || panel.key === (isEdit ? current?.id : 'new')) &&
+  (panel.kind !== 'project' || panel.id === projectId) &&
+  (panel.kind !== 'opening' || correlations?.mode === 'new') &&
+  (panel.kind !== 'linked' || panel.id === (correlations?.mode === 'existing' ? (!correlations.loading ? correlations.selectedId : null) :
+    (correlations?.mode || 'keep') === 'keep' && isEdit ? current?.reference_id : null));
+if (!active) return {};
+const composing = ['event','opening'].includes(panel.kind);
+const ready = panel.ready === true;
+const canEdit = ready && !panel.readOnly && panel.kind !== 'terminal_list';
+const existing = panel.rows || [];
+const target = panel.desired || [];
+const key = row => `${row.entity_id}|${row.role_code}`;
+const names = new Map(entities.map(row => [row.id,String(row.name || row.id)]));
+const labels = new Map([...(panel.catalogue || []).map(role => [role.code,role.label]), ...existing.map(row => [row.role_code,row.role_label])]);
+const disabled = new Set(existing.filter(row => row.enabled === false).map(row => row.role_code));
+const label = row => `${names.get(row.entity_id) || row.entity_id} · ${labels.get(row.role_code) || row.role_code}${disabled.has(row.role_code) ? ' (ruolo disabilitato)' : ''}`;
+const currentRows = target.map(row => ({value:key(row),label:label(row)}));
+const historical = existing.filter(row => row.valid_to !== null).map(row => `${label(row)} · ${row.valid_from} → ${row.valid_to}`);
+const modified = canEdit && JSON.stringify((panel.expected || []).map(key).sort()) !== JSON.stringify(target.map(key).sort());
+const scopeLabel = {event:'Evento',operation:'Operazione',project:'Progetto'}[panel.scope];
+return {
+  title:panel.kind === 'terminal_list' ? 'Eventi conclusi' : panel.kind === 'opening' ? 'Partecipazioni · nuova operazione' : `Partecipazioni · ${scopeLabel}`,
+  message:panel.message || (composing && modified ? 'Modifiche da confermare con l’evento.' : ''),
+  kind:panel.kind, identity:JSON.stringify([panel.view,panel.kind,panel.scope ?? null,panel.id ?? null,panel.key ?? null]),
+  expanded:panel.expanded !== false, showRows:ready && panel.kind !== 'terminal_list',
+  history:historical.join('\n'), historyOpen:panel.historyOpen === true, locked:locked || panel.loading === true, canEdit:canEdit && !panel.unresolved,
+  catalogue:panel.catalogue || [], entities:entities.map(row => ({id:row.id,label:names.get(row.id)})),
+  currentRows, canSave:canEdit && !composing && modified && !panel.unresolved,
+  canCheck:Boolean(panel.unresolved), canBack:Boolean(panel.terminalList),
+  showList:panel.kind === 'terminal_list', items:panel.items || [], more:panel.more === true,
+  linkedFromTerminal:panel.kind === 'terminal' && ready && Boolean(panel.reference)
+};
+```
+
+</details>
+
+In `t3_roles_action.query` le righe 191–271 gestiscono contesto e caricamento, 297–299 la chiusura, 346–350 il rientro nell’archivio, 369–384 la gestione delle coppie, 389–429 il salvataggio dei contenitori e il riscontro. Gli hash dei sorgenti si riferiscono ai valori UTF-8 con LF dell’export.
+
+### Collaudo integrato R01
+
+**PASS acquisito.** Fonte degli esiti e dei PID riportati sotto è il report conclusivo del 15 dicembre 2026 aggiornato dopo le 21:48 CET. I dettagli della configurazione derivano dall’export. Le prove non sono state ripetute durante il consolidamento.
+
+| Canale | Azione ed evidenza |
+| --- | --- |
+| Desktop | Rettifica combinata e associazione di ORDINARIO, poi sgancio con ANCORA ancora collegata. ANCORA approvata a WRITTEN e storicizzazione della sola A/A dell’Operation. Riletture PID 1936702, 1936722, 1936726 e 1936756. Rifiuto atteso sull’ultimo legame PID 1848837. Acquisiti anche Project, no-op, doppione e consultazione ERROR. |
+| Safari iPhone, ORDINARIO | Conferma riferita dall’operatore. PID 2260471, stesso UUID, testo `LOGOS T3 UI 20261210 ORDINARIO RETTIFICA`, NEW, riferimento nullo e zero coppie. |
+| Safari iPhone, MULTIRUOLO | Alla prima conferma rimaneva B/A con primaria B, testo, stato e riferimento invariati, PID 2260510. Causa indeterminata. |
+| Chrome, sola simulazione | Viewport iPhone 13 verticale 390 × 844 CSS px, nessuno scorrimento orizzontale. A/A aggiunta in bozza. Chiusura e riapertura con pulsanti distinti. Rimozione di B/A lasciando A/A e primaria B. Annullamento. PID 2277496 alle 19:30:13 e 2277740 alle 19:31:57 CET confermano B/A prima e dopo. |
+| Safari iPhone, rettifica conclusiva | L’operatore riferisce di aver premuto Conferma evento sul dispositivo. Alle 21:47:34 CET PID 2287797 trovava già A/A. Alle 21:48:16 CET PID 2287799 conferma la sola A/A su `5546cf0e-b110-4164-a400-5c050121ac56`, primaria B, NEW e altri campi invariati. [Impronta e valori persistiti](LOGOS_SUPABASE_RUNTIME_REAL.md#fixture-sintetiche-t3). La fase finale Work ha effettuato soltanto letture. |
+
+### Limiti di copertura T3
+
+MULTIRUOLO è chiuso nel perimetro collaudato. Due transizioni ulteriori emergono dalla lettura statica e non hanno un esito UAT specifico. In archivio la riapertura dal dettaglio Operation può ripartire dalla lista senza garantire la conservazione di una bozza non inviata. Uscendo da Nuova operazione e rientrando, `t2_operation_action` (righe 41–55) scarta la bozza di apertura e il pannello in memoria. La proiezione `t3_roles_state` potrebbe ancora mostrare dati precedenti. Nessuna relazione causale dimostrata con il primo scostamento Safari.
 
 **Nota editoriale storica Q2, 20 novembre 2026.** La rettifica STEP 4 alla data della fotografia era in PREPARE e riguardava i raccordi e i confini degli snapshot. L’export 53 resta la fonte per gli oggetti T1. Il runtime T2 è documentato per oggetto nella sezione successiva.
 
 ## Configurazione effettiva Retool M05/T2
 
-**DOCUMENTATO.** Classic `Logos/page1` (`18ea4684-29de-11f1-b868-0b05f2d402b2`), Draft salvata nell’ambiente `production`. REST `supabase_api_secure_test` (`8630d849-f250-4840-a005-47810223f6ea`) e PostgreSQL `supabase_pg_t2` (`5f30c0db-ffe3-404c-b5ea-1ca6cbea3802`) operano sulla stessa installazione `logos_template`. La configurazione è ricostruita per oggetto, con proprietà rilevate e fonti documentate distinte. L’export 56 è il Source Guard R01. Il 57 precede il completamento dei passi 6–8 e R02. Export integrale post-R02 NON ACQUISITO. [Contratto dei rami](04_LOGOS_Retool_Architecture.md#integrazione-supabase-della-draft)
+**DOCUMENTATO.** Classic `Logos/page1` (`18ea4684-29de-11f1-b868-0b05f2d402b2`), Draft salvata nell’ambiente `production`. REST `supabase_api_secure_test` (`8630d849-f250-4840-a005-47810223f6ea`) e PostgreSQL `supabase_pg_t2` (`5f30c0db-ffe3-404c-b5ea-1ca6cbea3802`) operano sulla stessa installazione `logos_template`. La configurazione è ricostruita per oggetto, con proprietà rilevate e fonti documentate distinte. L’export 56 è il Source Guard R01. Il 57 precede il completamento dei passi 6–8 e R02. Gli export 58 e 60 successivi a R02 coincidono. La configurazione T3 è documentata dall’export 63. [Contratto dei rami](04_LOGOS_Retool_Architecture.md#integrazione-supabase-della-draft)
 
 ### SQL T2 Retool
 
@@ -230,9 +828,1674 @@ Membro `postimage/update_event.config.json`, 582 byte, SHA-256 `28db81d1d4ece67a
 }
 ```
 
+### Cablaggio corrente T3
+
+La Draft di riferimento è l’export 63. Il confronto con l’export 60 post-R02 rileva 80 nuovi oggetti e 27 oggetti esistenti con variazioni di proprietà funzionali. I nomi e le posizioni sono nel [registro nativo](04_LOGOS_Retool_Architecture.md#componenti-e-posizioni-t3). Le sezioni T2 successive conservano la provenienza delle versioni precedenti. Per i campi condivisi prevalgono i valori T3 riportati qui e nei [sorgenti della Draft](#query-della-draft-t3).
+
+Il [coordinatore di conferma Event](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) mantiene la scrittura unica. L’altra query esistente modificata è `t2_operation_action`. Uscire dalla modalità di creazione elimina `opening` dalla bozza e chiude il pannello in memoria. Cambiare l’operazione scelta invalida il pannello collegato. Per la possibile proiezione residua vedere i [limiti rilevati](#limiti-di-copertura-t3).
+
+<details><summary>t2_operation_action.query</summary>
+
+SHA-256 <code>e68f26b4eded25a201f01306af1ad0b274775858cdf5c2a2f7c661f5a969967f</code> (UTF-8, LF finale).
+
+```js
+// T2 drafts are scoped to one event or the current new-event form.
+if (window.__logosEventConfirmPending || ui_state.value?.view !== "home" ||
+    !input_analysis_result.value?.mode?.effectiveIsInputFlow ||
+    !input_analysis_result.value?.analysis) return;
+
+const key = edit_mode.data === true ? editing_event.data?.id : "new";
+if (!key) return;
+const cursorView = () => ui_state.value?.view === "home" &&
+  (edit_mode.data === true ? editing_event.data?.id : "new") === key;
+const previous = window.__logosT2Draft;
+const current = previous?.key === key ? previous :
+  { key, expanded: false, mode: "keep", selectedId: null, options: [], archive: false,
+    offset: 0, more: false, loading: false, error: false };
+const publish = next => {
+  window.__logosT2Draft = next;
+  return t2_operation.setValue(next);
+};
+const notify = message => utils.showNotification({
+  title: "Correlazione", description: message, notificationType: "warning"
+});
+const validId = value => typeof value === "string" &&
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+
+if (t2_action === "toggle") {
+  return publish({ ...current, expanded: !current.expanded, loading: false });
+}
+if (!current.expanded) return;
+
+if (t2_action === "select") {
+  if (current.mode !== "existing" || current.loading) return;
+  const id = t2_choice || null;
+  if (id === current.selectedId || (id && !current.options.some(option => option.id === id))) return;
+  if (window.__logosT3Panel?.kind === "linked") {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  return publish({ ...current, selectedId: id });
+}
+
+let base;
+if (t2_action === "mode") {
+  if (!["keep","new","existing","remove"].includes(t2_choice) || t2_choice === current.mode) return;
+  if (t2_choice === "remove" && !validId(editing_event.data?.reference_id)) return;
+  if (current.mode === "new" && window.__logosT3Compose?.key === key) {
+    const {opening,...remaining} = window.__logosT3Compose;
+    window.__logosT3Compose = remaining;
+    if (window.__logosT3Panel?.kind === "opening") window.__logosT3Panel = null;
+  }
+  if (window.__logosT3Panel?.kind === "linked") {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  base = { ...current, mode: t2_choice, selectedId: null, options: [], archive: false,
+    offset: 0, more: false, loading: false, error: false };
+  if (base.mode !== "existing") return publish(base);
+} else if (t2_action === "scope" && current.mode === "existing") {
+  base = { ...current, archive: !current.archive, selectedId: null, options: [],
+    offset: 0, more: false, error: false };
+} else if (t2_action === "more" && current.mode === "existing" &&
+           !current.loading && (current.more || current.error || current.offset === 0)) {
+  base = { ...current, error: false };
+} else return;
+
+const pending = { ...base, loading: true };
+const isCurrent = () => window.__logosT2Draft === pending && cursorView();
+await publish(pending);
+if (!isCurrent()) return;
+try {
+  const pageSize = 50;
+  const rows = await t2_lookup_events.trigger({ additionalScope: {
+    t2_status_filter: pending.archive ? "eq.ERROR" : "in.(NEW,WRITTEN)",
+    t2_offset: pending.offset
+  }});
+  if (!isCurrent()) return;
+  const expectedStatuses = pending.archive ? ["ERROR"] : ["NEW","WRITTEN"];
+  if (!Array.isArray(rows) || rows.length > pageSize + 1 ||
+      rows.some(row => !validId(row?.reference_id) || !expectedStatuses.includes(row?.status))) {
+    throw new Error("Risposta catalogo T2 inattesa");
+  }
+  const options = new Map(pending.options.map(option => [option.id, option]));
+  for (const row of rows.slice(0,pageSize)) {
+    if (options.has(row.reference_id)) continue;
+    const raw = String(row.raw_input ?? "").replace(/\s+/g," ").trim();
+    const label = [
+      raw && !validId(raw) ? raw.slice(0,82) : String(row.type || "Evento").slice(0,32),
+      String(row.event_date || row.created_at || "").slice(0,10) || null,
+      pending.archive ? "evento ERROR" : null
+    ].filter(Boolean).join(" · ");
+    options.set(row.reference_id,{ id: row.reference_id, label });
+  }
+  await publish({ ...pending, loading: false, options: [...options.values()],
+    offset: pending.offset + pageSize, more: rows.length > pageSize });
+} catch {
+  if (!isCurrent()) return;
+  await publish({ ...pending, loading: false, error: true });
+  notify("Elenco indisponibile. Mantieni il collegamento attuale o riapri la consultazione.");
+}
+```
+
+</details>
+
+#### Guardie dei campi T3
+
+Il [Disabled di Conferma](#stato-e-comandi-nativi-t3) valuta la presenza della chiave, compreso il caso già verificato. Le altre nove proprietà qui sotto bloccano per esito T3 solo quando il valore è esattamente false e preservano le condizioni proprie di ciascun controllo. La chiave è `new` oppure `event:<UUID>`. Il riscontro non autorizza un secondo invio.
+
+<details><summary>input_home.disabled</summary>
+
+SHA-256 <code>3965313aae51c01634ff85807c1b7ca0db2b88d4c40108b00260542ebf164866</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false }}
+```
+
+</details>
+
+<details><summary>input_raw.disabled</summary>
+
+SHA-256 <code>3965313aae51c01634ff85807c1b7ca0db2b88d4c40108b00260542ebf164866</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false }}
+```
+
+</details>
+
+<details><summary>select_entity.disabled</summary>
+
+SHA-256 <code>01492e2c7d352ad0ec5dca7d203e12cb45a0d5c1dada31e1d191adfe57291034</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false || (!input_raw.value) }}
+```
+
+</details>
+
+<details><summary>select_inline_inactive_entity.disabled</summary>
+
+SHA-256 <code>28bf9ff690ee260c48af8bd1cb772fe491b2450cf9c274834c863be4e339a5e8</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false || (confirm_event.isFetching) }}
+```
+
+</details>
+
+<details><summary>select_inline_inactive_project.disabled</summary>
+
+SHA-256 <code>28bf9ff690ee260c48af8bd1cb772fe491b2450cf9c274834c863be4e339a5e8</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false || (confirm_event.isFetching) }}
+```
+
+</details>
+
+<details><summary>select_project.disabled</summary>
+
+SHA-256 <code>01492e2c7d352ad0ec5dca7d203e12cb45a0d5c1dada31e1d191adfe57291034</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false || (!input_raw.value) }}
+```
+
+</details>
+
+<details><summary>select_t2_mode.disabled</summary>
+
+SHA-256 <code>28bf9ff690ee260c48af8bd1cb772fe491b2450cf9c274834c863be4e339a5e8</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false || (confirm_event.isFetching) }}
+```
+
+</details>
+
+<details><summary>select_t2_operation.disabled</summary>
+
+SHA-256 <code>0dcf06bc6a14c2d13ce53bb326590fef0e5ba66412d569a27ee01a23c80f8b38</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false || (confirm_event.isFetching || t2_form.value?.loading) }}
+```
+
+</details>
+
+<details><summary>select1.disabled</summary>
+
+SHA-256 <code>3965313aae51c01634ff85807c1b7ca0db2b88d4c40108b00260542ebf164866</code> (UTF-8, senza LF finale).
+
+```js
+{{ t3_event_resolution.value?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] === false }}
+```
+
+</details>
+
+#### Handler esistenti modificati
+
+Le 16 proprietà di evento modificate coprono input, edit, annullamento, navigazione, comandi, creazione inline, esiti terminali e selezione Project. Un esito ancora da verificare protegge la bozza. `btn_written` e `btn_error` controllano la chiave dello specifico evento prima di passare al terminale. La selezione di un Project diverso invalida il pannello precedente. Ogni blocco riporta proprietà, ID nativo, metodo, attesa e sorgente.
+
+<details><summary>btn_cancel_edit.events.click.src / 0b517d3e / run / debounce 0 ms</summary>
+
+SHA-256 <code>c1529c06a4bc7d0bc042b47d3fb16a3c6b161d7d70723e1828a6a6d2b138b14a</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+// Invalidate analysis and any exceptional consent before the first await.
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== epoch) return;
+}
+if (window.__parseTimer) clearTimeout(window.__parseTimer);
+if (window.__logosEditTimer0) clearTimeout(window.__logosEditTimer0);
+if (window.__logosEditTimer150) clearTimeout(window.__logosEditTimer150);
+window.__parseTimer = null;
+if (window.__logosAnalysisDelayResolve) window.__logosAnalysisDelayResolve(false);
+window.__logosAnalysisDelayResolve = null;
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+
+// --- CANCEL / RETURN CONTEXTUAL ---
+
+const wasEditMode = Boolean(edit_mode.data);
+const targetView = wasEditMode ? "events" : "home";
+
+// 1. Ferma eventuale debounce pendente
+if (window.__parseTimer) {
+  clearTimeout(window.__parseTimer);
+  window.__parseTimer = null;
+}
+
+trigger_parse_debounced.cancel?.();
+
+// 2. Ferma eventuale timer feedback pendente
+if (window.__logos_feedback_timer) {
+  clearTimeout(window.__logos_feedback_timer);
+  window.__logos_feedback_timer = null;
+}
+
+// 3. Esci sempre da edit mode
+window.__logos_edit_mode_value = false;
+await edit_mode.trigger();
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+// 4. Svuota evento in modifica
+window.__logos_editing_event_value = null;
+await editing_event.trigger();
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+// 5. Reset input
+window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue("");
+if (window.__logosAnalysisEpoch !== epoch) return;
+await input_raw.setValue("");
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+// 6. Reset select
+select_project.clearValue();
+select_entity.clearValue();
+select1.clearValue?.();
+
+// 7. Reset parsed/state controllato
+ui_state.setValue({
+  ...ui_state.value,
+  view: targetView,
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "idle",
+  feedback_text: null,
+  feedback_project: null,
+  feedback_summary: null
+});
+
+// 8. Routing UI contestuale
+container_input.setHidden(true);
+container_feedback.setHidden(true);
+
+if (targetView === "events") {
+  container_home.setHidden(true);
+  container_events_list.setHidden(false);
+} else {
+  container_events_list.setHidden(true);
+  container_home.setHidden(false);
+}
+```
+
+</details>
+
+<details><summary>btn_cancel_input_home.events.click.src / 0b517d3e / run / debounce 0 ms</summary>
+
+SHA-256 <code>f2cfe345d26e3b11691e8344d276e327c0f441eaad4c6acb0da2dc9045043755</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+// Invalidate analysis and any exceptional consent before the first await.
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== epoch) return;
+}
+if (window.__parseTimer) clearTimeout(window.__parseTimer);
+if (window.__logosEditTimer0) clearTimeout(window.__logosEditTimer0);
+if (window.__logosEditTimer150) clearTimeout(window.__logosEditTimer150);
+window.__parseTimer = null;
+if (window.__logosAnalysisDelayResolve) window.__logosAnalysisDelayResolve(false);
+window.__logosAnalysisDelayResolve = null;
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+
+// --- TORNA ALLA HOME / ANNULLA INPUT NUOVO ---
+
+// 1. Ferma eventuale debounce pendente
+if (window.__parseTimer) {
+  clearTimeout(window.__parseTimer);
+  window.__parseTimer = null;
+}
+
+trigger_parse_debounced.cancel?.();
+
+// 2. Chiudi micro-editor e suggestion project
+project_create_inline_open.setValue(false);
+project_create_suggestion_dismissed.setValue(false);
+input_new_project_name.setValue("");
+
+// 3. Chiudi micro-editor e suggestion entity
+entity_create_inline_open.setValue(false);
+entity_create_suggestion_dismissed.setValue(false);
+input_new_entity_name.setValue("");
+
+await select_new_project_type_inline.clearValue();
+if (window.__logosAnalysisEpoch !== epoch) return;
+await select_new_entity_type_inline.clearValue();
+if (window.__logosAnalysisEpoch !== epoch) return;
+await select_command_project_type.clearValue();
+if (window.__logosAnalysisEpoch !== epoch) return;
+await select_command_entity_type.clearValue();
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+// 4. Reset input principale e adapter tecnico
+window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue("");
+if (window.__logosAnalysisEpoch !== epoch) return;
+await input_raw.setValue("");
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+// 5. Reset select decisionali
+select_project.clearValue();
+select_entity.clearValue();
+select1.clearValue?.();
+
+// 6. Reset parsed/state controllato
+ui_state.setValue({
+  ...ui_state.value,
+  view: "home",
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "idle",
+  feedback_text: null,
+  feedback_project: null
+});
+
+// 7. Torna alla home
+container_input.setHidden(true);
+container_home.setHidden(false);
+container_feedback.setHidden(true);
+container_events_list.setHidden(true);
+```
+
+</details>
+
+<details><summary>btn_command_create_entity.events.click.src / 656da0f4 / run / debounce 0 ms</summary>
+
+SHA-256 <code>e4bc717855ef0a88087f66849496f30ac7b2d0593a058f03b2887e971da4e4d1</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+const commandEpoch = window.__logosAnalysisEpoch;
+const commandSnapshot = analysis_snapshot.value;
+if (!commandSnapshot || commandSnapshot.revision !== String(commandEpoch) || edit_mode.data === true) return;
+// --- COMMAND INTENT: CREATE ENTITY ---
+
+const candidateName = commandSnapshot.command?.candidateName;
+const typedName = input_command_entity_name.value;
+
+const entityName = String(candidateName || typedName || "")
+  .trim()
+  .replace(/\s+/g, " ");
+
+if (!entityName) {
+  utils.showNotification({
+    title: "Nome entità mancante",
+    description: "Inserisci il nome dell’entità da creare.",
+    notificationType: "warning"
+  });
+  return;
+}
+
+// Sicurezza: non creare se command_intent_state segnala elemento già esistente
+if (commandSnapshot.command?.canExecute !== true) {
+  utils.showNotification({
+    title: "Creazione non disponibile",
+    description: commandSnapshot.command?.guideMessage || "Il comando non può essere eseguito.",
+    notificationType: "warning"
+  });
+  return;
+}
+
+let creation;
+try {
+  creation = await create_anagrafica.trigger({
+    additionalScope: { anagKind: "entity", anagName: entityName, anagType: select_command_entity_type.value }
+  });
+} catch {
+  creation = null;
+}
+if (window.__logosAnalysisEpoch !== commandEpoch) return;
+if (creation?.ok !== true || !creation.record?.id) {
+  utils.showNotification({
+    title: "Creazione non confermata",
+    description: creation?.message || "Esito incerto. Verifica l'anagrafica prima di riprovare.",
+    notificationType: creation?.code === "DUPLICATE" || creation?.code === "INVALID_INPUT" ? "warning" : "error"
+  });
+  return;
+}
+
+// Pulizia input command / suggestion
+input_command_entity_name.clearValue?.();
+project_create_inline_open.setValue(false);
+project_create_suggestion_dismissed.setValue(false);
+input_new_project_name.setValue("");
+
+entity_create_inline_open.setValue(false);
+entity_create_suggestion_dismissed.setValue(false);
+input_new_entity_name.setValue("");
+
+await select_new_project_type_inline.clearValue();
+await select_new_entity_type_inline.clearValue();
+await select_command_project_type.clearValue();
+await select_command_entity_type.clearValue();
+
+// Reset input principale
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  const t2ResetEpoch = window.__logosAnalysisEpoch;
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== t2ResetEpoch) return;
+}
+window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue("");
+await input_raw.setValue("");
+
+// Reset select
+select_project.clearValue();
+select_entity.clearValue();
+select1.clearValue?.();
+
+const feedbackEpoch = window.__logosAnalysisEpoch;
+// Feedback strutturale provvisorio tramite container_feedback esistente
+await ui_state.setValue({
+  ...ui_state.value,
+  view: "feedback",
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "idle",
+  feedback_mode: "entity_created",
+  feedback_text: "Entità creata",
+  feedback_project: null,
+  feedback_summary: {
+    type: "Entità",
+    date: "—",
+    amount: "—",
+    project: "—",
+    entity: entityName,
+    text: creation.refresh === "ok" ? "Nuova entità creata correttamente." : creation.message
+  }
+});
+
+await new Promise(resolve => setTimeout(resolve, 0));
+if (window.__logosAnalysisEpoch !== feedbackEpoch) return;
+
+// Routing UI
+container_input.setHidden(true);
+container_home.setHidden(true);
+container_feedback.setHidden(false);
+container_events_list.setHidden(true);
+
+// Ritorno controllato alla Home dopo feedback strutturale
+setTimeout(() => {
+if (window.__logosAnalysisEpoch !== feedbackEpoch) return;
+  ui_state.setValue({
+    ...ui_state.value,
+    view: "home",
+    status: "idle",
+    feedback_mode: null,
+    feedback_text: null,
+    feedback_project: null,
+    feedback_summary: null
+  });
+
+  container_feedback.setHidden(true);
+  container_input.setHidden(true);
+  container_events_list.setHidden(true);
+  container_home.setHidden(false);
+
+  focus_input_home.trigger?.();
+}, 1800);
+```
+
+</details>
+
+<details><summary>btn_command_create_project.events.click.src / eeeea328 / run / debounce 0 ms</summary>
+
+SHA-256 <code>f4bee4f31c7ac41e7e2145949963643f0493c1ec62aa07de8ad471deec29fab4</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+const commandEpoch = window.__logosAnalysisEpoch;
+const commandSnapshot = analysis_snapshot.value;
+if (!commandSnapshot || commandSnapshot.revision !== String(commandEpoch) || edit_mode.data === true) return;
+// --- COMMAND INTENT: CREATE PROJECT ---
+
+const candidateName = commandSnapshot.command?.candidateName;
+const typedName = input_command_project_name.value;
+
+const projectName = String(candidateName || typedName || "")
+  .trim()
+  .replace(/\s+/g, " ");
+
+if (!projectName) {
+  utils.showNotification({
+    title: "Nome progetto mancante",
+    description: "Inserisci il nome del progetto da creare.",
+    notificationType: "warning"
+  });
+  return;
+}
+
+// Sicurezza: non creare se command_intent_state segnala elemento già esistente
+if (commandSnapshot.command?.canExecute !== true) {
+  utils.showNotification({
+    title: "Creazione non disponibile",
+    description: commandSnapshot.command?.guideMessage || "Il comando non può essere eseguito.",
+    notificationType: "warning"
+  });
+  return;
+}
+
+let creation;
+try {
+  creation = await create_anagrafica.trigger({
+    additionalScope: { anagKind: "project", anagName: projectName, anagType: select_command_project_type.value }
+  });
+} catch {
+  creation = null;
+}
+if (window.__logosAnalysisEpoch !== commandEpoch) return;
+if (creation?.ok !== true || !creation.record?.id) {
+  utils.showNotification({
+    title: "Creazione non confermata",
+    description: creation?.message || "Esito incerto. Verifica l'anagrafica prima di riprovare.",
+    notificationType: creation?.code === "DUPLICATE" || creation?.code === "INVALID_INPUT" ? "warning" : "error"
+  });
+  return;
+}
+
+// Pulizia input command / suggestion
+input_command_project_name.clearValue?.();
+project_create_inline_open.setValue(false);
+project_create_suggestion_dismissed.setValue(false);
+input_new_project_name.setValue("");
+
+entity_create_inline_open.setValue(false);
+entity_create_suggestion_dismissed.setValue(false);
+input_new_entity_name.setValue("");
+
+await select_new_project_type_inline.clearValue();
+await select_new_entity_type_inline.clearValue();
+await select_command_project_type.clearValue();
+await select_command_entity_type.clearValue();
+
+// Reset input principale
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  const t2ResetEpoch = window.__logosAnalysisEpoch;
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== t2ResetEpoch) return;
+}
+window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue("");
+await input_raw.setValue("");
+
+// Reset select
+select_project.clearValue();
+select_entity.clearValue();
+select1.clearValue?.();
+
+const feedbackEpoch = window.__logosAnalysisEpoch;
+// Feedback strutturale tramite container_feedback esistente.
+// Importante: preparare tutto lo stato feedback PRIMA di mostrare il container.
+const nextFeedbackState = {
+  ...ui_state.value,
+  view: "feedback",
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "idle",
+  feedback_mode: "project_created",
+  feedback_text: "Progetto creato",
+  feedback_project: projectName,
+  feedback_summary: {
+    type: "Progetto",
+    date: "—",
+    amount: "—",
+    project: projectName,
+    entity: "—",
+    text: creation.refresh === "ok" ? "Nuovo progetto creato correttamente." : creation.message
+  }
+};
+
+await ui_state.setValue(nextFeedbackState);
+
+// Lascia un micro-tick a Retool per applicare ui_state prima di rendere visibile il feedback.
+// Evita il flash del contenuto fallback/evento generico.
+await new Promise((resolve) => setTimeout(resolve, 0));
+if (window.__logosAnalysisEpoch !== feedbackEpoch) return;
+
+// Routing UI
+container_input.setHidden(true);
+container_home.setHidden(true);
+container_feedback.setHidden(false);
+container_events_list.setHidden(true);
+
+// Ritorno controllato alla Home dopo feedback strutturale
+setTimeout(() => {
+if (window.__logosAnalysisEpoch !== feedbackEpoch) return;
+ui_state.setValue({
+  ...ui_state.value,
+  view: "home",
+  status: "idle",
+  feedback_mode: null,
+  feedback_text: null,
+  feedback_project: null,
+  feedback_summary: null
+});
+
+  container_feedback.setHidden(true);
+  container_input.setHidden(true);
+  container_events_list.setHidden(true);
+  container_home.setHidden(false);
+
+  focus_input_home.trigger?.();
+}, 1800);
+```
+
+</details>
+
+<details><summary>btn_command_go_events.events.click.src / 4af043fc / run / debounce 0 ms</summary>
+
+SHA-256 <code>b79876a6acda67fe36eeb1365e0210ae8a245890a14d955bb3b8e9e4a0415128</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+// Invalidate analysis and any exceptional consent before the first await.
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== epoch) return;
+}
+if (window.__parseTimer) clearTimeout(window.__parseTimer);
+if (window.__logosEditTimer0) clearTimeout(window.__logosEditTimer0);
+if (window.__logosEditTimer150) clearTimeout(window.__logosEditTimer150);
+window.__parseTimer = null;
+if (window.__logosAnalysisDelayResolve) window.__logosAnalysisDelayResolve(false);
+window.__logosAnalysisDelayResolve = null;
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+
+// --- COMMAND INTENT: GUIDE TO EVENTS LIST ---
+
+// Ferma eventuale debounce pendente
+if (window.__parseTimer) {
+  clearTimeout(window.__parseTimer);
+  window.__parseTimer = null;
+}
+
+trigger_parse_debounced.cancel?.();
+
+// Reset input principale
+window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue("");
+if (window.__logosAnalysisEpoch !== epoch) return;
+await input_raw.setValue("");
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+// Reset command inputs
+input_command_project_name.clearValue?.();
+input_command_entity_name.clearValue?.();
+
+// Reset micro-editor
+project_create_inline_open.setValue(false);
+project_create_suggestion_dismissed.setValue(false);
+input_new_project_name.setValue("");
+
+entity_create_inline_open.setValue(false);
+entity_create_suggestion_dismissed.setValue(false);
+input_new_entity_name.setValue("");
+
+// Reset select
+select_project.clearValue();
+select_entity.clearValue();
+select1.clearValue?.();
+
+// Stato UI
+ui_state.setValue({
+  ...ui_state.value,
+  view: "events",
+  status: "idle",
+  feedback_mode: null,
+  feedback_text: null,
+  feedback_project: null,
+  feedback_summary: null
+});
+
+// Aggiorna eventi se disponibile
+await events_new.trigger?.();
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+// Vai alla lista eventi
+container_input.setHidden(true);
+container_home.setHidden(true);
+container_feedback.setHidden(true);
+container_events_list.setHidden(false);
+```
+
+</details>
+
+<details><summary>btn_create_entity_inline.events.click.src / 84e460f5 / run / debounce 0 ms</summary>
+
+SHA-256 <code>28b52fef791bc1568883b384fc42de79ee376d001bef490ee063f6f2177a3263</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+const inlineEpoch = window.__logosAnalysisEpoch;
+let creation;
+try {
+  creation = await create_anagrafica.trigger({
+    additionalScope: { anagKind: "entity", anagName: input_new_entity_name.value, anagType: select_new_entity_type_inline.value }
+  });
+} catch {
+  creation = null;
+}
+if (window.__logosAnalysisEpoch !== inlineEpoch) return;
+if (creation?.ok !== true || !creation.record?.id) {
+  utils.showNotification({
+    title: "Creazione non confermata",
+    description: creation?.message || "Esito incerto. Verifica l'anagrafica prima di riprovare.",
+    notificationType: creation?.code === "DUPLICATE" || creation?.code === "INVALID_INPUT" ? "warning" : "error"
+  });
+  return;
+}
+const refreshed = creation.refresh === "ok";
+if (refreshed) await select_entity.setValue(creation.record.id);
+entity_create_inline_open.setValue(false);
+entity_create_suggestion_dismissed.setValue(true);
+await input_new_entity_name.setValue("");
+await select_new_entity_type_inline.clearValue();
+await trigger_parse_debounced.trigger();
+utils.showNotification({
+  title: refreshed ? "Entità creata" : "Anagrafica creata, elenco da ricaricare",
+  description: refreshed ? creation.record.name : creation.message,
+  notificationType: refreshed ? "success" : "warning"
+});
+```
+
+</details>
+
+<details><summary>btn_create_project_inline.events.click.src / 84e460f5 / run / debounce 0 ms</summary>
+
+SHA-256 <code>4f085295568a2dc9e16ff2ca1911ceb86ad174cf649c9fe0fcbf93cd495a3f02</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+const inlineEpoch = window.__logosAnalysisEpoch;
+let creation;
+try {
+  creation = await create_anagrafica.trigger({
+    additionalScope: { anagKind: "project", anagName: input_new_project_name.value, anagType: select_new_project_type_inline.value }
+  });
+} catch {
+  creation = null;
+}
+if (window.__logosAnalysisEpoch !== inlineEpoch) return;
+if (creation?.ok !== true || !creation.record?.id) {
+  utils.showNotification({
+    title: "Creazione non confermata",
+    description: creation?.message || "Esito incerto. Verifica l'anagrafica prima di riprovare.",
+    notificationType: creation?.code === "DUPLICATE" || creation?.code === "INVALID_INPUT" ? "warning" : "error"
+  });
+  return;
+}
+const refreshed = creation.refresh === "ok";
+project_create_inline_open.setValue(false);
+project_create_suggestion_dismissed.setValue(true);
+await input_new_project_name.setValue("");
+await select_new_project_type_inline.clearValue();
+if (refreshed) {
+  await select_project.setValue(creation.record.id);
+}
+await trigger_parse_debounced.trigger();
+utils.showNotification({
+  title: refreshed ? "Progetto creato" : "Anagrafica creata, elenco da ricaricare",
+  description: refreshed ? creation.record.name : creation.message,
+  notificationType: refreshed ? "success" : "warning"
+});
+```
+
+</details>
+
+<details><summary>btn_edit.events.click.src / c11af1ad / run / debounce 0 ms</summary>
+
+SHA-256 <code>801803c73e34145dde0cbcb680e771b416635040214195f51369b9ad7c688abf</code> (UTF-8, LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+const original = JSON.parse(JSON.stringify(item ?? null));
+const validUuid = value => typeof value === "string" &&
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+if (!validUuid(original?.id) || original.status !== "NEW" ||
+    !Object.prototype.hasOwnProperty.call(original,"reference_id") ||
+    (original.reference_id !== null && !validUuid(original.reference_id))) {
+  utils.showNotification({title:"Evento non verificabile",description:"Ricarica la lista e riapri il NEW.",notificationType:"warning"});
+  return;
+}
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== epoch) return;
+}
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+window.__logos_editing_event_value = original;
+const loadedEvent = await editing_event.trigger();
+if (window.__logosAnalysisEpoch !== epoch || loadedEvent?.id !== original.id) return;
+window.__logos_edit_mode_value = true;
+const loadedEditMode = await edit_mode.trigger();
+if (window.__logosAnalysisEpoch !== epoch || loadedEditMode !== true) return;
+await ui_state.setValue({...ui_state.value,view:"home",analysis:null});
+if (window.__logosAnalysisEpoch !== epoch) return;
+container_events_list.setHidden(true);
+container_feedback.setHidden(true);
+container_home.setHidden(false);
+container_input.setHidden(false);
+window.__logosOwnedInputWrite = {raw:original.raw_input || "",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue(original.raw_input || "");
+// setValue may emit change: let that new owner complete the analysis instead.
+if (window.__logosAnalysisEpoch !== epoch) return;
+await input_raw.setValue(original.raw_input || "");
+if (window.__logosAnalysisEpoch !== epoch) return;
+await select_project.setValue(original.project_id || null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+await select_entity.setValue(original.entity_id || null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+return trigger_parse_debounced.trigger({additionalScope:{
+  analysis_revision_id:String(epoch),
+  analysis_expected_context:JSON.stringify(["home",true,loadedEvent])
+}});
+```
+
+</details>
+
+<details><summary>btn_error.events.click.src / 52c719ce / run / debounce 0 ms</summary>
+
+SHA-256 <code>b1993201e24f4dcaf6a78aec6a069cbfc29486a1769f0f864906122db139a600</code> (UTF-8, senza LF finale).
+
+```js
+const unresolved = window.__logosT3EventPending?.["event:" + item.id];
+if (unresolved && unresolved.verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"Verifica il salvataggio prima di chiudere questo evento.",notificationType:"warning"});
+  return;
+}
+await update_error.trigger({
+  additionalScope: {
+    id: item.id
+  }
+});
+
+await events_new.trigger();
+```
+
+</details>
+
+<details><summary>btn_nav_anagrafiche.events.click.src / fe9f8378 / run / debounce 0 ms</summary>
+
+SHA-256 <code>330dd8f4e49eee2df1207f3fbe784a576d2485721253a8f8c3d9a5c112b20641</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+// Invalidate analysis and any exceptional consent before the first await.
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== epoch) return;
+}
+if (window.__parseTimer) clearTimeout(window.__parseTimer);
+if (window.__logosEditTimer0) clearTimeout(window.__logosEditTimer0);
+if (window.__logosEditTimer150) clearTimeout(window.__logosEditTimer150);
+window.__parseTimer = null;
+if (window.__logosAnalysisDelayResolve) window.__logosAnalysisDelayResolve(false);
+window.__logosAnalysisDelayResolve = null;
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+
+await state_edit_project_anag.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+await state_edit_entity_anag.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+container_home.setHidden(true);
+container_events_list.setHidden(true);
+container_input.setHidden(true);
+container_feedback.setHidden(true);
+
+ui_state.setValue({
+  ...ui_state.value,
+  view: "anagrafiche"
+});
+
+await Promise.all([
+  projects_list.trigger(),
+  entities_list.trigger()
+]);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+table_projects_anag.clearSelection();
+table_entities_anag.clearSelection();
+```
+
+</details>
+
+<details><summary>btn_nav_events.events.click.src / fe9f8378 / run / debounce 0 ms</summary>
+
+SHA-256 <code>7c215e6dd6b824adaba34b369f1886db91f51db8a7e7d198d88d802352b305f5</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+// Invalidate analysis and any exceptional consent before the first await.
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== epoch) return;
+}
+if (window.__parseTimer) clearTimeout(window.__parseTimer);
+if (window.__logosEditTimer0) clearTimeout(window.__logosEditTimer0);
+if (window.__logosEditTimer150) clearTimeout(window.__logosEditTimer150);
+window.__parseTimer = null;
+if (window.__logosAnalysisDelayResolve) window.__logosAnalysisDelayResolve(false);
+window.__logosAnalysisDelayResolve = null;
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+
+ui_state.setValue({
+  ...ui_state.value,
+  view: "events"
+});
+
+container_home.setHidden(true);
+container_input.setHidden(true);
+container_feedback.setHidden(true);
+container_events_list.setHidden(false);
+
+await events_new.trigger();
+if (window.__logosAnalysisEpoch !== epoch) return;
+```
+
+</details>
+
+<details><summary>btn_nav_home.events.click.src / fe9f8378 / run / debounce 0 ms</summary>
+
+SHA-256 <code>a64fedde005ff43364cb4b1236f10475c75958f79ff10f4bcea22f6782430958</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+// Invalidate analysis and any exceptional consent before the first await.
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== epoch) return;
+}
+if (window.__parseTimer) clearTimeout(window.__parseTimer);
+if (window.__logosEditTimer0) clearTimeout(window.__logosEditTimer0);
+if (window.__logosEditTimer150) clearTimeout(window.__logosEditTimer150);
+window.__parseTimer = null;
+if (window.__logosAnalysisDelayResolve) window.__logosAnalysisDelayResolve(false);
+window.__logosAnalysisDelayResolve = null;
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+
+ui_state.setValue({
+  ...ui_state.value,
+  view: "home"
+});
+
+container_home.setHidden(false);
+container_input.setHidden(!input_raw.value);
+container_events_list.setHidden(true);
+container_feedback.setHidden(true);
+if (String(input_home.value || "").trim()) return trigger_parse_debounced.trigger({additionalScope:{analysis_revision_id:String(epoch)}});
+```
+
+</details>
+
+<details><summary>btn_written.events.click.src / 47a9e171 / run / debounce 0 ms</summary>
+
+SHA-256 <code>8be8256e11b46fc3ffac12c50495515534da8d4c3098c777de01f38618fdddb1</code> (UTF-8, senza LF finale).
+
+```js
+const unresolved = window.__logosT3EventPending?.["event:" + item.id];
+if (unresolved && unresolved.verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"Verifica il salvataggio prima di chiudere questo evento.",notificationType:"warning"});
+  return;
+}
+await update_written.trigger({
+  additionalScope: {
+    id: item.id
+  }
+});
+
+await events_new.trigger();
+```
+
+</details>
+
+<details><summary>button_handle_attivita.events.click.src / 44bb8471 / run / debounce 0 ms</summary>
+
+SHA-256 <code>c50daf132a6c25a396f7faa4db615efa87458e7434e1ca4fe3edb9d1c5d4bc5b</code> (UTF-8, senza LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+// Invalidate analysis and any exceptional consent before the first await.
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+if (window.__logosT2Draft) {
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+  if (window.__logosAnalysisEpoch !== epoch) return;
+}
+if (window.__parseTimer) clearTimeout(window.__parseTimer);
+if (window.__logosEditTimer0) clearTimeout(window.__logosEditTimer0);
+if (window.__logosEditTimer150) clearTimeout(window.__logosEditTimer150);
+window.__parseTimer = null;
+if (window.__logosAnalysisDelayResolve) window.__logosAnalysisDelayResolve(false);
+window.__logosAnalysisDelayResolve = null;
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+
+await ui_state.setValue({...ui_state.value,view:"events"});
+if (window.__logosAnalysisEpoch !== epoch) return;
+container_events_list.setHidden(false)
+container_home.setHidden(true)
+```
+
+</details>
+
+<details><summary>input_home.events.change.src / 6a93bb9b / run / debounce 0 ms</summary>
+
+SHA-256 <code>4827248312868198a84e4c37fdcdda27dee4b26bda8bb5829b0cf18ab160042c</code> (UTF-8, LF finale).
+
+```js
+if (ui_state.value?.view === "home" && window.__logosT3EventPending?.[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")] &&
+    window.__logosT3EventPending[(edit_mode.data === true ? "event:" + editing_event.data?.id : "new")].verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"La bozza resta aperta fino al riscontro.",notificationType:"warning"});
+  return;
+}
+const value = String(input_home.value || "");
+const ownedWrite = window.__logosOwnedInputWrite;
+window.__logosOwnedInputWrite = null;
+if (ownedWrite?.raw === value && ownedWrite.epoch === window.__logosAnalysisEpoch) return;
+const epoch = (window.__logosAnalysisEpoch || 0) + 1;
+window.__logosAnalysisEpoch = epoch;
+window.__logosConsentEpoch = (window.__logosConsentEpoch || 0) + 1;
+window.__logosPendingConsent = null;
+if (!value.trim()) {
+  if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+    window.__logosT3Compose = null;
+    if (window.__logosT3Panel) {
+      window.__logosT3Panel = null;
+      t3_roles_state.setValue(null);
+    }
+    const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+    if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+      delete window.__logosT3EventPending[resolvedKey];
+      t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+    }
+  }
+  if (window.__logosT2Draft) {
+    window.__logosT2Draft = null;
+    await t2_operation.setValue(null);
+    if (window.__logosAnalysisEpoch !== epoch) return;
+  }
+}
+await analysis_revision.setValue(String(epoch));
+if (window.__logosAnalysisEpoch !== epoch) return;
+await event_confirmation.setValue(null);
+if (window.__logosAnalysisEpoch !== epoch) return;
+
+await input_raw.setValue(value);
+if (window.__logosAnalysisEpoch !== epoch || input_home.value !== value) return;
+if (value.trim()) {
+  await ui_state.setValue({...ui_state.value,view:"home"});
+  if (window.__logosAnalysisEpoch !== epoch) return;
+  container_events_list.setHidden(true);
+  container_feedback.setHidden(true);
+  container_home.setHidden(false);
+  container_input.setHidden(false);
+}
+return trigger_parse_debounced.trigger({additionalScope:{analysis_revision_id:String(epoch)}});
+```
+
+</details>
+
+<details><summary>table_projects_anag.events.changeRowSelection.src / 1202972e / run / debounce 0 ms</summary>
+
+SHA-256 <code>bc70b522214048831b6a7c62b18acac0fd9bbf6540e897da9b41d6fe9cfa273e</code> (UTF-8, LF finale).
+
+```js
+if (window.__logosT3Panel?.kind === "project" && window.__logosT3Panel.id !== table_projects_anag.selectedRow?.id) {
+  window.__logosT3Panel = null;
+  t3_roles_state.setValue(null);
+}
+state_edit_project_anag.setValue(null);
+await state_hierarchy_project_anag.setValue({"rootId": null, "expanded": false, "cursorId": null, "trail": [], "editId": null, "editExpanded": false});
+```
+
+</details>
+
+#### Comandi dei pannelli T3
+
+I 27 nuovi handler comprendono apertura e chiusura, aggiunta, rimozione per coppia, consultazione degli intervalli, comandi per contenitori, paginazione dei terminali e verifica di esiti pendenti. Sono riportati anche i comandi ripetuti in più contesti, con l’ID di ogni binding.
+
+<details><summary>participation_archive_add.events.click.src / a0b763bf / run / debounce 0 ms</summary>
+
+SHA-256 <code>fbdf242d602c9155b7766ce3c83f7cb58f6fef1d275c8a75cc3613ea3a2b90e3</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"add",t3_choice:{panel:t3_roles_view.value?.identity,entityId:participation_archive_entity.value,roleCode:participation_archive_role.value}}});
+```
+
+</details>
+
+<details><summary>participation_archive_back.events.click.src / ba41c77e / run / debounce 0 ms</summary>
+
+SHA-256 <code>c3b721dcdfe308a80bc57ced4bfeec097a31c932763e51b337cfe990f6f9c5fa</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"back_terminals",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_archive_more.events.click.src / 96c21845 / run / debounce 0 ms</summary>
+
+SHA-256 <code>bdd2b39bd0fcf8ae908ae0e6a18c5deae4e3414090a226473e2f919336ee1ab4</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"more",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_archive_open_operation.events.click.src / a52e7a85 / run / debounce 0 ms</summary>
+
+SHA-256 <code>423f98148f96b6308c6ccefd534c802f36acd01e5d8d14a385d2398667ac3c30</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"open_terminal_operation",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_archive_open_terminal.events.click.src / 3c539ac7 / run / debounce 0 ms</summary>
+
+SHA-256 <code>d1ba5c0d5d0ad6e48de78e1dad40950b8524336a18669e9651d3206d751a897e</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"pick_terminal",t3_choice:participation_archive_terminal.value}});
+```
+
+</details>
+
+<details><summary>participation_archive_past_toggle.events.click.src / e94af4fc / run / debounce 0 ms</summary>
+
+SHA-256 <code>72a448fefc1e1e3a78836cffa618a8e5be987d8e741deae3a620ecee4ec392a9</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"toggle_history",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_archive_reconcile.events.click.src / d3c4578c / run / debounce 0 ms</summary>
+
+SHA-256 <code>ba8dca65fd0863e693101cdc9657cffd5a0d0adb247b9e6265465ed3976fa1d6</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"check_saved",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_archive_remove.events.click.src / 53232536 / run / debounce 0 ms</summary>
+
+SHA-256 <code>ac35bc051dc58af458947003ae0a64c5dd7be3c3b101a3ccba9cfcc0dfb65de0</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"remove",t3_choice:{panel:t3_roles_view.value?.identity,pairKey:item.value}}});
+```
+
+</details>
+
+<details><summary>participation_archive_save.events.click.src / 94df40c6 / run / debounce 0 ms</summary>
+
+SHA-256 <code>4c17996015133035876f11c25f71b13cd498ac2f1a2a20b3fe72f9a02e4c7b8b</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"save",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_archive_toggle.events.click.src / 0a5a902d / run / debounce 0 ms</summary>
+
+SHA-256 <code>7daa2ef1367caaf8491eaf063b1eb3469b3dba314c74cdec6736ffaa339631dc</code> (UTF-8, senza LF finale).
+
+```js
+if (t3_roles_view.value?.expanded === true && ["terminal_list","terminal","terminal_operation"].includes(t3_roles_view.value?.kind)) {
+  return t3_roles_action.trigger({additionalScope:{t3_action:"close",t3_choice:null}});
+}
+return t3_roles_action.trigger({additionalScope:{t3_action:"open_terminals",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_event_add.events.click.src / 81b6c6d7 / run / debounce 0 ms</summary>
+
+SHA-256 <code>73ec44b8e7ca30e790bcb15475765d758aafbf42e3d85a5f3227614d98985474</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"add",t3_choice:{panel:t3_roles_view.value?.identity,entityId:participation_event_entity.value,roleCode:participation_event_role.value}}});
+```
+
+</details>
+
+<details><summary>participation_event_past_toggle.events.click.src / c37047a4 / run / debounce 0 ms</summary>
+
+SHA-256 <code>72a448fefc1e1e3a78836cffa618a8e5be987d8e741deae3a620ecee4ec392a9</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"toggle_history",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_event_remove.events.click.src / 092b5067 / run / debounce 0 ms</summary>
+
+SHA-256 <code>ac35bc051dc58af458947003ae0a64c5dd7be3c3b101a3ccba9cfcc0dfb65de0</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"remove",t3_choice:{panel:t3_roles_view.value?.identity,pairKey:item.value}}});
+```
+
+</details>
+
+<details><summary>participation_event_toggle.events.click.src / 094cf752 / run / debounce 0 ms</summary>
+
+SHA-256 <code>175c49feabf4f4b61b183580f17f83176939dab58483645c1833104f50332234</code> (UTF-8, senza LF finale).
+
+```js
+if (t3_roles_view.value?.expanded === true && ["event"].includes(t3_roles_view.value?.kind)) {
+  return t3_roles_action.trigger({additionalScope:{t3_action:"close",t3_choice:null}});
+}
+return t3_roles_action.trigger({additionalScope:{t3_action:"open_event",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_operation_add.events.click.src / a075813b / run / debounce 0 ms</summary>
+
+SHA-256 <code>2e2457b6783d2d9a5cd89af446206963e6ca0e36c6ad6665b53488e247812b1f</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"add",t3_choice:{panel:t3_roles_view.value?.identity,entityId:participation_operation_entity.value,roleCode:participation_operation_role.value}}});
+```
+
+</details>
+
+<details><summary>participation_operation_past_toggle.events.click.src / 7908c2df / run / debounce 0 ms</summary>
+
+SHA-256 <code>72a448fefc1e1e3a78836cffa618a8e5be987d8e741deae3a620ecee4ec392a9</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"toggle_history",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_operation_reconcile.events.click.src / e606b792 / run / debounce 0 ms</summary>
+
+SHA-256 <code>ba8dca65fd0863e693101cdc9657cffd5a0d0adb247b9e6265465ed3976fa1d6</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"check_saved",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_operation_remove.events.click.src / 9336fce2 / run / debounce 0 ms</summary>
+
+SHA-256 <code>ac35bc051dc58af458947003ae0a64c5dd7be3c3b101a3ccba9cfcc0dfb65de0</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"remove",t3_choice:{panel:t3_roles_view.value?.identity,pairKey:item.value}}});
+```
+
+</details>
+
+<details><summary>participation_operation_save.events.click.src / a0335677 / run / debounce 0 ms</summary>
+
+SHA-256 <code>4c17996015133035876f11c25f71b13cd498ac2f1a2a20b3fe72f9a02e4c7b8b</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"save",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_operation_toggle.events.click.src / 5ca77355 / run / debounce 0 ms</summary>
+
+SHA-256 <code>c4f8e5318ba6a4664b9f24c4d3dc421fb16b093b05148d7f7bc483c2d8283eef</code> (UTF-8, senza LF finale).
+
+```js
+if (t3_roles_view.value?.expanded === true && ["opening","linked"].includes(t3_roles_view.value?.kind)) {
+  return t3_roles_action.trigger({additionalScope:{t3_action:"close",t3_choice:null}});
+}
+return t3_roles_action.trigger({additionalScope:{t3_action:(t2_form.value?.mode === "new" ? "open_opening" : "open_linked"),t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_project_add.events.click.src / b2b544c3 / run / debounce 0 ms</summary>
+
+SHA-256 <code>9f4345d661fa2bc157fc9d89a97751fa9ae66eb513bcffc80eb0589bdd2930f7</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"add",t3_choice:{panel:t3_roles_view.value?.identity,entityId:participation_project_entity.value,roleCode:participation_project_role.value}}});
+```
+
+</details>
+
+<details><summary>participation_project_past_toggle.events.click.src / d4cbcd51 / run / debounce 0 ms</summary>
+
+SHA-256 <code>72a448fefc1e1e3a78836cffa618a8e5be987d8e741deae3a620ecee4ec392a9</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"toggle_history",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_project_reconcile.events.click.src / 32c1a2c1 / run / debounce 0 ms</summary>
+
+SHA-256 <code>ba8dca65fd0863e693101cdc9657cffd5a0d0adb247b9e6265465ed3976fa1d6</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"check_saved",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_project_remove.events.click.src / 6bc0eb00 / run / debounce 0 ms</summary>
+
+SHA-256 <code>ac35bc051dc58af458947003ae0a64c5dd7be3c3b101a3ccba9cfcc0dfb65de0</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"remove",t3_choice:{panel:t3_roles_view.value?.identity,pairKey:item.value}}});
+```
+
+</details>
+
+<details><summary>participation_project_save.events.click.src / 73011a04 / run / debounce 0 ms</summary>
+
+SHA-256 <code>4c17996015133035876f11c25f71b13cd498ac2f1a2a20b3fe72f9a02e4c7b8b</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"save",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>participation_project_toggle.events.click.src / e8c3cbe4 / run / debounce 0 ms</summary>
+
+SHA-256 <code>05421699259de8fa1df0da2330040d296b17efbdac904e9223dc35107ba8f2bd</code> (UTF-8, senza LF finale).
+
+```js
+if (t3_roles_view.value?.expanded === true && ["project"].includes(t3_roles_view.value?.kind)) {
+  return t3_roles_action.trigger({additionalScope:{t3_action:"close",t3_choice:null}});
+}
+return t3_roles_action.trigger({additionalScope:{t3_action:"open_project",t3_choice:null}});
+```
+
+</details>
+
+<details><summary>t3_reconcile_event.events.click.src / 6ded2210 / run / debounce 0 ms</summary>
+
+SHA-256 <code>88adee2f8912d62794244e4efbf75cc1fd4b7f3ff294a4e424ba2bca077d2ca1</code> (UTF-8, senza LF finale).
+
+```js
+return t3_roles_action.trigger({additionalScope:{t3_action:"check_event",t3_choice:null}});
+```
+
+</details>
+
 ### Wiring T2 Retool
 
-Il delta interessa 17 proprietà esistenti e 16 aggiunte pianificate. La configurazione operativa usa gli overlay R01/R02 per le proprietà sostituite. L’export intermedio documenta gli oggetti aggiunti a quel punto. Le riletture successive qualificano i campi specificati. La tabella collega le proprietà alle fonti di competenza, in modo da poter leggere il cablaggio direttamente nei documenti madre.
+**Fotografia storica T2.** I 17 campi e le 16 aggiunte pianificate descrivono il lotto originario con le successive sostituzioni R01/R02. Per gli oggetti modificati dall’export 63 il [cablaggio corrente T3](#cablaggio-corrente-t3) sostituisce le sorgenti di questa tabella. I riferimenti storici identificano le prove dell’epoca.
 
 | Oggetto | Proprietà | ID handler | Fonte |
 | --- | --- | --- | --- |
@@ -371,11 +2634,11 @@ Membro `postimage/button_input_confirm.disabled.txt`, 510 byte, SHA-256 `ff5f79b
 
 - Il passo 7 documenta il confronto in editor degli undici handler e dei Value di `sintesi` e `feedback_resume`. Dopo ricarica indipendente dal buffer, sono stati riscontrati risorse, metodi, URL e filtro `status=eq.NEW`, body Raw, tre header, scope, modalità manuale e notifiche delle due query REST ordinarie.
 - Il passo 8 documenta Hidden dinamico del container e Disabled effettivo del pulsante, con Click preesistente preservato. Pannello e sei figli impostati a Width Fill. Toggle, Archivio e Carica altri usano Outline. Il container ha ordinale 1 nell’export 57 e l’albero dopo il tentativo singolo lo mostra ancora prima delle due scelte anagrafiche. L’ordine interno esportato è toggle, catalogue, more, archive, operation, mode. L’ordine nominale della base e quello effettivamente osservato in Safari hanno provenienze distinte.
-- Il mapper `select_t2_mode` aveva un residuo di completamento nell’istantanea del 3 dicembre. Il passo 7 riferisce mappatura corretta e variante Outline autorizzata. R02 ha toccato la query combinata e il coordinatore. La proprietà visuale del pannello intero non è stata ricertificata tramite un nuovo export.
+- Il mapper `select_t2_mode` aveva un residuo di completamento nell’istantanea del 3 dicembre. Il passo 7 riferisce mappatura corretta e variante Outline autorizzata. R02 ha toccato la query combinata e il coordinatore. La verifica T2 si fermò al perimetro descritto. Per posizioni e proprietà aggiornate consultare il [registro T3](04_LOGOS_Retool_Architecture.md#componenti-e-posizioni-t3).
 
 #### Transformer e coordinatore del pannello
 
-I due corpi sono DOCUMENTATI dal lotto base e risultano confrontati e salvati al passo 5 di R01. La qualificazione successiva è limitata al cablaggio e ai comportamenti osservati. I sorgenti qui sotto documentano tale provenienza.
+I due corpi seguenti appartengono al lotto base verificato al passo 5 di R01. `t2_form` è rimasto invariato tra gli export 60 e 63. Il sorgente corrente di `t2_operation_action` si trova nel [cablaggio T3](#cablaggio-corrente-t3).
 
 `postimage/t2_form.js` · SHA-256 `8a85f63ca73d4cc7d009596fc2031e754b01ef4735294f0a52420c1093ccfe02`
 
@@ -509,7 +2772,7 @@ try {
 
 #### Sorgenti degli handler T2
 
-**DOCUMENTATO** dai membri del lotto base. **VERIFICATO LIVE** nel perimetro del confronto in editor degli undici handler al passo 6, riportato nella sessione del 4 dicembre. L’export 57 precede questo passaggio.
+**Storico T2.** Gli undici handler seguenti provengono dal lotto base verificato nel confronto in editor al passo 6 del 4 dicembre. L’export 57 precede questo passaggio. Per i sorgenti correnti consultare gli [handler dell’export 63](#handler-esistenti-modificati).
 
 <a id="handler-t2-btn_edit"></a>
 
@@ -1362,7 +3625,7 @@ La prova desktop di lettura per un’operazione assente aveva restituito `{"id":
 
 **DOCUMENTATO come evidenza di preparazione.** Manifest R02 13/13, diff bidirezionale 2/2 e simulazioni mirate 29/29. EXPLAIN senza ANALYZE ha qualificato i bind sul ruolo. Questi esiti sono distinti dalla scrittura Safari.
 
-**NON VERIFICATO.** Forma esatta del callback Debug Safari, causa del ritorno iniziale alla Home, export integrale post-R02 e concorrenza sul solo contenuto. Le tre fixture e le due operazioni consumano il contingente autorizzato. Publish e fixture hanno decisioni proprie.
+**NON VERIFICATO.** Forma esatta del callback Debug Safari, causa del ritorno iniziale alla Home, concorrenza sul solo contenuto. Le tre fixture e le due operazioni consumano il contingente autorizzato. Publish e fixture hanno decisioni proprie.
 
 
 ## Configurazione effettiva Retool M05/T1
@@ -5877,7 +8140,7 @@ Q (Qualità): 9.5/10
 - non descrive funzionalità non implementate come attive  
 - runtime reale aggiornato dopo Project / Entity Create Suggestion
 - runtime reale aggiornato dopo UX Mobile Coherence Pass
-- lo storico UX Mobile conserva la centralizzazione dell’epoca nel Click. Nella Draft T2 feedback e routing evento sono gestiti da `confirm_event`
+- lo storico UX Mobile conserva la centralizzazione dell’epoca nel Click. Nella Draft T3 feedback e routing evento sono gestiti da `confirm_event`
 - comportamento insert/update/no-op più coerente
 - UX mobile validata anche su iPhone 13 Safari reale
 - Command Intent introdotto senza duplicare parser, matching o create_suggestion_state
@@ -6235,7 +8498,7 @@ Esito storico di Input Context Consistency, precedente al coordinatore Q2/T2:
 
 - command_intent_state riconosce modifica / correggi / cambia come edit_generic_help
 - txt_command_intent_description mostra guida generica non operativa per edit_generic_help
-- il Click dell’epoca conteneva EDIT MODE COMMAND GUARD; nella Draft T2 la guardia è in `confirm_event`
+- il Click dell’epoca conteneva EDIT MODE COMMAND GUARD; nella Draft T3 la guardia è in `confirm_event`
 - text_edit_mode_notice mostra notice contestuale se rileva un command fresco in edit mode
 
 Comportamento finale:
@@ -6252,7 +8515,7 @@ Edit flow:
 
 - command riconosciuti non diventano update_event
 - crea progetto test / crea entità test non creano project/entity durante edit mode
-- la guardia mostra il warning e interrompe il salvataggio; nella Draft T2 il coordinatore `confirm_event` esegue questo controllo
+- la guardia mostra il warning e interrompe il salvataggio; nella Draft T3 il coordinatore `confirm_event` esegue questo controllo
 - edit_mode resta attivo
 - Annulla modifica resta disponibile
 
@@ -6356,7 +8619,7 @@ input_home → input_raw e invalidazione della revisione/consenso
 → decisioni INACTIVE contestuali nelle Select inline, se richieste
 → button_input_confirm delega confirm_event(begin)
 → guardie/lock, no-op e command guard → preflight e verifica fingerprint/consume-once
-→ al più un ramo di scrittura ordinaria o T2
+→ al più un ramo di scrittura, con precedenza T3 quando cambiano le coppie Event o si apre un’Operation con coppie
 → dopo successo: reset, refresh e feedback/routing contestuale.
 La creazione Project/Entity resta un’azione separata già esistente, non un secondo salvataggio evento.
 
@@ -6414,7 +8677,7 @@ La creazione Project/Entity resta un’azione separata già esistente, non un se
 ✔ Events list mobile rifinita
 ✔ Feedback mobile stabilizzato
 ✔ feedback_summary introdotto in ui_state
-✔ nella Draft T2 `confirm_event` centralizza feedback e routing post-save
+✔ nella Draft T3 `confirm_event` centralizza feedback e routing post-save
 ✔ insert reale → feedback 1800 ms → Home
 ✔ update reale → feedback 1800 ms → Lista eventi
 ✔ no-op edit → Lista eventi immediata senza update_event
@@ -7894,7 +10157,7 @@ match presente + suggestion extension:
 → G22 gestisce l’override esplicito della proposta, separato dal salvataggio dell’evento
 → il `singleMatch` alimenta la preselezione soltanto secondo le regole ordinarie sopra. Il warning mirato e l’azione di creazione restano nel flusso suggestion.
 
-Il Click di `button_input_confirm` delega a `confirm_event`. Il coordinatore verifica contesto, scelte correnti e guardie, inclusa quella dei comandi in edit, prima di scegliere il ramo di scrittura T2. [Event Lifecycle](03_LOGOS_Event_Lifecycle.md)
+Il Click di `button_input_confirm` delega a `confirm_event`. Il coordinatore verifica contesto, scelte correnti e guardie, inclusa quella dei comandi in edit, prima di scegliere il ramo ordinario, T2 o T3. [Event Lifecycle](03_LOGOS_Event_Lifecycle.md)
 
 ---
 
@@ -8485,7 +10748,7 @@ In edit mode:
 - container_command_intent resta nascosto
 - l’utente resta nel flow modifica evento
 
-Comportamento in edit mode nella Draft T2:
+Comportamento in edit mode nella Draft T3
 
 - lo snapshot correlato contiene il risultato di Command Intent per l’input corrente
 - input_analysis_result resta alla base stabile e mantiene edit mode prevalente
@@ -9302,13 +11565,13 @@ Per il wiring Retool generale la fonte canonica tecnica è:
 
 - 04_LOGOS_Retool_Architecture
 
-Il solo Click di `button_input_confirm` delega `begin` con `return confirm_event.trigger({additionalScope:{confirmation_action:"begin"}});`. Hidden e Disabled restano proprietà del componente. La [guardia contestuale R02](03_LOGOS_Event_Lifecycle.md#sorgente-confirm_event-r02) è nel coordinatore. In edit, confronta il testo normalizzato di `input_raw` con il comando riconosciuto nello snapshot corrente, mostra il warning e termina prima del no-op e di qualsiasi mutazione. L’edit resta attivo.
+Il solo Click di `button_input_confirm` delega `begin` con `return confirm_event.trigger({additionalScope:{confirmation_action:"begin"}});`. Hidden e Disabled restano proprietà del componente. La [guardia contestuale T3](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) è nel coordinatore. In edit, confronta il testo normalizzato di `input_raw` con il comando riconosciuto nello snapshot corrente, mostra il warning e termina prima del no-op e di qualsiasi mutazione. L’edit resta attivo.
 confirm_event acquisisce il lock prima del corpo asincrono e del no-op; valida lo snapshot completo contro richiesta corrente, epoch/revisione, testi, contesto edit e cataloghi; confronta associationContext e fingerprint, comprese le scelte inline. Solo token correnti autorizzano una nuova associazione INACTIVE. Consenso transitorio e consume-once restano nel coordinatore.
-Un solo builder usa snapshot.parsed per amount/unit/event_date, input_raw per raw_input e select1 per type, tutti vincolati ai controlli di freschezza. Le FK provengono da finalAssociationId sulla proiezione IAR e sulla decisione contestuale. Preflight e ricontrolli precedono il ramo scelto tra REST ordinario e percorso T2. Nel solo contenuto il riferimento resta invariato. Il no-op richiede anche assenza di variazione del legame o di apertura di una nuova operazione. Reset e feedback seguono il successo riscontrato.
+Un solo builder usa snapshot.parsed per amount/unit/event_date, input_raw per raw_input e select1 per type, tutti vincolati ai controlli di freschezza. Le FK provengono da finalAssociationId sulla proiezione IAR e sulla decisione contestuale. Preflight e ricontrolli precedono il ramo scelto fra T3 quando richiesto, REST ordinario e percorso T2. Nel solo contenuto il riferimento resta invariato. Il no-op richiede anche assenza di variazioni delle coppie Event, di variazione del legame o di apertura di una nuova operazione. Reset e feedback seguono il successo riscontrato.
 
 EDIT MODE — FOTOGRAFIA STORICA INSERT/UPDATE ANTECEDENTE A T2:
 
-Nella fotografia: edit_mode = false → insert_event, edit_mode = true → update_event. Per gli ingressi attuali e i trasporti vedere la [configurazione T2](#configurazione-effettiva-retool-m05t2).
+Nella fotografia: edit_mode = false → insert_event, edit_mode = true → update_event. Per gli ingressi attuali e i trasporti vedere il [cablaggio T3](#cablaggio-corrente-t3) e la [matrice dei rami](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2).
 
 VINCOLI:
 
@@ -9391,7 +11654,7 @@ Esempi bloccati in edit mode:
 
 11.1 BUTTON_INPUT_CONFIRM — CODICE LOGICO STORICO PRE-Q2
 
-INIZIO ESTRATTO STORICO NON APPLICABILE: il vecchio Click seguente è conservato per provenienza. Il Click corrente è soltanto la delega a confirm_event(begin) nelle configurazioni native finali di Architecture. Il coordinatore integrale T2 è nella sezione di salvataggio di Lifecycle; non copiare questo builder né affiancarlo al coordinatore.
+INIZIO ESTRATTO STORICO NON APPLICABILE: il vecchio Click seguente è conservato per provenienza. Il Click corrente è soltanto la delega a confirm_event(begin) nelle configurazioni native finali di Architecture. Il [coordinatore T3](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) è in Lifecycle; non copiare questo builder né affiancarlo al coordinatore.
 
 // --- INSERT / UPDATE SWITCH ---
 const parsed = ui_state.value?.parsed || {};
@@ -9664,7 +11927,7 @@ Risultati:
 
 BUTTON_INPUT_CONFIRM — DISABLED STORICO UX-R1
 
-Binding storico UX-R1. Per T2 vedere «Wiring T2 Retool». Valore storico esatto: `{{ !input_analysis_result.value?.readiness?.canConfirm || confirm_event.isFetching || ["project", "entity"].some(layer => { const entry = input_analysis_result.value?.association?.[layer]; const value = layer === "project" ? select_inline_inactive_project.value : select_inline_inactive_entity.value; return entry?.requiresDecision && ![entry.choiceValues?.link, entry.choiceValues?.skip].some(token => typeof token === "string" && token.length > 0 && token === value); }) }}`
+Binding storico UX-R1. Il [Disabled T3](#guardie-dei-campi-t3) descrive il controllo attuale. Valore storico esatto: `{{ !input_analysis_result.value?.readiness?.canConfirm || confirm_event.isFetching || ["project", "entity"].some(layer => { const entry = input_analysis_result.value?.association?.[layer]; const value = layer === "project" ? select_inline_inactive_project.value : select_inline_inactive_entity.value; return entry?.requiresDecision && ![entry.choiceValues?.link, entry.choiceValues?.skip].some(token => typeof token === "string" && token.length > 0 && token === value); }) }}`
 La proprietà resta nel componente; IAR fornisce readiness, il componente confronta le scelte e il coordinatore ricontrolla il contesto.
 
 INIZIO FOTOGRAFIA STORICA G33 / PRE-Q2 — il blocco seguente non è il binding corrente:
@@ -9719,7 +11982,7 @@ Decisione:
 - warning non bloccanti → conferma consentita
 - command intent → Conferma evento nascosta da Hidden, non gestita da Disabled
 
-Nel Click storico post Input Context Consistency la guardia contestuale era separata da Disabled, che a quel punto era focalizzato sulle ambiguità Project/Entity. Nella Draft T2 la guardia dei comandi risiede in `confirm_event`. Il binding Disabled corrente è nel [wiring T2](#wiring-t2-retool).
+Il Click storico post Input Context Consistency separava la guardia contestuale dal blocco sulle ambiguità Project ed Entity. Nella Draft la guardia dei comandi risiede in `confirm_event`. Il [Disabled corrente](#guardie-dei-campi-t3) include il controllo dell’esito T3.
 
 Nota:
 
@@ -9755,7 +12018,7 @@ command riconosciuto durante edit mode
 
 SCRITTURE DEL FLUSSO EVENTI
 
-La Draft corrente usa i [binding REST](#rest-t2-retool) per il NEW ordinario e il solo contenuto di un NEW. Il riferimento facoltativo accompagna il POST soltanto con la scelta esplicita di un’operazione esistente. La [matrice SQL](#sql-t2-retool) copre i tre rami scriventi T2. I predicati, gli scope, l’interpretazione della risposta e i riscontri sono descritti nel [Lifecycle](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2).
+In assenza di delta Event o coppie in apertura, la Draft usa i [binding REST](#rest-t2-retool) per il NEW ordinario e il solo contenuto di un NEW. Il riferimento facoltativo accompagna il POST soltanto con la scelta esplicita di un’operazione esistente. La [matrice SQL](#sql-t2-retool) copre i tre rami scriventi T2. I predicati, gli scope, l’interpretazione della risposta e i riscontri sono descritti nel [Lifecycle](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2).
 
 **Riscontri precedenti.** Il Gate B T05 di N21 ha verificato la conservazione delle FK storiche. Prima di N21, i casi ordinari di inserimento Tempo, Spesa e Incasso e di modifica di durata e Tipo avevano mantenuto NEW. Sono prove storiche delle rispettive tranche. Le definizioni degli endpoint nella fotografia Q2 restano consultabili nella relativa appendice Lifecycle.
 
@@ -9819,7 +12082,7 @@ Esito:
 Nota post Linting / Retool Query Safety Pass:
 
 handle_event_success è stato eliminato come query legacy unused.
-Il Click delega a `confirm_event`. Il coordinatore R02 costruisce `feedback_summary`, inclusa l’indicazione di correlazione quando pertinente, dopo il riscontro previsto dal ramo. Un esito incerto conserva l’input. Il ritorno contestuale è Home per nuova acquisizione e Lista eventi per edit. [Feedback T2](06_LOGOS_View_Preview_System.md#correlazione-e-feedback-t2)
+Il Click delega a `confirm_event`. Il coordinatore corrente prepara `feedback_summary`, inclusa l’indicazione di correlazione quando pertinente. La visualizzazione segue il riscontro previsto dal ramo. Un esito incerto conserva l’input. Il ritorno contestuale è Home per nuova acquisizione e Lista eventi per edit. [Feedback T2](06_LOGOS_View_Preview_System.md#correlazione-e-feedback-t2)
 
 PROCESSING EVENTI
 
@@ -9843,7 +12106,7 @@ update_error
 
 Editing:
 
-Disponibile per eventi NEW, con analisi correlata. Il Click delega a `confirm_event`. Solo contenuto via `update_event`, apertura con ancora NEW, solo legame e combinata via PostgreSQL. Il no-op non invia scritture. [Rami T2](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
+Disponibile per eventi NEW, con analisi correlata. Il Click delega a `confirm_event`. Con partecipazioni da salvare prevale `t3_save_event`. Altrimenti solo contenuto via `update_event`, apertura con ancora NEW, solo legame e combinata via PostgreSQL. Il no-op non invia scritture. [Rami T2](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
 
 Command Intent:
 
@@ -10029,8 +12292,8 @@ Su mobile Safari, input e select principali devono mantenere font-size minimo 16
 
 BTN_EDIT — FLOW AGGIORNATO
 
-Ingresso edit nello snapshot Q2. Il delta T2 è documentato nel registro dei sorgenti sopra. `btn_edit` invalida analysis/consenso con epoch e revisione; inizializza l’evento e il modo edit tramite i risultati delle query canoniche, verificandoli dopo ogni await; carica testo visibile/tecnico e FK storiche; avvia il solo trigger correlato con analysis_revision_id e analysis_expected_context. Se setValue genera un nuovo proprietario della revisione, l’handler superato si ferma. Non usare await del solo debounce come attestazione di analisi completa.
-Architecture conserva la fotografia Q2. Le proprietà e i membri sorgente degli handler T2 sono nel [registro del wiring](#wiring-t2-retool).
+Prima del cambio di contesto in Home, `btn_edit` controlla l’esito T3. Un esito irrisolto preserva la bozza. All’ingresso consentito invalida analisi e consenso, elimina Compose e Panel precedenti e libera la chiave verificata pertinente. Ripristina evento, testo e FK storiche, poi avvia l’analisi per revisione e contesto. Un handler superato si ferma. La sola attesa del debounce non attesta un’analisi completa.
+I [sorgenti correnti](#handler-esistenti-modificati) includono gli ID nativi. Architecture e il [registro T2](#wiring-t2-retool) conservano le precedenti configurazioni Q2 e T2.
 
 INIZIO ESTRATTO STORICO EDIT PRE-Q2 — non applicabile senza raccordo F:
 Il pulsante edit ora rilancia anche il match state.
@@ -10255,7 +12518,7 @@ command_intent_state riconosce anche:
 
 come edit_generic_help.
 
-In questa fotografia storica il Click contiene EDIT MODE COMMAND GUARD e `text_edit_mode_notice` mostra la guida contestuale. Il perimetro corrente della guardia è il [coordinatore R02](03_LOGOS_Event_Lifecycle.md#sorgente-confirm_event-r02).
+In questa fotografia storica il Click contiene EDIT MODE COMMAND GUARD e `text_edit_mode_notice` mostra la guida contestuale. Il perimetro corrente della guardia è il [coordinatore T3](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event).
 
 COMPONENTI UI RILEVANTI:
 
@@ -10780,7 +13043,7 @@ Runtime della fotografia:
 ✔ create flow protetto da eventi impropri su alias generici
 ✔ edit flow protetto da update_event impropri su command riconosciuti
 ✔ command create project/entity bloccati funzionalmente durante edit mode
-✔ nel nodo Input Context Consistency la guardia era nel Click; nella Draft T2 risiede in `confirm_event`
+✔ nel nodo Input Context Consistency la guardia era nel Click; nella Draft T3 risiede in `confirm_event`
 ✔ text_edit_mode_notice contestuale su command rilevato in edit mode
 ✔ txt_command_intent_description aggiornata per edit_generic_help
 ✔ input_analysis_result rollbackato alla base stabile
@@ -13078,7 +15341,7 @@ container_input.Hidden mantenuto / ripristinato su:
 
 {{ !input_analysis_result.value?.mode?.effectiveIsInputFlow }}
 
-Nel rollback storico G29 il Change di `input_home` fu ripristinato alla versione pre-latch dell’epoca. La Draft T2 usa il [Change con invalidazione della correlazione](#handler-t2-input_home).
+Il rollback storico G29 ripristinò il Change di `input_home` alla versione pre-latch dell’epoca. Nella Draft il [Change attuale](#handler-esistenti-modificati) controlla prima l’esito pendente e invalida le bozze pertinenti a testo vuoto.
 
 Classificazione finale:
 
@@ -16006,3 +18269,7 @@ v31 — 2026-11-27 — Fotografia finale M05/T1 basata sull'export nativo 53 e s
 v32 — 2026-12-07 — Consolidamento M05/T2. Inventario runtime effettivo, REST/SQL, ID handler, Disabled e routing nel corpo. PASS limitato alle prove UAT acquisite. Consolidamento definitivo delle fonti T2 nella stessa versione candidata.
 
 v33 — 2026-12-07 — Registrate la provenienza N21 e le evidenze N22 su tema, font, logo e copertura. Riconciliato il riepilogo operativo del matching con la proiezione Q2 e il coordinatore T2.
+
+v34 — 2026-12-15 — Consolidata la Draft Classic T3 da export 63. Registrati contratti di trasporto, esito integrato, scostamento Safari e riconciliazione.
+
+v35 — 2026-12-16 — Integrati cablaggio, gestori e condizioni Disabled dell’export 63. Distinte le proprietà correnti dai sorgenti storici.
