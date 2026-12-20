@@ -1,7 +1,7 @@
 # 00_PROJECT_System
-Versione: v18
+Versione: v19
 
-DATA: 2026-12-15
+DATA: 2026-12-20
 
 ## Partecipazioni nel Core universale
 
@@ -9,13 +9,13 @@ D-M05-03 aggiunge a Event, Operation e Project zero o più coppie esplicite Enti
 
 Il catalogo è configurabile in amministrazione. L’applicazione usa ruoli abilitati su richiesta. ASPRI e ADEXIMA restano future istanze derivate, senza ruoli precostituiti nel Core. L’utente espande la sezione solo quando serve. `confirm_event` governa anche le modifiche alle sole coppie Event. Le modifiche correnti di Project e Operation esistenti hanno comandi autonomi circoscritti al rispettivo oggetto.
 
-[Schema e storico](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#partecipazioni-con-ruolo) · [Architettura della Draft](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft) · [Stato](00_PROJECT_State.md#m05t3--esito-al-15-dicembre-2026)
+[Schema e storico](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#partecipazioni-con-ruolo) · [Architettura della Draft](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft) · [Stato](00_PROJECT_State.md)
 
 ## Raccordo corrente — Core e gerarchie stabili
 
 M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Il Core ufficiale è 42% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. Partecipazioni D-M05-03 con PASS integrato R01 in Draft. Genealogia D-M05-04 residua. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. D-M05-03 ha superato R01 in Draft e il consolidamento documentale T3 è pubblicato. D-M05-04 ha ottenuto il PASS tecnico-funzionale con il riuso delle partecipazioni T3 nel caso rappresentativo di VF-06. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 R-A2-01, G35, R2 Dirty e N22 restano distinti. Release, replica e integrazioni avanzate mantengono i propri gate.
 
@@ -193,8 +193,8 @@ la fonte canonica è:
 
 Server / Database:
 
-- passivo
-- nessuna business logic applicativa
+- passivo rispetto all’interpretazione dell’input
+- integrità delle relazioni e persistenza delle attribuzioni esplicite tramite vincoli e routine
 - nessun parsing
 - nessuna normalizzazione
 - nessuna classificazione autonoma
@@ -216,8 +216,8 @@ PRINCIPI ARCHITETTURALI
 
 Il database:
 
-- non contiene logica applicativa
-- non valida semanticamente i dati
+- conserva le partecipazioni senza dedurre il ruolo dal testo o dalla tipologia
+- protegge i riferimenti e l’unicità della partecipazione attiva Project–Entity–ruolo senza imporre cardinalità settoriali
 - non interpreta eventi
 - non esegue parsing
 - non esegue normalizzazione
@@ -382,14 +382,14 @@ LIVELLI ATTUALI:
 13. PROCESSING LAYER
 14. UX MOBILE / NAVIGATION / FEEDBACK LAYER
 15. DOCUMENTATION ARCHITECTURE / CANONICAL SOURCES LAYER
-16. PROJECT / ENTITY MANAGEMENT — Editor Base N16, creazione N18, Editor Stato N20 e gerarchie stabili M05/T1
+16. PROJECT / ENTITY MANAGEMENT — Editor Base N16, creazione N18, Editor Stato N20, gerarchie stabili M05/T1 e partecipazioni Project con ruolo M05/T3–T4
 
 LIVELLI FUTURI:
 
 17. PREVIEW MODEL / HINT STATE CONSOLIDATION
 18. INPUT ANALYSIS MODEL / SINGLE INTERPRETATION LAYER
 19. MATCH ENGINE EVOLUTION ADVANCED — OLTRE IL PRIMO LIVELLO
-20. DATA STRUCTURE / ENTITY HIERARCHY — CORRELAZIONI E METADATA AVANZATI
+20. DATA STRUCTURE / ENTITY HIERARCHY — METADATA GUIDATO E ULTERIORI CORRELAZIONI OLTRE M05
 21. ECONOMIC DIRECTION ADVANCED
 22. OUTPUT / ANALYTICS LAYER
 
@@ -1333,6 +1333,14 @@ Fotografie e prove: [Retool Runtime Real](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTI
 - Contratto e SQL effettivo nello [Schema](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#gerarchie-stabili--contratto-d-m05-01).
   Flusso di consultazione e salvataggio in [Retool Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#editor-anagrafico-corrente--gerarchie-m05t1).
 
+### Relazioni stabili multiple tra Project ed Entity
+
+Un Project può avere più Entity con ruoli distinti, anche quando non contiene eventi. La stessa Entity può ricoprire più ruoli e lo stesso ruolo può avere più soggetti. La rettifica di una partecipazione chiude il suo intervallo e conserva lo storico. Le altre attribuzioni possono proseguire senza interruzione.
+
+La cucciolata ASPRI esemplifica questa capacità comune. La futura istanza definisce quali Project considerare, il significato delle due posizioni e gli eventuali controlli in scrittura. Il Core non incorpora codici genitoriali né richiede due partecipanti per ogni Project. Le relazioni persistono separatamente dalle gerarchie T1 e dai metadata liberi.
+
+In T4 la [lettura per coppia](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#conteggio-per-coppia-in-m05t4) qualifica i Project in base alle attribuzioni valide a un dato istante. È una dimostrazione di recuperabilità e conteggio. Rimangono fuori dal perimetro la genealogia verticale e la validazione universale delle cardinalità di settore.
+
 FLOW COMPLETO SISTEMA — SNAPSHOT STORICO DEL FLOW EVENTI PRE-N16
 
 CREATE FLOW:
@@ -1603,6 +1611,8 @@ projects
 entities
 operations (opzionale per l’evento, con almeno un evento associato per operazione a fine transazione)
 
+Per i ruoli, il catalogo `logos_t3.participation_roles` è comune. Le partecipazioni dirette in `logos_t3.project_entity_roles` sono indipendenti da `events.entity_id` e da `events.reference_id`. Vedi [relazioni nello schema logos_t3](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#relazioni-nello-schema-logos_t3).
+
 Tabelle non operative:
 
 system_logs
@@ -1716,7 +1726,7 @@ cleanup obsolete UI guards / query reduction non ancora eseguito
 gli alias guida edit generici sono gestiti a primo livello in G21. Restano ulteriori casi di coerenza tra suggestion in creazione e modifica e il residuo visivo G39.
 creazione guidata project/entity implementata a primo livello controllato
 l’override esplicito con match generico è integrato a primo livello in G22. La variante avanzata resta fuori dal perimetro qualificato.
-alias e deduplicazione avanzata da attuare. D-M05-02/05/06 sono coperti nel perimetro UAT T2. D-M05-03 coperta da T3 nel perimetro R01. D-M05-04 residua.
+alias e deduplicazione avanzata da attuare. D-M05-02/05/06 sono coperti nel perimetro UAT T2. D-M05-03 coperta da T3 nel perimetro R01. D-M05-04 soddisfatta per la coppia qualificata in T4. La copertura non si estende al conteggio dei cuccioli.
 
 DIREZIONE EVOLUTIVA
 
@@ -1757,7 +1767,7 @@ Candidati non immediati:
 
 - PREVIEW MODEL / HINT STATE CONSOLIDATION
 - INPUT ANALYSIS MODEL / SINGLE INTERPRETATION LAYER
-- DATA STRUCTURE / ENTITY HIERARCHY — capacità residue di P1-02. D-M05-01 è attuata e D-M05-02/05/06 hanno PASS UAT in T2. D-M05-03 ha PASS tecnico in T3.
+- DATA STRUCTURE / ENTITY HIERARCHY — per P1-02 resta da valutare congiuntamente la copertura di T1–T4 nell’accettazione M05. Serve un mandato separato della Regia.
 - ECONOMIC DIRECTION ADVANCED
 - ALIAS / SYNONYMS CONTROLLED MATCHING
 - MATCH CONFIDENCE / RANKING ADVANCED
@@ -2024,3 +2034,5 @@ v16 — 2026-12-05 — Consolidamento M05/T2. Raccordo corrente, architettura al
 v17 — 2026-12-07 — Raccordati chiusura M05/T2 e policy Q1 di conservazione delle anagrafiche. Nelle sezioni operative sono stati allineati associazioni, comandi in edit e limiti residui G21/G22/G39.
 
 v18 — 2026-12-15 — Integrate le partecipazioni facoltative e i confini della conferma unica. D-M05-04 resta residua.
+
+v19 — 2026-12-20 — Precisate le relazioni Project–Entity con ruolo, la responsabilità del database e i confini tra capacità comune, configurazione e validazione settoriale in T4.

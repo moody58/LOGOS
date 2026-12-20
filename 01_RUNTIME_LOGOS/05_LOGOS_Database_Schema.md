@@ -1,7 +1,7 @@
 # 05_LOGOS_Database_Schema
-Versione: v20
+Versione: v21
 
-DATA: 2026-12-16
+DATA: 2026-12-20
 
 ## Partecipazioni con ruolo
 
@@ -30,6 +30,21 @@ Per Operation e Project l’indice unico parziale sulla tripla genitore, Entity 
 - Ogni insieme è un array JSON di oggetti con le sole chiavi entity_id e role_code, ordinato per il confronto e privo di doppioni. Lo snapshot comprende raw_input, type, amount numerico o null, unit, event_date ISO YYYY-MM-DD o null, project_id, entity_id e reference_id. In edit la routine blocca la riga FOR NO KEY UPDATE, richiede NEW e confronta i campi e le coppie. A soli ruoli modificati evita l’UPDATE della riga base.
 - `event_role_guard` vieta UPDATE diretto delle coppie e limita inserimento e rimozione a NEW. `events_t3_remove_roles` interviene prima del DELETE dell’evento. Un rifiuto differito T2 al COMMIT ripristina anche le coppie. WRITTEN ed ERROR conservano le attribuzioni.
 - Errori rilevanti comprendono formato o isolamento non ammesso (22023), doppione (23505), FK o ruolo assente nell’ambito (23503), guardia o ruolo disabilitato in aggiunta (23514), contesa (55P03) e snapshot superato (P0001). Nessuna garanzia generale di idempotenza.
+
+### Conteggio per coppia in M05/T4
+
+D-M05-04 è soddisfatta nel perimetro qualificato mediante le partecipazioni T3 (percorso A). La cucciolata ASPRI è un esempio di Project con relazioni persistenti verso Entity distinte. La base universale non fissa codici genitoriali né impone due partecipazioni a ogni Project. La futura istanza definisce la popolazione pertinente, il significato delle posizioni e le eventuali regole settoriali in scrittura.
+
+La [prova del 20 dicembre](LOGOS_SUPABASE_RUNTIME_REAL.md#riscontri-m05t4) ha usato questa lettura dimostrativa, senza installare vista, routine o report.
+
+1. Delimitare i Project da contare. Nel collaudo si usano i due UUID delle fixture, senza classificazione automatica delle cucciolate.
+2. In `logos_t3.project_entity_roles` selezionare solo i due codici di ruolo configurati per l’ambito `project` in `logos_t3.participation_roles`. Altri ruoli sul Project non partecipano alla verifica e non lo escludono.
+3. Per ciascun istante distinto `t` selezionare gli intervalli con `valid_from <= t AND (valid_to IS NULL OR t < valid_to)`. La validità registrata delle partecipazioni non determina la data biologica della nascita.
+4. Raggruppare per `t` e `project_id`. Prima di qualsiasi deduplicazione richiedere insieme `COUNT(*) = 2`, `COUNT(DISTINCT role_code) = 2` e `COUNT(DISTINCT entity_id) = 2`. Una posizione assente o ambigua e il medesimo soggetto in entrambe le posizioni impediscono la qualificazione.
+5. Conservare per ogni Project la corrispondenza tra ciascun ruolo e il suo UUID Entity. Solo per la chiave di aggregazione, ordinare i due UUID Entity in senso crescente secondo l’ordine PostgreSQL del tipo `uuid`. A parità di soggetti, invertire le posizioni non crea una seconda coppia.
+6. Raggruppare per `t` e coppia normalizzata e calcolare `COUNT(DISTINCT project_id)`. Tenere separati gli istanti. Non unire gli eventi alle partecipazioni, così anche un Project senza eventi conta una volta e più eventi non moltiplicano le righe.
+
+Questi criteri qualificano la lettura. L’unicità attiva della tripla Project–Entity–ruolo non limita il numero di soggetti per ruolo né quello di ruoli per soggetto. La simulazione delle esclusioni non dimostra rifiuti in scrittura.
 
 ## M05/T2 — identità delle operazioni e correlazione degli eventi
 
@@ -915,7 +930,7 @@ Non devono diventare type base del core.
 
 D-M05-01, approvata in P1-02 e attuata in M05/T1, usa `projects.parent_project_id` verso `projects.id` e `entities.parent_entity_id` verso `entities.id`. Ogni figlio ha zero o un superiore e ogni superiore zero o più figli. Gli UUID restano le identità. `NULL` identifica il primo livello. Nel perimetro T1 si leggono superiore, figli diretti e discendenti senza cambiare identità o classificazione. Un superiore inattivo o con stato non definito non viene staccato automaticamente.
 
-Il legame esprime una struttura stabile, per esempio un contenitore e un sottocontenitore. Alias, omonimie, similarità testuali, ruolo occasionale, correlazioni di operazione e genealogia a due genitori appartengono a contratti separati. `metadata` resta descrittivo. Le FK primarie degli eventi non cambiano. D-M05-02/05/06 sono attuate nel perimetro T2 collaudato. D-M05-03 è attuata in T3. D-M05-04 resta residua. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
+Il legame esprime una struttura stabile, per esempio un contenitore e un sottocontenitore. Alias, omonimie, similarità testuali, ruolo occasionale, correlazioni di operazione e genealogia a due genitori appartengono a contratti separati. `metadata` resta descrittivo. Le FK primarie degli eventi non cambiano. D-M05-02/05/06 sono attuate nel perimetro T2 collaudato. D-M05-03 è attuata in T3. D-M05-04 è soddisfatta in T4 mediante [partecipazioni multiple](#conteggio-per-coppia-in-m05t4), senza modificare i parent. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
 ### Vincoli e concorrenza
 
@@ -3829,7 +3844,7 @@ eventuale bonifica type storico
 
 ENTITY:
 
-Genealogia e ulteriori estensioni residue di P1-02. D-M05-02/05/06 coperte da T2, partecipazioni D-M05-03 da T3.
+Genealogia avanzata e validazioni settoriali restano fuori dal Core qualificato. P1-02 comprende le gerarchie T1, la correlazione T2, le partecipazioni T3 e il [conteggio dimostrato in T4](#conteggio-per-coppia-in-m05t4).
 Eventuali legami Entity–Project diversi dalle partecipazioni con ruolo richiedono un contratto proprio.
 alias project/entity
 deduplicazione
@@ -4167,3 +4182,5 @@ v18 — 2026-12-07 — Recepita la policy Q1 per INACTIVE, il futuro ARCHIVED e 
 v19 — 2026-12-15 — Documentate le partecipazioni R03, le tutele di stato, la concorrenza e le routine per ambito.
 
 v20 — 2026-12-16 — Integrato nel corpo il sorgente completo SQL R03 e il rimando al provisioning amministrativo.
+
+v21 — 2026-12-20 — Documentata la lettura temporale per coppia in M05/T4 e distinto il perimetro delle gerarchie T1.

@@ -1,13 +1,17 @@
 # 00_PROJECT_Gap_Register
-Versione: v38
+Versione: v39
 
-DATA: 2026-12-15
+DATA: 2026-12-20
 
 ## G11 dopo M05/T3
 
 **INTEGRATO PARZIALE.** D-M05-03 copre le coppie Entity e ruolo per Event, Operation e Project. Nel perimetro R01 sono accettati inserimento ordinario, gestione facoltativa e recupero. Restano distinte la FK primaria, la gerarchia stabile e l’identità dell’operazione. Le variazioni correnti non riscrivono i terminali né gli intervalli chiusi.
 
-Il primo scostamento Safari resta senza diagnosi. La rettifica finale verificata chiude il residuo MULTIRUOLO. I due casi di bozza rilevati per lettura del sorgente sono [limiti di copertura](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#limiti-di-copertura-t3), senza attribuzione causale. Le fixture vanno escluse dalle istanze. D-M05-04 rimane residua. Nessuna estensione del PASS a VF-06 o all’intera M05.
+Il primo scostamento Safari resta senza diagnosi. La rettifica finale verificata chiude il residuo MULTIRUOLO. I due casi di bozza rilevati per lettura del sorgente sono [limiti di copertura](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#limiti-di-copertura-t3), senza attribuzione causale. Il consolidamento documentale T3 è verificato 11/11 e pubblicato.
+
+## G11 dopo M05/T4
+
+**INTEGRATO PARZIALE.** D-M05-04 è soddisfatta per le relazioni stabili multiple. Due Project possono condividere una coppia di Entity e restare distinguibili anche senza eventi. La rettifica conserva le attribuzioni precedenti. Il [riscontro T4](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#riscontri-m05t4) copre lo scenario rappresentativo di VF-06. L’accettazione complessiva di VF-06 e CF-03 resta alla verifica M05 su mandato separato della Regia.
 
 ## Raccordo corrente — G11 integrato parziale
 
@@ -731,7 +735,7 @@ NOME:
 Data Structure / Entity Hierarchy
 
 STATO:
-INTEGRATO PARZIALE — Editor Base, Stato, matching, UX-06 e gerarchie stabili M05/T1 nei rispettivi perimetri
+INTEGRATO PARZIALE — Editor Base, Stato, matching, UX-06, gerarchie T1, correlazioni T2 e partecipazioni T3 riutilizzate in T4 nei rispettivi perimetri
 
 DESCRIZIONE:
 
@@ -739,8 +743,8 @@ Il nodo DATA STRUCTURE / ENTITY HIERARCHY — CONTROLLED AS-IS + DECISION MODEL 
 
 La policy stabilisce:
 
-- Project = contenitore operativo dell’evento
-- Entity = soggetto coinvolto nell’evento
+- Project = contenitore operativo che può avere partecipanti anche senza eventi
+- Entity = soggetto associabile direttamente a Project, Operation o Event con ruoli espliciti
 - type = natura dell’oggetto, non ruolo occasionale
 - chiavi DB type in inglese + label UI italiane
 - parent_project_id / parent_entity_id = gerarchie stabili monogenitore della stessa classe, disponibili nel perimetro M05/T1
@@ -801,7 +805,11 @@ N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezion
 
 **Residuo grafico accettato** — su Safari iPhone alcune righe di pulsanti si sovrappongono o cambiano posizione. Disposizione e leggibilità, in chiaro e dark adattiva, restano non verificate e sono rinviate al perfezionamento grafico. Il PASS funzionale Safari 7/7 resta valido. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Il consolidamento documentale è pubblicato e verificato. Publish Retool conserva il proprio gate. D-M05-03 ha PASS tecnico in Draft nel perimetro R01. La genealogia D-M05-04 resta da qualificare. La Draft T1 resta distinta dalla pubblicazione. Altri ambiti residui:
+**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Il consolidamento documentale è pubblicato e verificato. Publish Retool conserva il proprio gate. D-M05-03 ha PASS tecnico in Draft nel perimetro R01. T4 riusa T3 per il [conteggio per coppia](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#conteggio-per-coppia-in-m05t4). I casi incompleti o ambigui sono esclusi in simulazione SQL di sola lettura. Non è stato provato un rifiuto in scrittura. La Draft T1 resta distinta dalla pubblicazione.
+
+Restano fuori dalla qualificazione la genealogia avanzata e le regole di validazione proprie delle istanze. Escludere dalle derivazioni tutte le fixture sintetiche e i ruoli di prova. Nessuna pulizia eseguita o autorizzata per T4.
+
+Altri ambiti residui:
 - metadata avanzato
 - merge duplicati
 - alias engine
@@ -1461,7 +1469,7 @@ Nel REENTRY storico non era stato assegnato un prossimo nodo.
 L'ordine di backlog precedente resta un riferimento storico. Lo snapshot N20 documenta il consolidamento N20/DOC-01. Il raccordo in apertura riporta lo stato corrente. Nessun nodo funzionale
 successivo è assegnato da questo elenco.
 
-Readiness G11 completata. Il macro-gap resta INTEGRATO PARZIALE dopo N16, N18, N20, N21, UX-06 Q2 e M05/T1, T2 e T3. Lo stato e i residui sono nella voce G11.
+Readiness G11 completata. Il macro-gap resta INTEGRATO PARZIALE dopo N16, N18, N20, N21, UX-06 Q2 e M05/T1, T2, T3 e T4. Lo stato e i residui sono nella voce G11.
 
 Backlog non attivato:
 1. G11 — valutare nei mandati pertinenti i residui della voce G11, inclusi omonimie concorrenti e metadata guidato.
@@ -2302,3 +2310,5 @@ v36 — 2026-12-07 — Consolidamento M05/T2. Raccordo G11, Residuo G11, rischio
 v37 — 2026-12-07 — Registrata la chiusura T2 nel residuo G11, che resta INTEGRATO PARZIALE. Recepita la policy anagrafica Q1 e precisati i riscontri e le verifiche pendenti N22 in G25.
 
 v38 — 2026-12-15 — Recepita D-M05-03 nel G11 parziale. Separati i limiti UAT dalla genealogia residua.
+
+v39 — 2026-12-20 — Aggiornati G11 e backlog dopo T4. Distinti lo scenario VF-06 coperto, i limiti di validazione e l’accettazione M05 ancora aperta.

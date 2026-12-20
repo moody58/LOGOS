@@ -1,7 +1,45 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v15
+Versione: v16
 
-DATA: 2026-12-16
+DATA: 2026-12-20
+
+## Riscontri M05/T4
+
+**PASS tecnico-funzionale per D-M05-04, percorso A.** Evidenze del 20 dicembre 2026 trasferite dalla discussione principale. Su `logos_template` (ref `utvwefciuxtwoqvvcwel`) sono state verificate le migrazioni T3 `20261208200108` e `20261209204919`, le FK RESTRICT e l’unicità attiva Project–Entity–ruolo. Riuso del catalogo e delle partecipazioni T3 senza nuove tabelle, routine, migrazioni, privilegi o ruoli tecnici.
+
+La risorsa PostgreSQL `supabase_pg_t2` (`5f30c0db-ffe3-404c-b5ea-1ca6cbea3802`) di Retool Classic Logos (`18ea4684-29de-11f1-b868-0b05f2d402b2`) ha veicolato le chiamate. Supabase ha fornito il riscontro indipendente della persistenza. Resta la Draft T3 verificata, export 63 con 278 oggetti e `page.id 530323101`. Nessuna modifica applicativa o Publish. Le [prove desktop e Safari](LOGOS_RETOOL_RUNTIME_REAL.md#collaudo-integrato-r01) restano valide per i soli casi T3. Nessun nuovo collaudo grafico T4.
+
+Al primo tentativo di associazione l’ordine dei parametri posizionali nella query della risorsa Retool era errato. Riconciliata l’assenza di scritture e verificata in lettura la correzione, il tentativo successivo autorizzato è riuscito. L’anomalia riguardava il trasporto.
+
+### Fixture sintetiche T4
+
+| Provenienza | Oggetto | Identificativo |
+| --- | --- | --- |
+| T3 | Ruoli Project riutilizzati | `collaudo_al10_20261209_a` e `collaudo_al10_20261209_b` |
+| T3 | Entity A | `b5429821-61c0-4d60-b37d-dbe132567d9a` |
+| T3 | Entity B | `89880296-e6f7-46cd-8bbe-5493eacaa2f6` |
+| T4 | P1 · `[LOGOS T4 20261220] Cucciolata 01` | `45645206-a6d1-4633-b6d0-132135a4472b` |
+| T4 | P2 · `[LOGOS T4 20261220] Cucciolata 02` | `77d968d6-9bb8-4ddb-86a4-4b76420e81fc` |
+| T4 | `[LOGOS T4 20261220] Entità C - Rettifica` | `d70f991e-d10a-4422-b74e-97ea17737126` |
+| T4 | NEW su P1 | `9b1fcb2c-e6c8-4144-bafe-f32767b7e162` |
+| T4 | NEW su P1 | `b309de72-ac63-418e-9949-50fdedc40b54` |
+
+Entrambi i Project hanno `parent_project_id` NULL. Entrambi gli eventi hanno Entity primaria e `reference_id` NULL. Il template è un ambiente di prova. Escludere dalle future derivazioni tutte le fixture sintetiche, le partecipazioni correnti e storiche di prova e i ruoli di collaudo, inclusi quelli riutilizzati. Nessun cleanup T4 effettuato o autorizzato. La pulizia richiede procedura e autorizzazione specifiche.
+
+### Prove sulle relazioni stabili multiple
+
+Il [conteggio per coppia](05_LOGOS_Database_Schema.md#conteggio-per-coppia-in-m05t4) è circoscritto a P1 e P2.
+
+| Prova | Esito | Riscontro |
+| --- | --- | --- |
+| T4-01 · Rappresentazione | PASS LIVE | P1 e P2 associati entrambi ad A e B in ruoli distinti. |
+| T4-02 · Persistenza e recuperabilità | PASS LIVE | Scrittura con `set_project_roles`, lettura con `read_roles` e verifica indipendente su Supabase. |
+| T4-03 · Conteggio univoco | PASS LIVE | A–B conta due Project distinti. |
+| T4-04 · Indipendenza dagli eventi | PASS LIVE | Dopo l’aggiunta dei due NEW al solo P1, P2 senza eventi, A–B resta a 2. |
+| T4-05 · Rettifica e storico | PASS LIVE | Su P2 chiusura di A e apertura di C allo stesso istante, con B conservata. Quattro partecipazioni correnti e una storica chiusa nel lotto. |
+| T4-06 · Incompletezza e ambiguità | PASS in simulazione SQL read-only | Varianti delle partecipazioni reali con posizione mancante, duplicata o ambigua, stesso soggetto nelle due posizioni o altra configurazione non qualificabile escluse dal conteggio. Nessuna prova LIVE di rifiuto in scrittura. |
+
+La transizione di P2 è avvenuta il `2026-12-20 08:44:55.202235 UTC`. Un microsecondo prima, A–B contava 2 Project. Alla transizione e nelle letture successive A–B conta 1 (P1) e C–B conta 1 (P2), per 2 Project qualificati. Prima e dopo la rettifica, l’impronta dei soli due eventi è rimasta `49804da17f7a401ac45681357f26ba33`, calcolata con `md5(string_agg(to_jsonb(e)::text,',' order by e.id))`.
 
 ## Supabase M05/T3
 
@@ -1598,7 +1636,7 @@ PROJECT / ENTITY — LIMITI DEL PERIMETRO ATTUALE
 nessun alias system
 nessun fuzzy matching
 nessuna deduplicazione strutturale DB
-gerarchie monogenitore Project/Entity attive nel perimetro T1. La genealogia avanzata resta fuori dal perimetro qualificato. I ruoli T3 sono distinti dai parent.
+gerarchie monogenitore Project/Entity attive nel perimetro T1. Le [relazioni stabili multiple T4](#riscontri-m05t4) usano i ruoli T3 distinti dai parent. Restano fuori perimetro la genealogia avanzata e i vincoli settoriali di cardinalità in scrittura.
 creazione guidata project/entity implementata lato Retool a primo livello controllato
 insert_project / insert_entity disponibili come scritture controllate
 nessuna creazione automatica project/entity lato DB
@@ -1829,3 +1867,5 @@ v13 — 2026-12-07 — Registrata la raccomandazione di sicurezza rinviata duran
 v14 — 2026-12-15 — Registrati Verify T3 e amministrazione catalogo, AL-10, riscontri e fixture da escludere dalle istanze.
 
 v15 — 2026-12-16 — Integrato lo statement di provisioning e aggiornati i percorsi effettivi di edit e salvataggio.
+
+v16 — 2026-12-20 — Registrati i riscontri M05/T4, il limite della simulazione e le fixture da escludere dalle derivazioni.
