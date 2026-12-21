@@ -1,11 +1,23 @@
 # 00_PROJECT_State
-Versione: v54
+Versione: v55
 
-DATA: 2026-12-20
+DATA: 2026-12-21
+
+## Accettazione M05
+
+**PASS tecnico-funzionale il 20 dicembre 2026** per M05 e CF-03. La Regia R03 ha affidato la tranche 04/14 della fase A al nodo `CP-LOGOS-M05-ACCETTAZIONE-CF03-20261220-01`. Il checkpoint trasferito dalla discussione operativa riporta PASS per tutte le decisioni D-M05-01…06 e per la review indipendente conclusiva.
+
+| Verifica | Esito | Evidenza determinante |
+| --- | --- | --- |
+| VF-03 | PASS | T1 (01). Identità UUID, FK e guardie contro i cicli preservano le gerarchie monogenitore e il recupero dei figli. |
+| VF-04 | PASS | T2 (02/05/06) distingue Operation, Event, Project e rettifica. T3 (03) distingue i ruoli per ambito. Nel [collaudo integrativo D05](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#riscontri-d-m05-05) la prenotazione precede l’incasso. Dopo il cambio A → B sull’Operation, il versamento NEW di 300 euro resta attribuito ad A. |
+| VF-06 | PASS | T4 (04). Cinque prove LIVE e una simulazione SQL in sola lettura qualificano la rappresentazione e il conteggio per coppia. Nessuna validazione settoriale in scrittura dimostrata. |
+
+Il PASS riguarda il Core universale. Restano esclusi contabilizzazione definitiva, workflow verticali e nuova verifica grafica. Escludere tutte le fixture sintetiche e i ruoli di prova dalle istanze. La Draft resta separata dal Publish.
 
 ## M05/T4 — relazioni stabili multiple
 
-**PASS tecnico-funzionale per D-M05-04 il 20 dicembre 2026.** Nella tranche 03/14 della fase A, il percorso A ha riusato le partecipazioni T3. Due Project distinti per la stessa coppia restano due anche dopo l’aggiunta di eventi a uno solo. Dopo la rettifica, ogni coppia conta un Project e le attribuzioni precedenti restano ricostruibili. VF-06 è coperta per questo scenario rappresentativo. Restano da accettare nel complesso VF-06, CF-03 e M05.
+**PASS tecnico-funzionale per D-M05-04 il 20 dicembre 2026.** Nella tranche 03/14 della fase A, il percorso A ha riusato le partecipazioni T3. Due Project distinti per la stessa coppia restano due anche dopo l’aggiunta di eventi a uno solo. Dopo la rettifica, ogni coppia conta un Project e le attribuzioni precedenti restano ricostruibili. VF-06 è coperta per questo scenario rappresentativo. L’accettazione complessiva è riportata sopra.
 
 Le prove LIVE trasferite riguardano le routine via PostgreSQL Retool e la persistenza su Supabase. T4-06 è una simulazione SQL in sola lettura. Nessuna nuova prova grafica T4. Restano valide le sole evidenze T3 nei rispettivi limiti. Nessun Publish. Escludere fixture e ruoli sintetici dalle derivazioni. Nessun cleanup eseguito o autorizzato. [Criteri di conteggio](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#conteggio-per-coppia-in-m05t4) · [Prove e fixture](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#riscontri-m05t4)
 
@@ -19,7 +31,7 @@ MULTIRUOLO ha mantenuto B/A alla prima verifica Safari, per causa indeterminata.
 
 ## Orientamento strategico — Road to Core v1.0
 
-La Regia R02 ha approvato il completamento del Core universale prima delle installazioni operative ASPRI e ADEXIMA, in quest'ordine. Stack, Modello A e contratto C1/C2 seguono la baseline architetturale v1.0. La misura ufficiale è **42% (7 milestone PASS, 8 residue)**. Il consolidamento documentale ha variazione pari a zero punti percentuali.
+La Regia R02 ha approvato il completamento del Core universale prima delle installazioni operative ASPRI e ADEXIMA, in quest'ordine. Stack, Modello A e contratto C1/C2 seguono la baseline architetturale v1.0. La [matrice della Roadmap](00_PROJECT_Roadmap.md#matrice-v10-risultati-pesi-e-prove) attribuisce i 10 punti di M05 una sola volta, dopo il PASS complessivo.
 
 La [Roadmap](00_PROJECT_Roadmap.md#road-to-core-v10) descrive l'ordine indicativo delle 14 microsessioni, con 68–118 ore ordinarie e budget prudenziale 85–150 ore. Sequenza e stime hanno assenso di massima. La Regia ha confermato **M05/T2** e approvato AL-01…AL-09 il 29 novembre 2026. La microsessione T2 è **PASS funzionale nel perimetro UAT accettato**. Il consolidamento documentale ha ottenuto PASS assistito 12/12 ed è pubblicato e verificato su `main`.
 
@@ -31,11 +43,13 @@ Prima delle istanze servono il Core qualificato e la scelta, integrazione e prov
 
 <a id="stato-corrente--m04-pubblicato-m05t1-verificato-m05t2-completato-e-t3-pass-tecnico"></a>
 
-## Stato corrente — M04 completata, M05/T1–T3 completate e T4 PASS tecnico-funzionale
+<a id="stato-corrente--m04-completata-m05t1t3-completate-e-t4-pass-tecnico-funzionale"></a>
 
-**Core ufficiale 42% · baseline v1.0 · 15 milestone, 100 punti · 7 PASS, 8 non-PASS.** M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02 e il consolidamento Q4 è pubblicato. I suoi 7 punti hanno portato il Core dal 35% al 42%. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
+## Stato corrente — M05 accettata
 
-**M05 è aperta.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. In T2, D-M05-02, D-M05-05 e D-M05-06 hanno PASS funzionale nel perimetro UAT della Draft ibrida R01/R02 e consolidamento documentale pubblicato e verificato. T3 copre D-M05-03 e T4 soddisfa D-M05-04 nei limiti indicati sopra. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
+**Core 52/100 (52%) · baseline v1.0 · 8 PASS su 15 · 48 punti residui. PASS per M01–M05, M08, M09 e M11.** M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02 e il consolidamento Q4 è pubblicato. I suoi 7 punti hanno portato il Core dal 35% al 42%. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
+
+**P1-02 soddisfatta nel perimetro minimo di M05.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. In T2, D-M05-02, D-M05-05 e D-M05-06 hanno PASS funzionale nel perimetro UAT della Draft ibrida R01/R02 e consolidamento documentale pubblicato e verificato. T3 copre D-M05-03 e T4 soddisfa D-M05-04 nei limiti indicati sopra. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
 La Regia ha accettato il rinvio della resa grafica mobile. Restano circoscritti i limiti delle prove concorrenti e il mancato confronto integrale con le impronte storiche. Evidenze nel checkpoint e nelle madri tecniche. Il consolidamento documentale R02 della tranche T1 è pubblicato su main. La Regia riferisce verifica documentale assistita PASS su 9/9 file. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3) [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
@@ -1401,7 +1415,7 @@ nel nodo DOCUMENTATION ARCHITECTURE AUDIT / REDUNDANCY REDUCTION.
 OBIETTIVO IMMEDIATO
 ------------------------------------------------
 
-Completare il percorso documentale M05/T4 fino alla verifica della pubblicazione e al rebind. Il passaggio previsto è poi l’accettazione complessiva M05, solo su mandato separato della Regia. Publish Retool conserva il proprio gate. Core al 42% sulla baseline v1.0.
+Completare il consolidamento documentale M05 con approvazione, backup e copia personali, review a video in VS Code e verifica assistita. Pubblicazione manuale e rebind restano da verificare. Nessun nuovo nodo attivato. Publish Retool separato.
 
 ------------------------------------------------
 NOTE STRATEGICHE
@@ -1870,7 +1884,7 @@ Vincoli:
 
 Scopo:
 
-- per P1-02, valutare in sede di accettazione M05 la copertura congiunta delle decisioni D-M05-01…06, riusando le prove T1–T4 e isolando gli eventuali residui
+- riusare le correlazioni P1-02 accettate con M05. Restano autonomi il metadata guidato e le omonimie concorrenti di G11
 - valutare alias
 - valutare deduplicazione
 - distinguere le partecipazioni Project–Entity disponibili dalle ulteriori regole settoriali delle future istanze
@@ -3036,3 +3050,5 @@ v52 — 2026-12-07 — Registrati la chiusura M05/T2, i PASS UAT e documentale 1
 v53 — 2026-12-15 — Registrato il PASS tecnico M05/T3 con riscontro Safari finale. Distinti i residui, il gate documentale e Publish.
 
 v54 — 2026-12-20 — Registrati pubblicazione T3 e PASS tecnico-funzionale T4. Allineati stato, correlazioni, obiettivo e residuo P1-02. M05 aperta, Core 42%.
+
+v55 — 2026-12-21 — Registrato il PASS complessivo CF-03 e VF-03/04/06 con la prova integrativa D05. Core da 42 a 52 punti, G11 parziale.

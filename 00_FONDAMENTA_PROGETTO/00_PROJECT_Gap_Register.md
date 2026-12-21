@@ -1,7 +1,7 @@
 # 00_PROJECT_Gap_Register
-Versione: v39
+Versione: v40
 
-DATA: 2026-12-20
+DATA: 2026-12-21
 
 ## G11 dopo M05/T3
 
@@ -11,13 +11,13 @@ Il primo scostamento Safari resta senza diagnosi. La rettifica finale verificata
 
 ## G11 dopo M05/T4
 
-**INTEGRATO PARZIALE.** D-M05-04 è soddisfatta per le relazioni stabili multiple. Due Project possono condividere una coppia di Entity e restare distinguibili anche senza eventi. La rettifica conserva le attribuzioni precedenti. Il [riscontro T4](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#riscontri-m05t4) copre lo scenario rappresentativo di VF-06. L’accettazione complessiva di VF-06 e CF-03 resta alla verifica M05 su mandato separato della Regia.
+**INTEGRATO PARZIALE.** D-M05-04 è soddisfatta per le relazioni stabili multiple. Due Project possono condividere una coppia di Entity e restare distinguibili anche senza eventi. La rettifica conserva le attribuzioni precedenti. Il [riscontro T4](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#riscontri-m05t4) copre lo scenario rappresentativo di VF-06. La verifica complessiva M05 ha confermato il PASS di VF-06.
 
 ## Raccordo corrente — G11 integrato parziale
 
-M04 è PASS qualificato per CF-02/VF-02, consolidato e pubblicato. Core ufficiale 42%, baseline v1.0 invariata. G11 recepisce la tranche D-M05-01 di M05/T1, con le gerarchie stabili in Supabase e nella Draft Retool. Il dettaglio del residuo è nella voce G11 di questo registro. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+M04 è PASS qualificato per CF-02/VF-02, consolidato e pubblicato. Con il PASS di M05 il Core raggiunge 52/100 sulla baseline v1.0 invariata. G11 recepisce la tranche D-M05-01 di M05/T1, con le gerarchie stabili in Supabase e nella Draft Retool. Il dettaglio del residuo è nella voce G11 di questo registro. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-M05/T2 copre D-M05-02/05/06 nel perimetro UAT della Draft ibrida R01/R02, con SQL R03 e provisioning PostgreSQL R01. PASS documentale assistito 12/12 e consolidamento pubblicato e verificato, con pulizia Workspace completata. T2 è concluso nel proprio perimetro. M05 resta aperta e G11 **INTEGRATO PARZIALE**. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato)
+M05/T2 copre D-M05-02/05/06 nel perimetro UAT della Draft ibrida R01/R02, con SQL R03 e provisioning PostgreSQL R01. PASS documentale assistito 12/12 e consolidamento pubblicato e verificato, con pulizia Workspace completata. T2 è concluso nel proprio perimetro. La [verifica complessiva](00_PROJECT_State.md#accettazione-m05) chiude P1-02 per CF-03. G11 resta **INTEGRATO PARZIALE**. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato)
 
 R-A2-01 resta accettato. A2-C, G35, R2 Dirty, N22, UX-A/B/C/D, lint e i residui P1-01 esterni alla tranche M04 restano distinti. Le fotografie Q2 e precedenti mantengono i propri stati e il Core storico 35%.
 
@@ -805,9 +805,13 @@ N21 e Q2 mantengono il proprio perimetro nelle associazioni evento, con eccezion
 
 **Residuo grafico accettato** — su Safari iPhone alcune righe di pulsanti si sovrappongono o cambiano posizione. Disposizione e leggibilità, in chiaro e dark adattiva, restano non verificate e sono rinviate al perfezionamento grafico. Il PASS funzionale Safari 7/7 resta valido. [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
-**Residuo G11** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Il consolidamento documentale è pubblicato e verificato. Publish Retool conserva il proprio gate. D-M05-03 ha PASS tecnico in Draft nel perimetro R01. T4 riusa T3 per il [conteggio per coppia](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#conteggio-per-coppia-in-m05t4). I casi incompleti o ambigui sono esclusi in simulazione SQL di sola lettura. Non è stato provato un rifiuto in scrittura. La Draft T1 resta distinta dalla pubblicazione.
+**Copertura M05** — D-M05-02, D-M05-05 e D-M05-06 hanno SQL R03 installato e Verify strutturale PASS storico. La Draft ibrida R01/R02 ha ottenuto PASS funzionale T2 nel perimetro UAT. Il consolidamento documentale è pubblicato e verificato. Publish Retool conserva il proprio gate. D-M05-03 ha PASS tecnico in Draft nel perimetro R01. T4 riusa T3 per il [conteggio per coppia](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#conteggio-per-coppia-in-m05t4). I casi incompleti o ambigui sono esclusi in simulazione SQL di sola lettura. Non è stato provato un rifiuto in scrittura. La Draft T1 resta distinta dalla pubblicazione.
 
 Restano fuori dalla qualificazione la genealogia avanzata e le regole di validazione proprie delle istanze. Escludere dalle derivazioni tutte le fixture sintetiche e i ruoli di prova. Nessuna pulizia eseguita o autorizzata per T4.
+
+La [prova D05](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#riscontri-d-m05-05) conferma che il cambio di partecipante sull’Operation conserva l’attribuzione del versamento NEW. Il PASS di VF-04 non copre la contabilizzazione definitiva.
+
+**Residui autonomi G11** — Restano da qualificare il metadata guidato e la gestione delle omonimie concorrenti.
 
 Altri ambiti residui:
 - metadata avanzato
@@ -1469,7 +1473,7 @@ Nel REENTRY storico non era stato assegnato un prossimo nodo.
 L'ordine di backlog precedente resta un riferimento storico. Lo snapshot N20 documenta il consolidamento N20/DOC-01. Il raccordo in apertura riporta lo stato corrente. Nessun nodo funzionale
 successivo è assegnato da questo elenco.
 
-Readiness G11 completata. Il macro-gap resta INTEGRATO PARZIALE dopo N16, N18, N20, N21, UX-06 Q2 e M05/T1, T2, T3 e T4. Lo stato e i residui sono nella voce G11.
+Readiness G11 completata. Il macro-gap resta INTEGRATO PARZIALE dopo N16, N18, N20, N21, UX-06 Q2 e il PASS complessivo M05. Lo stato e i residui sono nella voce G11.
 
 Backlog non attivato:
 1. G11 — valutare nei mandati pertinenti i residui della voce G11, inclusi omonimie concorrenti e metadata guidato.
@@ -2312,3 +2316,5 @@ v37 — 2026-12-07 — Registrata la chiusura T2 nel residuo G11, che resta INTE
 v38 — 2026-12-15 — Recepita D-M05-03 nel G11 parziale. Separati i limiti UAT dalla genealogia residua.
 
 v39 — 2026-12-20 — Aggiornati G11 e backlog dopo T4. Distinti lo scenario VF-06 coperto, i limiti di validazione e l’accettazione M05 ancora aperta.
+
+v40 — 2026-12-21 — Separata la copertura P1-02 dai residui G11 dopo il PASS M05. Precisati i limiti di D05.

@@ -1,7 +1,33 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v16
+Versione: v17
 
-DATA: 2026-12-20
+DATA: 2026-12-21
+
+## Riscontri D-M05-05
+
+**PASS integrativo del 20 dicembre 2026.** Il checkpoint della discussione operativa riporta evidenze LIVE e tre verifiche indipendenti Supabase. Il consolidamento documentale riusa questi riscontri senza ripetere il collaudo. La review conclusiva ha confermato D-M05-05, VF-04, CF-03 e M05.
+
+Su `logos_template` (`utvwefciuxtwoqvvcwel`), la risorsa PostgreSQL Retool `supabase_pg_t2` (`5f30c0db-ffe3-404c-b5ea-1ca6cbea3802`) ha usato il login `logos_retool_t2` e le routine `logos_t3.save_event`, `logos_t3.set_operation_roles` e `logos_t3.read_roles`.
+
+| Fixture · prefisso `LOGOS M05 D05 20261220` | Identificativo | Attribuzione o stato |
+| --- | --- | --- |
+| Entity A | `b5429821-61c0-4d60-b37d-dbe132567d9a` | Partecipante iniziale |
+| Entity B | `89880296-e6f7-46cd-8bbe-5493eacaa2f6` | Partecipante subentrante |
+| Operation | `92438397-c79d-47f1-a121-5a3747281398` | A → B nel ruolo `collaudo_al10_20261209_a` |
+| ANCORA | `e52d9b90-94b5-43b7-89fc-0372456e9994` | NEW, importo NULL |
+| VERSAMENTO | `5540c44b-b8b7-4683-ad96-999ac15a611d` | NEW, importo 300, unit `euro`, primaria A e partecipazione Event A |
+
+| Ora UTC | PID | Riscontro indipendente |
+| --- | --- | --- |
+| 10:57:38 | 2779166 | Prenotazione con ancora senza incasso e partecipazione Operation A. |
+| 10:57:49 | 2779167 | Versamento sulla stessa Operation con primaria A e ruolo Event A. |
+| 10:58:01 | 2779168 | A lascia il ruolo Operation e subentra B. Il versamento resta integralmente attribuito ad A. |
+
+Chiusura di A e apertura di B coincidono a `2026-12-20 10:58:01.102769 UTC`. `set_operation_roles` restituisce `changed = true`. `read_roles` conferma A nello storico e B corrente. Gli MD5 delle righe Event restano invariati al cambio di soggetto, `3c6c218c44c0f180b07540a84d4d2256` per ANCORA e `9fe9d3e6001d92e004f7faf0552a2e98` per VERSAMENTO.
+
+**Delta osservato nel collaudo** — Events 282 → 284, Operations 4 → 5, Operation roles 4 → 6, Event roles 4 → 5. Nessuna nuova Entity o Project prevista. Nessuna migrazione, modifica della Draft, Publish o cleanup. L’autorizzazione tecnica è stata utilizzata per questa prova.
+
+Il riscontro riguarda correlazione, routine applicative e persistenza degli Event NEW. Restano esclusi contabilizzazione definitiva, workflow settoriali e nuova verifica grafica. Escludere tutte le fixture sintetiche e i ruoli di prova dalle derivazioni delle istanze.
 
 ## Riscontri M05/T4
 
@@ -1869,3 +1895,5 @@ v14 — 2026-12-15 — Registrati Verify T3 e amministrazione catalogo, AL-10, r
 v15 — 2026-12-16 — Integrato lo statement di provisioning e aggiornati i percorsi effettivi di edit e salvataggio.
 
 v16 — 2026-12-20 — Registrati i riscontri M05/T4, il limite della simulazione e le fixture da escludere dalle derivazioni.
+
+v17 — 2026-12-21 — Registrata la prova integrativa D-M05-05 con identificativi, riscontri indipendenti trasferiti, impronte, conteggi e limiti.

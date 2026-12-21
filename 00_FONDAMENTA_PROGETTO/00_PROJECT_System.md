@@ -1,11 +1,13 @@
 # 00_PROJECT_System
-Versione: v19
+Versione: v20
 
-DATA: 2026-12-20
+DATA: 2026-12-21
 
 ## Partecipazioni nel Core universale
 
 D-M05-03 aggiunge a Event, Operation e Project zero o più coppie esplicite Entity e ruolo. Il significato dipende dall’ambito. La partecipazione diretta al Project descrive il contenitore anche senza un suo evento. Un’Operation può avere partecipanti già con l’ancora, prima degli incassi. L’Event registra le attribuzioni del fatto senza ereditare quelle correnti dei contenitori. Nessuna propagazione o riclassificazione delle FK primarie, di Entity.type, del parent o dell’efficacia economica.
+
+Il Core distingue la prenotazione dall’incasso. Ogni Operation persiste con almeno un Event, anche senza importo. Un Event può riferirsi a una sola Operation o restare senza legame. Le correlazioni sono esplicite, senza backfill. Il sistema protegge l’ultima ancora. Nella [prova D05](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#riscontri-d-m05-05) il cambio di partecipante sull’Operation lascia invariati primaria e ruolo del versamento NEW. Contabilizzazione definitiva e regole settoriali restano fuori dalla prova. Escludere fixture e ruoli sintetici dalle derivazioni.
 
 Il catalogo è configurabile in amministrazione. L’applicazione usa ruoli abilitati su richiesta. ASPRI e ADEXIMA restano future istanze derivate, senza ruoli precostituiti nel Core. L’utente espande la sezione solo quando serve. `confirm_event` governa anche le modifiche alle sole coppie Event. Le modifiche correnti di Project e Operation esistenti hanno comandi autonomi circoscritti al rispettivo oggetto.
 
@@ -13,9 +15,9 @@ Il catalogo è configurabile in amministrazione. L’applicazione usa ruoli abil
 
 ## Raccordo corrente — Core e gerarchie stabili
 
-M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Il Core ufficiale è 42% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
+M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Con M05 il Core raggiunge il 52% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
-Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 rimane aperta. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. D-M05-03 ha superato R01 in Draft e il consolidamento documentale T3 è pubblicato. D-M05-04 ha ottenuto il PASS tecnico-funzionale con il riuso delle partecipazioni T3 nel caso rappresentativo di VF-06. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 ha superato l’accettazione complessiva CF-03 e VF-03/04/06. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. D-M05-03 ha superato R01 in Draft e il consolidamento documentale T3 è pubblicato. D-M05-04 ha ottenuto il PASS tecnico-funzionale con il riuso delle partecipazioni T3 nel caso rappresentativo di VF-06. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 R-A2-01, G35, R2 Dirty e N22 restano distinti. Release, replica e integrazioni avanzate mantengono i propri gate.
 
@@ -1767,7 +1769,7 @@ Candidati non immediati:
 
 - PREVIEW MODEL / HINT STATE CONSOLIDATION
 - INPUT ANALYSIS MODEL / SINGLE INTERPRETATION LAYER
-- DATA STRUCTURE / ENTITY HIERARCHY — per P1-02 resta da valutare congiuntamente la copertura di T1–T4 nell’accettazione M05. Serve un mandato separato della Regia.
+- DATA STRUCTURE / ENTITY HIERARCHY — P1-02 soddisfatta per M05. G11 resta parziale per metadata guidato, omonimie concorrenti e altri residui del [Gap Register](00_PROJECT_Gap_Register.md#raccordo-corrente--g11-integrato-parziale).
 - ECONOMIC DIRECTION ADVANCED
 - ALIAS / SYNONYMS CONTROLLED MATCHING
 - MATCH CONFIDENCE / RANKING ADVANCED
@@ -2036,3 +2038,5 @@ v17 — 2026-12-07 — Raccordati chiusura M05/T2 e policy Q1 di conservazione d
 v18 — 2026-12-15 — Integrate le partecipazioni facoltative e i confini della conferma unica. D-M05-04 resta residua.
 
 v19 — 2026-12-20 — Precisate le relazioni Project–Entity con ruolo, la responsabilità del database e i confini tra capacità comune, configurazione e validazione settoriale in T4.
+
+v20 — 2026-12-21 — Raccordati il PASS M05 e la separazione fra ruolo Operation e attribuzione Event. Distinti i residui G11.
