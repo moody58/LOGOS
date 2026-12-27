@@ -1,11 +1,29 @@
-# 01_LOGOS_Input_System_v28
-Versione: v28
+# 01_LOGOS_Input_System_v29
+Versione: v29
 
-DATA: 2026-12-16
+DATA: 2026-12-26
+
+## Misura e data
+
+**Una misura per Event.** Il parser R08 conserva il testo, estrae alternative e segnala problemi. Il risolutore in `preview_analysis_state` applica la scelta di Tipo e confronta i valori precedenti. In presenza di euro e durata, scegliere il tipo che individua una sola alternativa. Registrare separatamente il resto indicato in Sintesi. Se più importi competono, precisare un totale o separare i fatti. Il sistema non crea un secondo Event.
+
+| Input o situazione | Esito da controllare |
+| --- | --- |
+| Speso 12,34565 euro il 4 aprile 2026 | Spesa, 12,3457 euro. Oltre quattro decimali effettivi si applica HALF_UP con avviso. Il punto può separare le migliaia in formato italiano. |
+| Incassato 12,3456 euro | Incasso positivo, senza inversione di segno. Zero, segni espliciti riconosciuti e quantità non valide richiedono correzione. |
+| 2h30 rendering oppure 2h 30 minuti al rendering | Tempo, 150 minuti. Sono ammessi solo totali interi positivi. |
+| 2h 30 rendering, secondi residui o centesimi separati | Chiarire la quantità. Ignorare il residuo rischia di cambiare il valore. |
+| Non ho incassato 300 euro | Evento informativo. Nessuna entrata. Per una direzione incompatibile con una modifica esplicita, correggere il testo o il tipo. |
+
+La data del fatto è civile in Europe/Rome. Una sola data esplicita valida prevale. Più date richiedono chiarimento. «Senza data» indica NULL. Solo alla creazione, se manca, si propone oggi in modo visibile. Mostrare l’anno, verificare date relative o inferite, precisare quelle ambigue. La data futura è ammessa al passaggio a WRITTEN solo per Evento.
+
+In modifica `select1` parte dal tipo memorizzato, anche NULL. Se testo e genere della data coincidono, resta il giorno salvato anche al cambio d’anno. Rimuovere una data esplicita può lasciare NULL. Il risolutore conserva valore esatto e unità se le alternative sono invariate oppure se tipo, unità e unica fonte primaria restano identificabili e invariati. In questo modo cambiare la sola misura secondaria può preservare anche un valore primario NULL. Nessuna conversione retroattiva. La copertura riguarda i casi provati.
+
+[Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) · [Sintesi e avvisi](06_LOGOS_View_Preview_System.md#sintesi-m06) · [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 
 ## Input con partecipazioni facoltative
 
-In Home la sezione Event è chiusa all’ingresso. La registrazione con zero coppie non richiede nuovi campi o conferme. L’utente espande il pannello per leggere o aggiungere più coppie. Sceglie Entity e ruolo, poi aggiunge la coppia completa. Le sole scelte nelle Select non sono una partecipazione. La stessa Entity può comparire con ruoli differenti. Una riga si rimuove per identità della coppia, indipendentemente dall’Entity primaria.
+In Home la sezione Event è chiusa all’ingresso. La registrazione con zero coppie non richiede conferme sulle partecipazioni. Restano i controlli M06. L’utente espande il pannello per leggere o aggiungere più coppie. Sceglie Entity e ruolo, poi aggiunge la coppia completa. Le sole scelte nelle Select non sono una partecipazione. La stessa Entity può comparire con ruoli differenti. Una riga si rimuove per identità della coppia, indipendentemente dall’Entity primaria.
 
 | Stato della bozza | Effetto sulla conferma |
 | --- | --- |
@@ -21,6 +39,8 @@ Un errore del catalogo facoltativo non introduce un requisito per l’input ordi
 Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
 
 ## Contratto finale Q2 — analisi correlata
+
+**Ambito Q2.** Restano la correlazione e il controllo di freschezza. Per i campi economici e temporali prevale [Misura e data](#misura-e-data).
 
 `input_home` è il testo UX; `input_raw` è l’adapter tecnico. La validità funzionale richiede testi esattamente concordi, revisione/epoch, ID richiesta, contesto view/edit/evento originale e cataloghi coerenti. `trigger_parse_debounced` congela questi ingressi, invoca parser, Project, Entity e Command Intent canonici con `analysis_request`, verifica ogni `__logosRequestId`, poi calcola la suggestion con i risultati della stessa esecuzione. Pubblica un solo bundle completo `ui_state.analysis` e il compatibile `ui_state.parsed`. Il vecchio Success publisher di `parse_input_controlled` è assente (`events=[]`).
 
@@ -51,6 +71,8 @@ Lato input, `create_suggestion_state` continua a proporre l'azione senza creare 
 **Fonte:** checkpoint N18 Apply statico, Apply/collaudo T1–T4, T1B e linting 5–6 novembre 2026; provenienze N16/A4 e N17 separate. Nella revisione DOC-01 del 9 novembre sono stati riletti in sola lettura gli otto handler e create_anagrafica nella Draft salvata. Nessun nuovo collaudo, Run/Test/Save/Publish o lettura Supabase.
 
 ------------------------------------------------
+> **Lettura delle revisioni precedenti.** Fino a «Q2 — sorgenti finali di competenza» le configurazioni, i test e gli esempi di parser, Sintesi e salvataggio anteriori a M06 descrivono le rispettive revisioni. I riferimenti a “corrente” e “attivo” in quelle fotografie valgono alla data della prova. Per queste funzioni seguire il [contratto M06](#misura-e-data) e i raccordi M06 indicati nel testo.
+
 SCOPO DEL DOCUMENTO
 ------------------------------------------------
 
@@ -219,16 +241,15 @@ Il dettaglio completo resta qui e nei documenti canonici collegati.
 PRINCIPI FONDANTI
 ------------------------------------------------
 
-1. INPUT NON BLOCCANTE
+1. INPUT LIBERO E CONFERMA
 
-L’utente deve sempre poter inserire un evento.
+Il testo è libero. La bozza può essere incompleta. Le ambiguità riconosciute che impediscono la risoluzione e i conflitti di versione fermano la conferma.
 
 ---
 
-2. SALVARE > CORREGGERE
+2. BOZZE INCOMPLETE
 
-È preferibile salvare un dato imperfetto
-piuttosto che bloccare l’inserimento.
+Conservare il testo e completare il NEW prima dell’approvazione.
 
 ---
 
@@ -255,7 +276,7 @@ Il sistema suggerisce, l’utente decide.
 
 I dati del payload sono costruiti soltanto da confirm_event:
 
-- amount / unit / event_date → snapshot.parsed catturato e validato;
+- amount, unit ed event_date provengono dal risultato m06 correlato allo snapshot valido.
 - type → select1.value; raw_input → input_raw.value, coerenti con snapshot/contesto;
 - project_id / entity_id → finalAssociationId sulla proiezione IAR e sulle scelte contestuali.
 - reference_id → intenzione esplicita, riferimento originale in edit e UUID scelto o generato secondo il ramo. L’edit ordinario preserva il riferimento e lo omette dal body.
@@ -801,7 +822,7 @@ feedback_mode
 
 label / sintesi (preview)
 → derivato UI (non persistito)
-→ allineato visualmente a analysis_snapshot.parsed per amount/unit/date
+- amount, unit ed event_date provengono dal risultato m06 correlato allo snapshot valido.
 → mostra durata normalizzata in forma umana + hint tecnico
 → mostra/supporta type tramite select1
 → legge project_state/entity_state per hint e highlight matching
@@ -1627,7 +1648,7 @@ Proiezione compatibile con amount/unit/event_date, pubblicata dall’orchestrato
 
 ui_state.analysis contiene ID richiesta, revisione, raw, contesto, status complete, cataloghi e risultati parser/Project/Entity/Command/suggestion. analysis_revision e i controlli correnti ne qualificano l’uso; lo schema iniziale di ui_state è riportato esattamente nella configurazione Q2 in appendice. Analisi null o non corrente non consente una nuova associazione eccezionale.
 
-parsed non incorpora type, matching o decisioni: Tipo rimane la scelta canonica corrente; IAR compone le associazioni e confirm_event risolve gli UUID finali. La creazione anagrafica canonica aggiorna cataloghi/selezione e riavvia il raccordo di analisi negli handler finali conservati in Architecture. Non modifica il corpo del parser per inventare risultati.
+Il parser può proporre type. La scelta in select1 viene verificata e riportata nel tipo risolto da M06. IAR compone le associazioni e confirm_event risolve gli UUID finali.
 
 
 
@@ -2028,7 +2049,7 @@ event_date
 
 REGOLE:
 
-✔ parsing non blocca
+Il testo è libero. La bozza può essere incompleta. Le ambiguità riconosciute che impediscono la risoluzione e i conflitti di versione fermano la conferma.
 ✔ parsing può fallire
 ✔ parsing può essere parziale
 ✔ parsing non interpreta semanticamente l’evento
@@ -2193,7 +2214,7 @@ ESEMPI:
 1,5 ore → amount 90, unit minuti
 1 ora e 15 minuti → amount 75, unit minuti
 2h30 → amount 150, unit minuti
-2 ore 30 → amount 150, unit minuti
+A fine testo, `2 ore 30` e `2 h 30` indicano 150 minuti. Se segue un termine come in `2 ore 30 rendering`, la cifra potrebbe essere un conteggio. R08 chiede di chiarire. Usare `2h30 rendering` o `2h 30 minuti al rendering`.
 €20 → amount 20, unit euro
 1.500,50 euro → amount 1500.5, unit euro
 
@@ -2241,7 +2262,7 @@ ESEMPI:
 
 pizza 20 euro → 20 / euro
 2 ore lavoro → 120 / minuti
-2 ore 30 → 150 / minuti
+2 ore 30 a fine testo → 150 minuti
 1 ora e 15 minuti → 75 / minuti
 2h30 rendering → 150 / minuti
 villa 2 mario → null / null
@@ -2387,9 +2408,9 @@ Durate composte:
 1 ora e 15 minuti → amount 75, unit minuti
 1 ora 15 minuti → amount 75, unit minuti
 2 ore e 30 minuti → amount 150, unit minuti
-2 ore 30 → amount 150, unit minuti
+2 ore 30 a fine testo → 150 minuti
 2h30 → amount 150, unit minuti
-2 h 30 → amount 150, unit minuti
+2 h 30 a fine testo → 150 minuti
 
 ------------------------------------------------
 CASI NON CONVERTITI AUTOMATICAMENTE
@@ -2404,7 +2425,6 @@ Non vengono convertiti automaticamente:
 - mezza giornata
 - parole numeriche tipo “due ore”
 - forme colloquiali tipo “un paio d’ore”
-- 2h e mezza
 
 Motivo:
 
@@ -2437,29 +2457,11 @@ Nella versione finale Q2 `parse_input_controlled.template.events=[]`: non pubbli
 
 DATE PARSING
 
-Formati supportati:
+In creazione la data civile segue Europe/Rome. `6/4/26` indica il 6 aprile 2026. Per `4 aprile` si propone l’anno corrente e si segnala l’inferenza. Ieri, oggi e domani sono relativi al giorno locale. `senza data` indica NULL. In assenza di indicazioni si propone oggi soltanto per un nuovo Event. Più date, `6/4` e `4 aprile 26` richiedono chiarimento. In modifica la data invariata resta quella salvata.
 
-6/4/26
-06/04/2026
-4 aprile
+La Sintesi M06 mostra il testo integrale, l’anno e la misura risolta. Per gli euro usa la virgola, almeno due decimali e le ulteriori cifre significative del valore, senza separatore delle migliaia. Esempi validi sono 1500,50 € e 12,3456 €. Una durata di 150 minuti appare come 150 minuti.
 
-Output:
-
-YYYY-MM-DD
-
-Esempi:
-
-6/4/26 → 2026-04-06
-4 aprile → 2026-04-04
-
-Non supportati:
-
-oggi
-domani
-ieri
-prossima settimana
-date relative
-intervalli date
+**Ambito storico.** I dettagli del renderer base che seguono precedono la Sintesi M06.
 
 LABEL / SINTESI (RUNTIME)
 
@@ -2496,8 +2498,8 @@ hint durata ambigua per giorni/settimane
 AGGIORNAMENTO PREVIEW ALIGNMENT BASE:
 
 ✔ formattazione italiana amount implementata nella sintesi
-✔ euro mostrato con due decimali
-✔ grouping migliaia visuale
+✔ euro con almeno due decimali nella Sintesi M06
+✔ nessun raggruppamento delle migliaia in amountLabel M06
 ✔ ore/minuti visualizzati coerentemente
 ✔ singolare/plurale unit gestito
 ✔ label cleaning aggiornato
@@ -2517,7 +2519,7 @@ AGGIORNAMENTO DURATION NORMALIZATION BASE:
 ESEMPI:
 
 1.500,50 euro materiale
-→ 1.500,50 € • materiale
+Esempio storico della Sintesi precedente a M06 — → 1.500,50 € • materiale
 
 1500 euro materiale
 → 1.500,00 € • materiale
@@ -3069,11 +3071,11 @@ AGGIORNAMENTO PREVIEW ALIGNMENT BASE:
 
 ✔ amount formattato in stile italiano
 ✔ euro visualizzato con simbolo €
-✔ euro visualizzato con due decimali
-✔ migliaia visualizzate correttamente
+La Sintesi M06 mostra il testo integrale, l’anno e la misura risolta. Per gli euro usa la virgola, almeno due decimali e le ulteriori cifre significative del valore, senza separatore delle migliaia. Esempi validi sono 1500,50 € e 12,3456 €. Una durata di 150 minuti appare come 150 minuti.
+✔ il separatore delle migliaia può comparire nel testo di ingresso
 ✔ ore/minuti visualizzati coerentemente
 ✔ singolare/plurale unit gestito
-✔ label cleaning coerente con amount/unit già rappresentati
+✔ testo originale visibile in Sintesi
 ✔ date separate correttamente dalla descrizione
 ✔ highlight locale non interferisce più con unità tecniche
 
@@ -3086,7 +3088,7 @@ unit: euro
 
 Preview:
 
-1.500,50 €
+Esempio storico della Sintesi precedente a M06 — 1.500,50 €
 
 DB:
 
@@ -3149,7 +3151,7 @@ raw_input:
 
 Preview:
 
-2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — 2 ore 30 minuti • rendering
 Normalizzato: 150 minuti
 
 DB:
@@ -3169,7 +3171,7 @@ AGGIORNAMENTO TYPE CLASSIFICATION BASE:
 Esempio:
 
 2h30 rendering
-→ preview durata: 2 ore 30 minuti
+Esempio storico della Sintesi precedente a M06 — → preview durata: 2 ore 30 minuti
 → select1: Tempo
 → DB: type Tempo, amount 150, unit minuti
 
@@ -3687,13 +3689,13 @@ Il normale pulsante delega il solo begin a confirm_event. Non costruisce il payl
 Il coordinatore `confirm_event` cattura snapshot corrente, fingerprint e contesto di correlazione, valida le scelte e costruisce il payload comune. Mantiene lock, guardia sui comandi freschi in edit e preflight. Una FK storica invariata resta valida; per una nuova associazione si richiede ACTIVE oppure consenso esplicito per un candidato INACTIVE univoco ammesso. «Non collegare» produce null per l’associazione anagrafica in decisione e lascia intatte le altre FK valide. Stato NULL e ambiguità restano esclusi dall’eccezione INACTIVE.
 
 - **Inserimento ordinario**. `insert_event` (REST) crea un NEW. Il body include `reference_id` solo se l’utente sceglie un’operazione esistente.
-- **Modifica del solo contenuto**. `update_event` (REST) filtra su ID e NEW e omette `reference_id` dal body.
-- **Apertura di un’operazione**. `t2_start_operation` (PostgreSQL) crea l’operazione e il primo NEW oppure usa come ancora il NEW in modifica, con ID catturato e riferimento precedente atteso, NULL incluso. Il riscontro rilegge evento e operazione.
+- **Storico T2.** **Modifica del solo contenuto**. `update_event` (REST) filtra su ID e NEW e omette `reference_id` dal body.
+- **Storico T2.** **Apertura di un’operazione**. `t2_start_operation` (PostgreSQL) crea l’operazione e il primo NEW oppure usa come ancora il NEW in modifica, con ID catturato e riferimento precedente atteso, NULL incluso. Il riscontro rilegge evento e operazione.
 - **Modifica del solo legame**. `t2_set_event_reference` (PostgreSQL) collega, sostituisce o rimuove il riferimento del NEW usando ID e riferimento precedente atteso. Il riscontro rilegge l’evento.
-- **Modifica combinata R02**. `t2_patch_event` (PostgreSQL) aggiorna contenuto e legame del NEW con riferimento precedente atteso, NULL incluso. Un `event_id: null` indica zero righe aggiornate. Il riscontro rilegge ID, NEW, contenuto e riferimento.
-- **Partecipazioni T3**. Se cambiano le coppie Event o si apre un’Operation con coppie, `t3_save_event` sostituisce il ramo ordinario o T2 pertinente. Riscontro dei campi esatti, del legame e degli insiemi coinvolti.
+- **Storico T2.** **Modifica combinata R02**. `t2_patch_event` (PostgreSQL) aggiorna contenuto e legame del NEW con riferimento precedente atteso, NULL incluso. Un `event_id: null` indica zero righe aggiornate. Il riscontro rilegge ID, NEW, contenuto e riferimento.
+- **Percorso M06**. In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. T3 copre anche coppie modificate, ruoli in apertura e insert ordinari con perdita di precisione. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 
-Un comando puro segue il flusso Command Intent. Se un comando fresco dello snapshot coincide con l’input normalizzato in edit, il coordinatore ferma la conferma e mantiene l’edit. Un edit senza variazioni di testo, Tipo, FK anagrafiche o correlazione, senza delta delle coppie Event e senza apertura di un’operazione segue il no-op e torna alla lista eventi. In questi casi la conferma non scrive eventi.
+Un comando puro segue il flusso Command Intent. Se un comando fresco dello snapshot coincide con l’input normalizzato in edit, il coordinatore ferma la conferma e mantiene l’edit. Un edit senza variazioni di testo, Tipo, misura, unità, data, FK anagrafiche o correlazione, senza delta delle coppie Event e senza apertura di un’operazione segue il no-op e torna alla lista eventi. In questi casi la conferma non scrive eventi.
 
 L’invio precede reset e feedback. Fallimento o esito non verificato non autorizzano retry automatici. Dopo salvataggio risolto: reset input/Select, feedback, refresh events_new, reset helper edit e ritorno contestuale dopo 1800 ms sotto epoch. La fonte integrale unica di questa logica è il [sorgente di confirm_event](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event). Nessun Success handler UI duplicato sugli endpoint.
 
@@ -3879,7 +3881,7 @@ Il codice runtime effettivo di button_input_confirm è stato aggiornato per:
 
 Regola:
 
-Gli estratti precedenti conservano la fase pre-Q2. Per l’analisi resta valido il contratto Q2. Per il salvataggio e le proprietà modificate valgono il [sorgente corrente di confirm_event](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) e il [registro T3](LOGOS_RETOOL_RUNTIME_REAL.md#cablaggio-corrente-t3).
+Il contratto Q2 governa la freschezza. Parser, scelta e dati effettivi seguono M06. [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) · [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 Il feedback_summary è solo UI temporanea e non viene salvato nel DB.
 
 Risultato:
@@ -4035,7 +4037,7 @@ Caratteristiche:
 ✔ insert ammesso soltanto con snapshot/readiness, decisioni richieste e controlli finali conformi; nessuna associazione è obbligatoria in sé
 ✔ le protezioni DB lifecycle/accesso documentate nelle madri hanno un ruolo distinto dalle guardie UI
 ✔ nessuna label persistita
-✔ amount coerente con snapshot.parsed catturato e validato
+- amount, unit ed event_date provengono dal risultato m06 correlato allo snapshot valido.
 ✔ unit coerente con snapshot.parsed catturato e validato
 ✔ raw_input preservato
 ✔ type salvato in events.type
@@ -4095,9 +4097,9 @@ acquisto 50 euro materiale nuovo
 → unit euro
 → status NEW
 
-UPDATE FLOW — MODIFICA REST DEL SOLO CONTENUTO
+UPDATE FLOW — PERCORSO REST STORICO ANTERIORE A M06
 
-`update_event` usa l’ID originale e `status=eq.NEW` e omette il riferimento. In assenza di delta T3, i percorsi di sola correlazione, apertura a partire dal NEW e modifica combinata seguono il [Lifecycle T2](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2).
+In modifica prevale T3 per contenuto o apertura. Il solo legame senza altri delta usa T2. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 
 Payload:
 
@@ -4247,7 +4249,7 @@ modificato
 Regole:
 
 created_at / updated_at normalizzati in modo robusto
-date DB trattate coerentemente come UTC
+Distinguere i timestamp tecnici dalla data civile del fatto in Europe/Rome.
 updated_at vicino a created_at non viene considerato modifica reale
 evento mai modificato → creato
 evento modificato realmente → modificato
@@ -4272,7 +4274,7 @@ GESTIONE ERRORI
 
 ✔ errori UI gestiti tramite feedback state
 ✔ nessun blocco runtime
-✔ parsing non blocca
+Il testo è libero. La bozza può essere incompleta. Le ambiguità riconosciute che impediscono la risoluzione e i conflitti di versione fermano la conferma.
 ✔ input resta modificabile
 
 TIPI:
@@ -5012,13 +5014,17 @@ PARSER / PREVIEW:
 
 2h30 rendering
 → parsed: amount 150, unit minuti
-→ preview: 2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — → preview: 2 ore 30 minuti • rendering
 → hint: Normalizzato: 150 minuti
+
+Prova storica precedente a R08. In questo esempio la parola dopo la cifra separata richiede chiarimento in R08.
 
 2 h 30 rendering
 → parsed: amount 150, unit minuti
 → preview: 2 ore 30 minuti • rendering
 → hint: Normalizzato: 150 minuti
+
+Prova storica precedente a R08. In questo esempio la parola dopo la cifra separata richiede chiarimento in R08.
 
 2 ore 30 rendering
 → parsed: amount 150, unit minuti
@@ -5244,7 +5250,7 @@ nessuna modifica necessaria al reset select1.
 PREVIEW ALIGNMENT BASE:
 
 1.500,50 euro materiale
-→ 1.500,50 € • materiale
+Esempio storico della Sintesi precedente a M06 — → 1.500,50 € • materiale
 
 1500 euro materiale
 → 1.500,00 € • materiale
@@ -5855,8 +5861,8 @@ settimane non convertite automaticamente
 giornata / mezza giornata non normalizzate
 parole numeriche tipo “due ore” non supportate
 forme colloquiali tipo “un paio d’ore” non supportate
-2h e mezza non supportato
-date relative non supportate
+2h e mezza indica 150 minuti.
+Ieri, oggi e domani sono gestiti con avviso.
 parsing semantico non implementato
 
 NORMALIZATION:
@@ -6081,6 +6087,8 @@ Le evoluzioni future collegate all’input devono restare in:
 ## Q2 — sorgenti finali di competenza
 
 Trascrizioni integrali dai file effettivi, non candidate storiche o nuovo codice. Gli hash si riferiscono ai file sorgente UTF-8/LF nel pacchetto di review: per estrarli dal Markdown CRLF normalizzare soltanto EOL del contenitore. Non eliminare spazi iniziali/finali del codice. Provenienza dettagliata nel registro Runtime e nel manifest del lotto. Le descrizioni storiche precedenti non sostituiscono queste proprietà finali.
+
+**Archivio Q2.** Per le proprietà sostituite vedere il [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06).
 
 ### q2-source-parse-input-controlled-query
 
@@ -6508,6 +6516,8 @@ return snapshot;
 ```
 
 ### q2-source-input-analysis-result-funcbody
+
+**Archivio Q2.** Per le proprietà sostituite vedere il [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06).
 
 `input_analysis_result.template.funcBody` — sorgente integrale. SHA-256 UTF-8/LF `c3ae149722b45ce64325f18af44a22d6ec2ebfb6d850623f00f87f1507920532`, 15093 byte.
 
@@ -7902,6 +7912,8 @@ setTimeout(() => { if (window.__logosAnalysisEpoch === epoch) input_home.focus()
 
 ### q2-source-select1-value
 
+**Archivio Q2.** Per le proprietà sostituite vedere il [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06).
+
 `select1.template.value` — sorgente integrale. SHA-256 UTF-8/LF `321f51a11f027fee961ec3cba6f2a61c2e141a539e8b3fe6d84f12b4dea79289`, 3153 byte.
 
 ```js
@@ -8814,3 +8826,5 @@ v26 — 2026-12-07 — Consolidamento M05/T2. Disabled, ingressi edit/input/canc
 v27 — 2026-12-15 — Integrate bozze Event e apertura Operation, confronto delle coppie, guardie e reset T3.
 
 v28 — 2026-12-16 — Allineati i controlli Disabled e le invalidazioni di input, modifica, navigazione e annullamento ai sorgenti T3.
+
+v29 — 2026-12-26 — Recepiti parser R08, scelta della misura, data civile e conservazione per campo.

@@ -1,7 +1,23 @@
 # 04_LOGOS_Retool_Architecture
-Versione: v37
+Versione: v38
 
-DATA: 2026-12-16
+DATA: 2026-12-26
+
+## Instradamento M06
+
+Nella Draft Classic la stessa analisi precede tutti i rami. Il parser finale R08 alimenta lo snapshot. `preview_analysis_state` incorpora il risolutore, poi `input_analysis_result` espone m06 alla Sintesi e al coordinatore. Il coordinatore verifica richiesta, revisione, testo, tipo selezionato e readiness di `input_analysis_result.value.m06`. Da questo risultato prende raw_input, type, amount, unit ed event_date. Le FK derivano da `finalAssociationId` dopo le decisioni contestuali.
+
+Le GET manuali senza cache `verify_projects_m06` e `verify_entities_m06` su `supabase_api_secure_test` verificano i riferimenti senza azzerare le Select con un refresh dei cataloghi. Il coordinatore verifica contesto, fingerprint e consenso prima della mutazione. `events_new` espone `t3_amount_exact:amount::text` per confrontare la preimage senza perdere cifre.
+
+| Priorità | Condizione | Percorso |
+| --- | --- | --- |
+| 1 | Coppie Event cambiate, ruoli in apertura, modifica del contenuto o apertura da NEW, oppure perdita di precisione nel passaggio a Number per insert ordinario | `t3_save_event` con controllo dei campi e dei ruoli pertinenti |
+| 2 | Nessun cambiamento in edit | No-op senza mutazione |
+| 3 | Apertura da nuovo input senza coppie | `t2_start_operation` |
+| 4 | Solo riferimento del NEW | `t2_set_event_reference` |
+| 5 | Altra creazione ordinaria | `insert_event` |
+
+`reference_id` identifica Operation. Le combinazioni incompatibili o prive di preimage attendibile fermano il ramo. I riscontri distinguono Event, Operation e partecipazioni. Il confronto T3 sul salvataggio non estende le sue garanzie alla RPC di stato. [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) · [Conferma e incertezze](03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
 ## Partecipazioni nella Draft
 
@@ -20,7 +36,7 @@ La Draft aggiunge quattro pannelli in pagina al layout condiviso desktop/mobile.
 
 Il [registro dei componenti T3](#componenti-e-posizioni-t3) esplicita gerarchie, identificativi, posizioni e proprietà native aggiornate.
 
-**Fotografia editoriale del 20 novembre 2026.** La rettifica Q2/STEP 4 era in PREPARE alla data della nota e riguardava i raccordi e i confini degli snapshot. Per lo stato corrente della Draft vedere il raccordo T3, il contratto ibrido T2 e Retool Runtime.
+Il raccordo Q2 del 20 novembre e le configurazioni T2/T3 documentano le rispettive revisioni. Per le proprietà cambiate prevale il [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06).
 
 <a id="m05t2--contratto-applicativo-candidato-per-r03"></a>
 
@@ -492,6 +508,8 @@ Save. Non si attesta l'equivalenza funzionale delle due normalizzazioni
 senza qualificare l'interpretazione della stringa nel valutatore Retool.
 I PASS storici restano riferiti ai casi provati; nessuna correzione
 applicativa, nuova prova o nuovo nodo è autorizzato da questo rilievo.
+
+> **Lettura delle revisioni precedenti.** Fino a «Revisioni precedenti v25/v24» le configurazioni, i test e gli esempi di parser, Sintesi e salvataggio anteriori a M06 descrivono le rispettive revisioni. I riferimenti a “corrente” e “attivo” in quelle fotografie valgono alla data della prova. Per queste funzioni seguire il [contratto M06](#instradamento-m06) e i raccordi M06 indicati nel testo.
 
 ## Snapshot storico — confine Retool/Supabase dopo l'hardening (27 ottobre 2026)
 
@@ -1199,13 +1217,13 @@ UI = funzione dello stato
 
 Stato dati:
 
-analysis_snapshot.parsed validato è la fonte corrente per:
+Il risultato m06 validato fornisce i valori effettivi dei campi seguenti
 
 amount
 unit
 event_date
 
-select1.value è la fonte runtime per:
+La scelta verificata in select1 determina il campo seguente
 
 type
 
@@ -1214,12 +1232,12 @@ Usato da:
 preview
 confirm_event (builder delegato dal pulsante)
 insert_event
-update_event
+update_event (storico). M06 usa t3_save_event per modificare il contenuto del NEW.
 
 Nota:
 
-analysis_snapshot.parsed alimenta amount/unit/event_date; ui_state.parsed è il mirror compatibile dello stesso publish.
-select1.value alimenta type.
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
+La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 
 project_state / entity_state alimentano il matching project/entity.
 
@@ -1229,8 +1247,8 @@ select_entity.value alimenta la selezione Entity ordinaria/storica nella proiezi
 
 Fonti controllate aggiornate:
 
-- amount / unit / event_date → snapshot.parsed catturato e validato
-- type → select1.value
+- amount / unit / event_date → input_analysis_result.value.m06
+- type → tipo risolto in m06
 - matching project/entity → project_state / entity_state
 - project_id → finalAssociationId("project") nel coordinatore
 - entity_id → finalAssociationId("entity") nel coordinatore
@@ -2121,7 +2139,7 @@ perché indicano solo che nel DB esistono record più specifici, non che l’inp
 Caratteristiche:
 
 ✔ preview rappresenta i dati principali parsati
-✔ preview legge amount/unit/event_date da ui_state.parsed
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 ✔ preview visualizza amount/unit in formato italiano
 
 ✔ preview non modifica DB
@@ -2156,11 +2174,11 @@ Preview Alignment Base:
 
 ✔ completato  
 ✔ formattazione italiana amount implementata nella sintesi  
-✔ euro visualizzato con due decimali  
-✔ grouping migliaia visuale  
+La Sintesi M06 mostra il testo integrale, l’anno e la misura risolta. Per gli euro usa la virgola, almeno due decimali e le ulteriori cifre significative del valore, senza separatore delle migliaia. Esempi validi sono 1500,50 € e 12,3456 €. Una durata di 150 minuti appare come 150 minuti.
+✔ migliaia ammesse nel testo di ingresso
 ✔ ore/minuti visualizzati coerentemente  
 ✔ singolare/plurale unit gestito  
-✔ rimozione amount/unit dalla label migliorata  
+✔ testo originale visibile nella Sintesi M06
 ✔ bug "minuti" → "uti" risolto  
 ✔ separatore data/descrizione uniformato  
 ✔ unità tecniche escluse dall'highlight locale  
@@ -2168,7 +2186,7 @@ Preview Alignment Base:
 ✔ hint normalizzazione durata introdotto  
 ✔ hint durata ambigua introdotto  
 
-Type Classification Base:
+Storico precedente a M06 — Type Classification Base:
 
 ✔ completata  
 ✔ select1 allineato a ui_state.parsed.unit  
@@ -2180,7 +2198,7 @@ Type Classification Base:
 ✔ scelta manuale utente preservata  
 ✔ type salvato in events.type tramite confirm flow  
 ✔ insert_event salva type  
-✔ update_event aggiorna type  
+✔ T3 aggiorna il tipo del NEW in M06
 
 Nota:
 
@@ -2200,7 +2218,7 @@ Esempio:
 2h30 rendering
 → ui_state.parsed.amount = 150
 → ui_state.parsed.unit = minuti
-→ preview = 2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — → preview = 2 ore 30 minuti • rendering
 → hint = Normalizzato: 150 minuti
 
 Type:
@@ -2517,7 +2535,7 @@ ui_state.parsed:
 
 mantiene il mirror compatibile dell’analisi pubblicata. Preview e conferma dei flussi T2 e T3 usano lo snapshot correlato e corrente
 
-select1:
+Storico precedente a M06 — select1:
 
 riceve indirettamente il segnale da ui_state.parsed.unit
 alimenta type classification base
@@ -2540,8 +2558,8 @@ restano fonte finale salvabile per project_id/entity_id
 Principio:
 
 input_home = fonte UX
-ui_state.parsed = fonte dati strutturati amount/unit/event_date
-select1.value = fonte type
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
+La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 project_state/entity_state = fonte minima matching
 create_suggestion_state = fonte suggestion project/entity
 command_intent_state = fonte command intent controllata
@@ -2573,7 +2591,7 @@ Risultato:
 ✔ input e salvataggio allineati
 ✔ durate certe ore/minuti normalizzate in minuti
 ✔ raw_input durata preservato
-✔ type classification base allineata a parsed.unit
+Storico precedente a M06 — ✔ type classification base allineata a parsed.unit
 ✔ type salvato in events.type
 ✔ match state live in create flow  
 ✔ match state live in edit flow  
@@ -2755,7 +2773,7 @@ Non sono stati modificati:
 - save flow
 - DB
 
-PARSING FLOW + NORMALIZATION BASE + DURATION NORMALIZATION
+Storico precedente a M06 — PARSING FLOW + NORMALIZATION BASE + DURATION NORMALIZATION
 
 Nota canonica:
 
@@ -2880,7 +2898,7 @@ Conversioni validate:
 1,5 ore → amount 90, unit minuti
 1 ora e 15 minuti → amount 75, unit minuti
 2h30 → amount 150, unit minuti
-2 ore 30 → amount 150, unit minuti
+A fine testo, `2 ore 30` e `2 h 30` indicano 150 minuti. Se segue un termine come in `2 ore 30 rendering`, la cifra potrebbe essere un conteggio. R08 chiede di chiarire. Usare `2h30 rendering` o `2h 30 minuti al rendering`.
 90 minuti → amount 90, unit minuti
 
 AMOUNT NORMALIZATION:
@@ -2908,7 +2926,7 @@ LIMITI:
 ⚠ giornata / mezza giornata non normalizzate
 ⚠ parole numeriche tipo “due ore” non supportate
 ⚠ forme colloquiali tipo “un paio d’ore” non supportate
-⚠ 2h e mezza non supportato
+✔ 2h e mezza indica 150 minuti in R08
 ⚠ parsing non semantico
 ✔ type classification base consolidata nello STEP 6.3
 ⚠ type classification avanzata non implementata
@@ -3769,7 +3787,7 @@ Valori reali disponibili:
 - Incasso
 
 ------------------------------------------------
-LOGICA ATTUALE
+LOGICA STORICA ANTERIORE A M06
 ------------------------------------------------
 
 Fonte primaria per Tempo:
@@ -3811,7 +3829,7 @@ SPESA:
 
 Regola:
 
-euro + keyword controllate di uscita
+Storico precedente a M06 — euro + keyword controllate di uscita
 → Spesa
 
 Keyword base:
@@ -4191,7 +4209,7 @@ Caratteristiche:
 ✔ non salva dati
 ✔ supporta correzione utente
 ✔ mostra dati principali
-✔ legge amount/unit/event_date da ui_state.parsed
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 ✔ visualizza amount/unit in formato italiano
 ✔ visualizza durata normalizzata in forma umana
 ✔ mostra valore tecnico normalizzato come hint
@@ -4230,9 +4248,9 @@ formatDurationMinutesIT
 Comportamento:
 
 - euro → simbolo €
-- euro → due decimali
-- amount euro con grouping migliaia
-- ore/minuti → massimo due decimali
+La Sintesi M06 mostra il testo integrale, l’anno e la misura risolta. Per gli euro usa la virgola, almeno due decimali e le ulteriori cifre significative del valore, senza separatore delle migliaia. Esempi validi sono 1500,50 € e 12,3456 €. Una durata di 150 minuti appare come 150 minuti.
+- nessun separatore delle migliaia nel valore mostrato
+- durate canoniche in minuti interi
 - virgola italiana nei decimali
 - singolare/plurale unit gestito
 
@@ -4242,7 +4260,7 @@ Esempi:
 → 1.500,00 € • materiale
 
 1.500,50 euro materiale
-→ 1.500,50 € • materiale
+Esempio storico della Sintesi precedente a M06 — → 1.500,50 € • materiale
 
 1ora lavoro
 → 1 ora • lavoro
@@ -4260,7 +4278,7 @@ Esempi:
 → Normalizzato: 75 minuti
 
 2h30 rendering
-→ 2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — → 2 ore 30 minuti • rendering
 → Normalizzato: 150 minuti
 
 2 giorni rendering
@@ -4285,7 +4303,7 @@ ui_state.parsed.unit:
 euro
 
 preview:
-1.500,50 €
+Esempio storico della Sintesi precedente a M06 — 1.500,50 €
 
 DB:
 amount 1500.5
@@ -4307,7 +4325,7 @@ ui_state.parsed.unit:
 minuti
 
 preview:
-2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — 2 ore 30 minuti • rendering
 
 hint:
 Normalizzato: 150 minuti
@@ -4459,13 +4477,13 @@ La preview non usa più detection locale come fonte decisionale matching.
 
 <a id="conferma-nella-draft"></a>
 
-CONFIRM FLOW — DRAFT T3
+CONFIRM FLOW — DRAFT M06
 
-Il [registro T3](LOGOS_RETOOL_RUNTIME_REAL.md#cablaggio-corrente-t3) descrive il cablaggio attuale. Il [sorgente corrente di confirm_event](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) determina il ramo di persistenza. Le appendici Q2 e T2 documentano le versioni precedenti.
+[Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) · [Instradamento M06](#instradamento-m06)
 
-Il Click unico delega `confirm_event(begin)`. Hidden dipende dalla readiness. Disabled combina readiness, `isFetching`, validità dei token anagrafici e `t2_form.invalid`, oltre alla presenza della chiave in `t3_event_resolution`. Il coordinatore cattura contesto e riferimento atteso del NEW, conserva lock e guardie fino a riscontro e reset e invia al più una mutazione. Una rappresentazione REST vuota indica conflitto nel ramo ordinario. La combinata R02 segnala zero righe con `event_id: null`; il GET per ID riscontra anche stato, contenuto e riferimento. Risposta anomala, riscontro incoerente ed esito incerto mantengono l’input per riconciliazione. Nel ramo combinato T2 il confronto ottimistico riguarda ID, NEW e riferimento atteso. Il ramo T3 confronta anche campi e coppie attese. Idempotenza globale e concorrenza sul solo contenuto restano fuori copertura.
+Il Click unico delega `confirm_event(begin)`. Hidden dipende dalla readiness. Disabled combina readiness, `isFetching`, validità dei token anagrafici e `t2_form.invalid`, oltre alla presenza della chiave in `t3_event_resolution`. Il coordinatore cattura contesto e riferimento atteso del NEW, conserva lock e guardie fino a riscontro e reset e invia al più una mutazione. Una rappresentazione REST vuota indica conflitto nel ramo ordinario. T3 confronta anche campi e coppie attese. A esito incerto mantenere l’input per riconciliazione. La precedente combinata R02 è fuori dal routing M06. Concorrenza sulla RPC di stato e idempotenza globale restano M10.
 
-Le descrizioni e gli estratti fino a «SALVATAGGIO ORDINARIO E CORRELAZIONE» conservano il flusso post-G33/R01 precedente al coordinatore Q2. I parametri REST e il body attivi sono in [Runtime Retool](LOGOS_RETOOL_RUNTIME_REAL.md#rest-t2-retool).
+Le descrizioni e gli estratti fino a «SALVATAGGIO ORDINARIO E CORRELAZIONE» conservano il flusso post-G33/R01 precedente al coordinatore Q2. [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06)
 
 
 
@@ -4632,6 +4650,8 @@ if (isFreshCommandInEditMode) {
 
   return;
 }
+
+**Storico pre-Q2.** I campi esclusi in questa prova sono invece confrontati nel flusso M06.
 
 NO-OP EDIT GUARD:
 
@@ -4845,9 +4865,9 @@ Risultati:
 
 SALVATAGGIO ORDINARIO E CORRELAZIONE
 
-Se cambiano le coppie Event o si apre un’Operation con coppie, `t3_save_event` ha precedenza. Negli altri casi `insert_event` invia tramite REST il NEW e, se scelto esplicitamente, il riferimento a un’operazione esistente. `update_event` invia soltanto il contenuto del NEW e preserva il legame, con filtro UUID e NEW. Il body Raw, gli header e gli scope sono nel [Runtime Retool](LOGOS_RETOOL_RUNTIME_REAL.md#rest-t2-retool). I rami che cambiano il legame o aprono un’operazione sono nella [tabella dei trasporti](#integrazione-supabase-della-draft).
+In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato.
 
-Il no-op in edit confronta testo, Tipo, FK anagrafiche, intenzione di correlazione e coppie Event. Senza modifica e senza apertura di un’operazione termina senza mutazione e senza modificare `updated_at`. Dopo un salvataggio riuscito `confirm_event` esegue il riscontro previsto, quindi reset e routing passando da `events_new`. [Lifecycle](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2)
+Il no-op in edit confronta testo, misura esatta, unità, data, Tipo, FK anagrafiche, intenzione di correlazione e coppie Event. Senza modifica e senza apertura di un’operazione termina senza mutazione e senza modificare `updated_at`. Dopo un salvataggio riuscito `confirm_event` esegue il riscontro previsto, quindi reset e routing passando da `events_new`. [Lifecycle](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2)
 
 **Prove storiche del ramo ordinario.** Le regressioni storiche di durata hanno salvato 105 e 150 minuti con stato NEW. La prova di Type Classification Base ha aggiornato a Tempo, 105 minuti e NEW, con aggiornamento di `raw_input` e `updated_at`. Le regressioni di parsing e di insert storiche restano qualificate nella madre [Input System](01_LOGOS_Input_System.md). Queste prove precedono T2.
 
@@ -5047,7 +5067,7 @@ events_new alimenta list_events.
 Dopo UX Cleanup, list_events usa un filtro client-side
 basato su input_events_search.
 
-events_new NON è stato modificato.
+Nella prova storica events_new era invariato. M06 aggiunge la proiezione testuale dell’importo.
 
 La Data source di list_events filtra su:
 
@@ -5106,7 +5126,7 @@ Ricerca su:
 
 Vincoli:
 
-✔ nessuna modifica events_new
+Nella prova storica events_new era invariato. M06 aggiunge la proiezione testuale dell’importo.
 ✔ nessuna modifica DB
 ✔ nessuna modifica insert/update
 ✔ nessuna modifica parser
@@ -5472,11 +5492,13 @@ eventuali residui parse_input non devono essere considerati fonte di verità se 
 typing_state è stato eliminato come query legacy unused
 handle_event_success è stato eliminato come query legacy unused
 fonte operativa parsing = parse_input_controlled
-fonte operativa salvataggio = snapshot.parsed e association IAR nel builder confirm_event; controlli correnti vincolati a contesto e fingerprint
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 
 <a id="integrazione-supabase-della-draft"></a>
 
 SUPABASE INTEGRAZIONE — DRAFT T2 E T3
+
+Per i controlli isolati delle FK e la precedenza T3 vedere [Instradamento M06](#instradamento-m06).
 
 La risorsa REST server-side `supabase_api_secure_test` gestisce `t2_lookup_events`, `t2_read_event` e i salvataggi ordinari. `events_new` espone `reference_id` per lo snapshot d’edit. Il catalogo è esplicito, paginato e distingue gli eventi ERROR. In T2 `supabase_pg_t2` legge il solo UUID dell’operazione e invoca le due RPC R03 o l’UPDATE R02. In T3 la stessa risorsa esegue le cinque funzioni dedicate e REST copre anche GET esatto e archivio. [Risorse e binding](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2)
 
@@ -5484,11 +5506,11 @@ La risorsa REST server-side `supabase_api_secure_test` gestisce `t2_lookup_event
 | --- | --- | --- |
 | Nuovo evento ordinario | `insert_event` REST, riferimento omesso nel flusso senza correlazione | Rappresentazione dell’INSERT |
 | Nuovo evento con legame esplicito verso operazione esistente | `insert_event` REST con riferimento | Rappresentazione con legame atteso |
-| Solo contenuto di un NEW | `update_event` REST su ID e NEW, riferimento preservato | Rappresentazione della PATCH |
-| Apertura con primo evento, anche da NEW esistente | `t2_start_operation` PostgreSQL, RPC atomica R03 | GET evento e SELECT operazione |
+| Solo contenuto di un NEW | `t3_save_event` | GET esatto e verifica dei ruoli |
+| Apertura con primo evento, da nuovo input senza coppie | `t2_start_operation` PostgreSQL, RPC atomica R03 | GET evento e SELECT operazione |
 | Solo legame di un NEW | `t2_set_event_reference` PostgreSQL, RPC R03 con atteso NULL-safe | GET evento |
-| Contenuto e legame di un NEW | `t2_patch_event` PostgreSQL R02, un UPDATE con ID, NEW e atteso NULL-safe | `event_id` scalare e GET evento |
-| Coppie Event modificate o coppie in apertura | `t3_save_event` PostgreSQL con precedenza sugli altri rami | ID, riferimento, ruoli e riscontro indipendente |
+| Contenuto e legame di un NEW | `t3_save_event` | GET esatto e verifica dei ruoli |
+| Coppie modificate, apertura da NEW, ruoli in apertura o insert a rischio di perdita di precisione | `t3_save_event` PostgreSQL con precedenza sugli altri rami | ID, riferimento, ruoli e riscontro indipendente |
 
 Altri impieghi REST e percorsi ordinari:
 
@@ -5499,7 +5521,7 @@ insert entity controllato
 update Nome/Tipologia Project/Entity tramite PATCH condizionale UUID + preimage
 snapshot pre-save e post-save qualificati, distinti dagli avvisi omonimie UI
 insert eventi
-update del solo contenuto negli eventi NEW attraverso `update_event`
+`update_event` conservato fuori dal routing M06
 update status
 fetch eventi NEW
 
@@ -5543,7 +5565,7 @@ PATTERN ARCHITETTURALI
 ✔ State-driven UI
 ✔ Client-side logic
 ✔ Append-only controllato (editing su NEW)
-✔ Single Source of Truth per amount/unit/event_date: ui_state.parsed
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 ✔ Fonte runtime type: select1.value
 ✔ Async save con refresh lista post-save
 ✔ Progressive enhancement
@@ -5853,7 +5875,7 @@ STATO ARCHITETTURA
 ✔ preview alignment base completato
 ✔ duration normalization base completata
 ✔ type classification base completata
-✔ select1 allineato a ui_state.parsed.unit
+Storico precedente a M06 — ✔ select1 allineato a ui_state.parsed.unit
 ✔ events.type persistito in insert/update
 ✔ durate certe ore/minuti salvate in minuti
 ✔ preview durata in forma umana
@@ -6588,6 +6610,8 @@ Le evoluzioni future collegate a Retool devono restare in:
 v25 — 2026-11-02 — Documentato Editor Base N16: Anagrafiche, Save Nome/Tipologia, componenti e guardie, limiti di concorrenza e prova distinta R03/A1/A2/A3; nessuna nuova modifica applicativa in A4.
 
 v24 — 2026-10-27 — Riconciliazione documentale post-hardening 07/08: protezioni, provenienza e limiti delle prove; nessuna modifica applicativa. Lo storico precedente segue integralmente.
+
+**Archivio T3 dell’export 63.** Per le proprietà aggiornate vedere il [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06).
 
 ## Componenti e posizioni T3
 
@@ -10777,3 +10801,5 @@ v35 — 2026-12-07 — Consolidamento M05/T2. Tabella dei trasporti, wiring inli
 v36 — 2026-12-15 — Raccordati pannelli condivisi, confini di persistenza, guardie e matrice dei trasporti T3.
 
 v37 — 2026-12-16 — Documentati i componenti dell’export 63, i cambi di UUID e posizione e i collegamenti ai sorgenti correnti.
+
+v38 — 2026-12-26 — Allineati flusso comune, GET isolate, precedenza T3 e percorsi T2 residui.

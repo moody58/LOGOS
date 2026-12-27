@@ -1,7 +1,21 @@
 # 00_PROJECT_System
-Versione: v20
+Versione: v21
 
-DATA: 2026-12-21
+DATA: 2026-12-26
+
+## Economia e tempo
+
+M06 definisce un contratto comune alle istanze. Ogni Event conserva il testo di origine e al massimo una misura. La direzione dipende dal tipo. L’Operation resta il significato di `reference_id`.
+
+| Fase | Responsabilità |
+| --- | --- |
+| Input | L’utente descrive il fatto e può correggere un NEW. Il testo resta distinto dalla sua interpretazione. |
+| Riconoscimento | Il parser identifica alternative, direzione, data e possibili ambiguità. Un conteggio di clienti non diventa una durata. |
+| Normalizzazione | Il risolutore confronta i campi con la preimage, rispetta la scelta manuale e segnala le altre misure da registrare separatamente. |
+| Persistenza | Spesa e Incasso usano euro positivi fino a quattro decimali, Tempo minuti interi positivi. Evento è informativo. Una bozza può essere incompleta. Il database controlla la transizione a WRITTEN. |
+| Presentazione | La Sintesi rende visibili data civile, anno, inferenze e arrotondamenti. Nei calcoli separare le unità, sommare prima di formattare e tenere fuori dai periodi le date assenti. |
+
+Il fatto ha una data distinta dai timestamp tecnici. La proposta di oggi in Europe/Rome vale solo in creazione. Il modello non introduce quote implicite per ruolo, un ledger di rettifiche o proiezioni operative. [Input](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md#misura-e-data) · [Ciclo di vita](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
 ## Partecipazioni nel Core universale
 
@@ -15,7 +29,7 @@ Il catalogo è configurabile in amministrazione. L’applicazione usa ruoli abil
 
 ## Raccordo corrente — Core e gerarchie stabili
 
-M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Con M05 il Core raggiunge il 52% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
+M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Con M05 il Core ha raggiunto il 52% e con M06 il 60% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
 Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 ha superato l’accettazione complessiva CF-03 e VF-03/04/06. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. D-M05-03 ha superato R01 in Draft e il consolidamento documentale T3 è pubblicato. D-M05-04 ha ottenuto il PASS tecnico-funzionale con il riuso delle partecipazioni T3 nel caso rappresentativo di VF-06. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
@@ -214,7 +228,7 @@ Server / Database:
 PRINCIPI ARCHITETTURALI
 ------------------------------------------------
 
-1. DATABASE PASSIVO
+1. DATABASE E INTEGRITÀ
 
 Il database:
 
@@ -277,7 +291,7 @@ ui_visibility_state non è più letto da input_analysis_result e non deve tornar
 
 raw_input:
 
-- è sempre salvato
+- è conservato al salvataggio del contenuto valido
 - preserva il testo utente
 - non viene alterato
 - consente ricostruzione/correzione futura
@@ -288,8 +302,8 @@ raw_input:
 
 amount, unit, event_date, type, project_id, entity_id:
 
-- amount / unit / event_date derivano da parsing e normalization
-- type deriva da select1.value
+- il risolutore M06 combina parsing e valori persistiti per amount, unit ed event_date
+- La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 - project_id deriva da select_project.value
 - entity_id deriva da select_entity.value
 - project_id/entity_id sono supportati da project_state/entity_state
@@ -453,7 +467,7 @@ Caratteristiche:
 
 - input libero
 - nessun vincolo formale
-- non bloccante
+- inserimento libero, con verifica alla conferma
 - source UX = input_home
 - adapter tecnico = input_raw
 
@@ -498,7 +512,7 @@ Caratteristiche:
 
 - best-effort
 - deterministico
-- non bloccante
+- con blocco delle ambiguità riconosciute
 - lato client
 - non semantico
 
@@ -516,6 +530,8 @@ Consumo:
 
 ui_state.parsed
 preview
+Percorsi storici di scrittura anteriori a M06
+
 insert_event
 update_event
 
@@ -604,11 +620,11 @@ Esempi:
 1,5 ore → amount 90, unit minuti
 1 ora e 15 minuti → amount 75, unit minuti
 2h30 → amount 150, unit minuti
-2 ore 30 → amount 150, unit minuti
+A fine testo, `2 ore 30` e `2 h 30` indicano 150 minuti. Se segue un termine come in `2 ore 30 rendering`, la cifra potrebbe essere un conteggio. R08 chiede di chiarire. Usare `2h30 rendering` o `2h 30 minuti al rendering`.
 18min → amount 18, unit minuti
 90 minuti → amount 90, unit minuti
 
-Ambiguità non convertite:
+Per un nuovo testo o una modifica del testo, giorni e settimane non determinano un totale in minuti. Se il parser rileva una durata irrisolta, la conferma richiede chiarimenti prima dell’invio.
 
 2 giorni rendering → amount null, unit null
 1 settimana lavoro → amount null, unit null
@@ -643,7 +659,7 @@ Valori attuali:
 - Spesa
 - Incasso
 
-Regole principali:
+Esempi base di riconoscimento, subordinati alla risoluzione M06 prima del salvataggio
 
 parsed.unit = "minuti"
 → Tempo
@@ -697,7 +713,7 @@ L’utente può sempre modificare select1 manualmente.
 
 Persistenza:
 
-`select1.value` → `payload.type` nel coordinatore → ramo di salvataggio che scrive contenuto → `events.type`
+`select1.value` → scelta verificata in `input_analysis_result.value.m06` → `payload.type` → `events.type`
 
 Limiti:
 
@@ -1022,7 +1038,7 @@ Caratteristiche:
 Limiti:
 
 ⚠ non è view pura
-⚠ contiene label cleaning
+✔ testo integrale con escape e ritorno a capo
 ⚠ contiene hint logic
 ⚠ contiene highlight
 ⚠ usa fonti multiple
@@ -1034,11 +1050,11 @@ Limiti:
 ✔ nascosta durante command intent puro
 ✔ container_command_intent separato
 ✔ rendering progressivo input ridotto tramite UI Readiness
-✔ hint matching project/entity alimentati da project_state/entity_state
-✔ highlight project/entity alimentato da matches
+✔ avvisi contestuali tramite preview_analysis_state e IAR
+✔ riscontri anagrafici legati allo snapshot
 ✔ detection locale preview non più fonte decisionale matching
 ✔ formattazione italiana amount allineata
-✔ durata normalizzata mostrata in forma umana
+✔ durata espressa in minuti
 ⚠ contenuto interno preview ancora ibrido
 ⚠ “Da verificare” ancora interno alla Sintesi / card collegata
 ⚠ Preview Model / Hint State Consolidation non implementato
@@ -1047,29 +1063,24 @@ Esempi attuali:
 
 amount: 1500.5
 unit: euro
-→ preview: 1.500,50 €
+→ Sintesi M06 1500,50 €
 
 amount: 150
 unit: minuti
 raw_input: 2h30 rendering
-→ preview: 2 ore 30 minuti
-→ hint: Normalizzato: 150 minuti
+→ Sintesi M06 150 minuti
+→ testo conservato «2h30 rendering»
 
 Nota:
 
-la preview usa anche select1.value per mostrare il tipo,
-ma non salva direttamente il type.
-La persistenza avviene tramite button_input_confirm.
+Il tipo mostrato proviene dal risultato m06. Il Click delega il salvataggio a confirm_event.
 
 Nota matching:
 
-la preview legge project_state/entity_state per hint e highlight,
+La Sintesi usa lo snapshot correlato e gli avvisi di preview_analysis_state,
 ma non salva project/entity.
 
-La persistenza avviene tramite:
-
-select_project.value → project_id
-select_entity.value → entity_id
+Il coordinatore risolve project_id ed entity_id con finalAssociationId sulla base di IAR e delle scelte contestuali.
 
 11 — UI STATE LAYER
 
@@ -1077,7 +1088,7 @@ State principale:
 
 ui_state
 
-Struttura attuale:
+Struttura semplificata della proiezione storica
 
 {
   view: "home",
@@ -1098,7 +1109,7 @@ Ruolo:
 gestione view
 stato feedback
 fonte dati parsati
-base save/edit
+compatibilità con i consumer precedenti. Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 supporto create/update
 
 Principio:
@@ -1146,12 +1157,12 @@ Usato da:
 preview
 button_input_confirm
 insert_event
-update_event
+t3_save_event per la modifica del contenuto di un NEW
 
 Nota:
 
-ui_state.parsed alimenta amount/unit/event_date.
-select1.value alimenta type.
+Il valore m06 di input_analysis_result fornisce amount, unit ed event_date.
+Il tipo risolto tiene conto della selezione manuale.
 
 project_state/entity_state alimentano il matching project/entity.
 select_project/select_entity alimentano project_id/entity_id.
@@ -1163,9 +1174,9 @@ non null.
 
 12 — CONFERMA E PERSISTENZA EVENTI
 
-`button_input_confirm` delega `begin` a `confirm_event`. Il coordinatore cattura il parsed del bundle correlato, il Tipo e le FK risolte dalla proiezione IAR e dalle decisioni contestuali. La Preview rappresenta gli stessi dati senza costruire il payload.
+`button_input_confirm` delega `begin` a `confirm_event`. Il coordinatore usa m06 e le FK risolte dalla proiezione IAR e dalle decisioni contestuali. La Preview rappresenta gli stessi dati senza costruire il payload.
 
-Il coordinatore cattura contesto e fingerprint, applica command guard, no-op e preflight, quindi consuma l’eventuale consenso e sceglie al più una mutazione. Hidden legge `canShowConfirm`. Disabled combina `canConfirm`, invio pendente, decisioni anagrafiche e guardie `t2_form` e `t3_event_resolution`. Con delta Event o coppie in apertura prevale `t3_save_event` via PostgreSQL. Negli altri casi valgono i percorsi T2. L’inserimento ordinario, anche con legame esplicito, e l’edit del solo contenuto usano REST. Apertura con ancora, cambio del solo legame e modifica combinata usano PostgreSQL. Reset, feedback e aggiornamento della lista seguono il riscontro previsto. [Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2) · [Architecture](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#m05t2--contratto-applicativo-ibrido)
+Il coordinatore cattura contesto e fingerprint, applica command guard, no-op e preflight, quindi consuma l’eventuale consenso e sceglie al più una mutazione. Hidden legge `canShowConfirm`. Disabled combina `canConfirm`, invio pendente, decisioni anagrafiche e guardie `t2_form` e `t3_event_resolution`. T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive. Il riscontro precede il reset. [Instradamento M06](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#instradamento-m06) [Conferma M06](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
 **Fotografia storica del solo percorso INSERT/UPDATE.** L’ordine con `savePromise` e i risultati seguenti appartengono alla baseline precedente.
 
@@ -1405,7 +1416,7 @@ durate certe ore/minuti → minuti
 
 TYPE CLASSIFICATION:
 
-select1.value
+La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 
 ↓
 
@@ -1431,7 +1442,7 @@ select_project / select_entity
 
 STATE:
 
-ui_state.parsed
+analysis_snapshot e risultato m06
 
 ↓
 
@@ -1454,7 +1465,7 @@ sintesi
 
 DATI EVENTO:
 
-select1 / select_project / select_entity
+Tipo verificato e associazioni risolte dopo le scelte contestuali
 
 ↓
 
@@ -1466,7 +1477,7 @@ button_input_confirm
 
 INSERT:
 
-insert_event
+insert_event nel caso ordinario senza necessità di T2 o T3
 
 ↓
 
@@ -1526,7 +1537,7 @@ project_state / entity_state
 
 STATE:
 
-ui_state.parsed
+analysis_snapshot e risultato m06
 
 ↓
 
@@ -1538,7 +1549,7 @@ select_project / select_entity
 
 TYPE CLASSIFICATION:
 
-select1.value
+La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 
 ↓
 
@@ -1556,7 +1567,7 @@ button_input_confirm
 
 UPDATE:
 
-update_event
+t3_save_event per la modifica del contenuto di un NEW
 
 Nota:
 
@@ -1637,7 +1648,7 @@ STATO ARCHITETTURALE — SNAPSHOT STORICO PRE-N16
 ✔ confirm guard basata su ambiguità non risolta
 ✔ match state live in create flow
 ✔ match state live in edit flow
-✔ save flow allineato a ui_state.parsed e select1.value
+✔ salvataggio allineato al risultato m06 e alla scelta verificata
 ✔ DB coerente con payload
 ✔ events.type valorizzato in insert/update
 ✔ lista aggiornata dopo save/update
@@ -2040,3 +2051,5 @@ v18 — 2026-12-15 — Integrate le partecipazioni facoltative e i confini della
 v19 — 2026-12-20 — Precisate le relazioni Project–Entity con ruolo, la responsabilità del database e i confini tra capacità comune, configurazione e validazione settoriale in T4.
 
 v20 — 2026-12-21 — Raccordati il PASS M05 e la separazione fra ruolo Operation e attribuzione Event. Distinti i residui G11.
+
+v21 — 2026-12-26 — Distinte le cinque fasi del contratto M06 e il controllo della transizione in Supabase.

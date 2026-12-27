@@ -1,7 +1,126 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v17
+Versione: v18
 
-DATA: 2026-12-21
+DATA: 2026-12-26
+
+## Prove M06
+
+**Supabase logos_template** `utvwefciuxtwoqvvcwel`. Evidenze trasferite al 26 dicembre 2026. Migrazione R05 già applicata. Il [contratto della guardia](05_LOGOS_Database_Schema.md#guardia-m06) riguarda solo NEW → WRITTEN. La RPC di stato resta per UUID. Non protegge atomicamente la versione revisionata.
+
+| Prova | Riscontro | Persistenza |
+| --- | --- | --- |
+| R05 SQL | 26 transizioni con update_event_status, poi modifica simultanea respinta e transizione ERROR sulla ventisettesima riga | Rollback verificato per tutti i 27 UUID. Restano funzione, revoche e trigger. |
+| R05 Chrome | Evento senza data a zero euro rifiutato dopo Confermo. NEW invariato alla rilettura | Fixture 475ae992-bdf0-4592-898a-e51060ccbb32 eliminata. I 284 eventi rilevati allora precedono R07. |
+| SQL positivo | Incasso 0,0012 del 04/04/2026 passato a WRITTEN | Rollback |
+| R07 Chrome e SELECT indipendente | Incasso 12,3456 del 04/04/2026, input invariato, NEW → WRITTEN. updated_at invariato | 222 → 223 → 222 NEW. Totale 284 → 285. Impronte dei 284 eventi precedenti invariate. |
+
+**Escludere dalle analisi operative** la fixture terminale `9ca4c09f-0056-495e-920a-ee17e2b4f020`. Il controllo R05 aveva trovato 183 NEW senza tipo e due incompleti da correggere per l’approvazione. Nessuna bonifica generale. R08 non ha inviato eventi.
+
+### Interrogabilità VF-07 limitata
+
+Le SELECT usano CTE sintetiche, senza installare viste o dashboard. Per il primo progetto risultano 25 euro in entrata, 1,1234 in uscita e 135 minuti. Per il secondo 0,0012 in uscita e 90 minuti. I 31 euro senza progetto restano separati. NEW escluso. Sommare prima della formattazione dà 0,0049 + 0,0049 = 0,0098.
+
+ADEXIMA separa 100 entrate, 20 uscite e 150 minuti. ASPRI attribuisce 300 ad A. MyLAB distingue 25 entrate di aprile e 25 senza data, con 6 in uscita, senza duplicare per ruolo. Nessuna quota implicita. Proiezioni e BI restano M13.
+
+### Copia documentale della migrazione applicata
+
+Il primo blocco crea la funzione e il trigger e controlla le ACL. Il blocco che dichiara ids esegue il collaudo con rollback interno. Il testo seguente conserva entrambe le parti per riscontro, senza richiesta di esecuzione. Impronta sul sorgente UTF-8/LF con terminatore.
+
+### `20261226121154_logos_m06_written_guard_r05.sql`
+
+4828 byte · SHA-256 `2ec83e0c88cda89e4dff20e6aacdf2943de389cbd972b262360d42adaad154b1`
+
+````sql
+DO $deployment$
+BEGIN
+PERFORM set_config('lock_timeout','3s',true);
+EXECUTE $create$CREATE FUNCTION public.logos_m06_written_guard() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $fn$
+DECLARE reason text;
+BEGIN
+ reason := CASE
+ WHEN NEW.type IS NULL OR NEW.type NOT IN ('Spesa','Incasso','Tempo','Evento') THEN 'tipo'
+ WHEN NEW.raw_input IS NULL OR NEW.raw_input !~ '[^[:space:]]' THEN 'testo'
+ WHEN NEW.event_date IS NOT NULL AND NOT isfinite(NEW.event_date) THEN 'data'
+ WHEN NEW.type <> 'Evento' AND NEW.event_date > (statement_timestamp() AT TIME ZONE 'Europe/Rome')::date THEN 'futuro'
+ WHEN NEW.type='Evento' AND NEW.amount IS NULL AND NEW.unit IS NULL THEN NULL
+ WHEN NEW.amount IS NULL OR NEW.unit IS NULL THEN 'incompleto'
+ WHEN NEW.amount::text IN ('NaN','Infinity','-Infinity') OR NEW.amount<=0 THEN 'valore'
+ WHEN NEW.type IN ('Spesa','Incasso','Evento') AND NEW.unit='euro' AND NEW.amount=trunc(NEW.amount,4) THEN NULL
+ WHEN NEW.type IN ('Tempo','Evento') AND NEW.unit='minuti' AND NEW.amount=trunc(NEW.amount) THEN NULL
+ ELSE 'unita_precisione' END;
+ IF reason IS NOT NULL THEN
+  RAISE EXCEPTION 'LOGOS_M06: %',reason USING ERRCODE='23514';
+ END IF;
+ RETURN NEW;
+END;
+$fn$;$create$;
+REVOKE ALL ON FUNCTION public.logos_m06_written_guard() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER events_m06_written_guard AFTER UPDATE ON public.events
+ FOR EACH ROW WHEN (OLD.status='NEW' AND NEW.status='WRITTEN')
+ EXECUTE FUNCTION public.logos_m06_written_guard();
+
+BEGIN
+ IF EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+ WHERE p.oid='public.logos_m06_written_guard()'::regprocedure AND a.grantee<>p.proowner) THEN RAISE EXCEPTION 'unexpected privileges'; END IF;
+END;
+
+
+DECLARE
+ ids uuid[] := ARRAY[]::uuid[]; v record; target uuid; accepted boolean; n integer:=0; err_id uuid;
+BEGIN
+ BEGIN
+ FOR v IN WITH cases AS (
+SELECT src.*, 'prova'::text raw_input FROM (values
+('Spesa',0.0001,'euro',true),('Incasso',1.23450,'euro',true),('Tempo',90.00,'minuti',true),
+('Evento',NULL,NULL,true),('Evento',13,'euro',true),('Evento',15,'minuti',true),
+('Spesa',0.00001,'euro',false),('Spesa',1.23451,'euro',false),('Spesa',0,'euro',false),('Incasso',-1,'euro',false),
+('Spesa','NaN'::numeric,'euro',false),('Spesa','Infinity','euro',false),('Spesa','-Infinity','euro',false),
+(NULL,2,'euro',false),('Tempo',1.1,'minuti',false),('Tempo',2,'euro',false),('Spesa',1,'minuti',false),
+('Evento',1,NULL,false),('Evento',NULL,'minuti',false),('Evento',1,'ore',false),('Spesa',NULL,NULL,false),
+('Incasso',123456789012345678901.1234,'euro',true)
+) src(type,amount,unit,ok)), samples AS (
+select *,null::date event_date from cases union all
+select 'Tempo',1,'minuti',false,'test',date '9999-12-31' union all
+select 'Evento',null,null,true,'test',date '9999-12-31' union all
+select 'Evento',null,null,false,'test','infinity'::date union all
+select 'Spesa',1,'euro',false,' ',date '2026-04-04')
+ SELECT * FROM samples LOOP
+   INSERT INTO public.events(raw_input,type,unit,amount,event_date,status)
+   VALUES(v.raw_input,v.type,v.unit,v.amount,v.event_date,'NEW') RETURNING id INTO target;
+   ids:=array_append(ids,target); accepted:=true;
+   BEGIN
+     PERFORM public.update_event_status(target::text,'WRITTEN');
+   EXCEPTION WHEN check_violation THEN
+     IF SQLERRM NOT LIKE 'LOGOS_M06: %' THEN RAISE; END IF;
+     accepted:=false;
+   END;
+   IF accepted IS DISTINCT FROM v.ok OR NOT EXISTS (
+     SELECT FROM public.events WHERE id=target AND status=CASE WHEN v.ok THEN 'WRITTEN' ELSE 'NEW' END
+   ) THEN RAISE EXCEPTION 'M06 failure %',v; END IF;
+   n:=n+1;
+ END LOOP;
+ IF n<>26 THEN RAISE EXCEPTION 'M06 cases %',n; END IF;
+ INSERT INTO public.events(raw_input,type,amount,unit) VALUES('M06R05','Tempo',60,'minuti') RETURNING id INTO err_id;
+ ids:=array_append(ids,err_id);
+ BEGIN
+   UPDATE public.events SET status='WRITTEN',amount=1.5 WHERE id=err_id;
+   RAISE EXCEPTION 'invalid simultaneous edit allowed';
+ EXCEPTION WHEN check_violation THEN
+   IF SQLERRM NOT LIKE 'LOGOS_M06: %' THEN RAISE; END IF;
+ END;
+ IF NOT EXISTS (SELECT FROM public.events WHERE id=err_id AND amount=60 AND status='NEW') THEN RAISE EXCEPTION 'partial change'; END IF;
+ UPDATE public.events SET type=NULL,amount=NULL WHERE id=err_id;
+ PERFORM public.update_event_status(err_id::text,'ERROR');
+ IF NOT EXISTS (SELECT FROM public.events WHERE id=err_id AND status='ERROR') THEN RAISE EXCEPTION 'ERROR transition'; END IF;
+ RAISE EXCEPTION USING ERRCODE='Z0501',MESSAGE='rollback M06 cases';
+ EXCEPTION WHEN SQLSTATE 'Z0501' THEN
+   IF SQLERRM <> 'rollback M06 cases' THEN RAISE; END IF;
+ END;
+ IF cardinality(ids)<>27 OR EXISTS(SELECT FROM public.events WHERE id=ANY(ids)) THEN RAISE EXCEPTION 'rollback failure'; END IF;
+END;
+END;
+$deployment$;
+````
 
 ## Riscontri D-M05-05
 
@@ -837,8 +956,8 @@ ASSENTI:
 
 - unique constraints aggiuntivi
 - CHECK applicativi su status (la protezione lifecycle è nei trigger)
-- vincoli applicativi su type
-- vincoli applicativi su amount/unit
+- CHECK globale su type. La guardia R05 verifica il tipo solo da NEW a WRITTEN.
+- CHECK globale su amount/unit. La stessa guardia R05 controlla coppia, precisione e valore.
 
 ------------------------------------------------
 UTILIZZO REALE
@@ -847,8 +966,8 @@ UTILIZZO REALE
 Campi popolati:
 
 - raw_input → sempre valorizzato in insert/update
-- amount, unit ed event_date → risolti dal parsed del bundle correlato validato dal coordinatore Retool
-- type → valorizzato da select1.value lato Retool
+- amount, unit ed event_date → risolti per campo in M06
+- type → scelta contestuale verificata nel risultato m06
 - project_id ed entity_id → risolti dal coordinatore con IAR, selezioni ordinarie e decisioni anagrafiche contestuali
 - status → NEW in insert
 - updated_at → valorizzato in insert/update
@@ -906,7 +1025,7 @@ Supabase riceve:
 
 ---
 
-Regole runtime lato Retool:
+Esempi storici del parser base. Per il contratto attuale vedere [Misura e data](01_LOGOS_Input_System.md#misura-e-data).
 
 ```text
 458,78 → 458.78
@@ -1036,7 +1155,7 @@ Il sistema supporta modifica eventi in stato NEW.
 
 Caratteristiche:
 
-Il percorso ordinario `update_event` modifica il contenuto del NEW e preserva il riferimento. `t2_set_event_reference` cambia il solo legame di un NEW. `t2_start_operation` può aprire atomicamente un’operazione da un NEW. `t2_patch_event` modifica contenuto e riferimento nello stesso UPDATE tipizzato. L’edit mantiene NEW; il coordinatore aggiorna la lista dopo il riscontro previsto.
+In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 
 Campi modificati:
 
@@ -1503,10 +1622,10 @@ input testo
 → Retool match state project/entity
 → Retool create_suggestion_state eventuale
 → select_project / select_entity
-→ preview_analysis_state / input_analysis_result come helper UI read-only
+→ Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 → preview
 → conferma delegata a `confirm_event`
-→ INSERT REST, con riferimento esplicito se selezionato, oppure apertura dell’operazione con primo evento via PostgreSQL
+→ insert_event nel caso ordinario, t2_start_operation per apertura senza coppie, t3_save_event per coppie o precisione a rischio
 → status NEW, riscontro e refresh di `events_new`
 
 Flusso command puro:
@@ -1531,7 +1650,7 @@ evento NEW
 → select_project / select_entity
 → preview
 → conferma delegata a `confirm_event`
-→ con delta Event o coppie in apertura, `t3_save_event` atomico via PostgreSQL. Negli altri casi solo contenuto via REST oppure apertura con ancora NEW, solo legame o combinata via PostgreSQL
+→ T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive.
 → stato invariato NEW. I rami che scrivono contenuto possono aggiornare Tipo e FK anagrafiche
 → riscontro del ramo e refresh di `events_new` con contesto ancora corrente. Il no-op non scrive
 
@@ -1573,7 +1692,7 @@ attivo
 utilizzato
 riceve dati normalizzati base da Retool
 riceve durate certe normalizzate in minuti
-riceve type determinato da select1.value
+riceve il tipo risolto dal risultato m06 dopo la scelta contestuale
 riceve project_id/entity_id risolti dal coordinatore Retool
 può correlarsi a operations.id tramite reference_id nullable
 modificabile in stato NEW, con guardia database oltre al frontend
@@ -1615,7 +1734,7 @@ inattivo
 
 RPC NEL CATALOGO POSTGRESQL E VISIBILITÀ DATA API
 
-- `update_event_status` resta la RPC preesistente per le transizioni di stato. L'editing ordinario del contenuto segue il percorso `update_event`.
+- `update_event_status` resta la RPC di stato. Per il contenuto del NEW si usa T3.
 - `logos_t2_start_operation` e `logos_t2_set_event_reference` risultano installate con R03. Entrambe erano assenti dall'ultima discovery qualificata della Data API del 1° dicembre. Sono poi state invocate via PostgreSQL attraverso il ruolo dedicato nella Draft e verificate nell’UAT desktop. [Firme e privilegi](#inventario-postgresql-r03) · [Esito REST storico](#impedimento-storico-della-data-api)
 
 LIMITI SUPABASE ATTUALI
@@ -1638,7 +1757,7 @@ moreSpecificMatches non salvato
 confirm guard gestita solo lato Retool
 
 NESSUN VERSIONING
-update_event sovrascrive evento NEW
+t3_save_event aggiorna il contenuto del NEW con verifica della preimage
 nessun audit trail modifiche
 system_logs non utilizzata
 
@@ -1897,3 +2016,5 @@ v15 — 2026-12-16 — Integrato lo statement di provisioning e aggiornati i per
 v16 — 2026-12-20 — Registrati i riscontri M05/T4, il limite della simulazione e le fixture da escludere dalle derivazioni.
 
 v17 — 2026-12-21 — Registrata la prova integrativa D-M05-05 con identificativi, riscontri indipendenti trasferiti, impronte, conteggi e limiti.
+
+v18 — 2026-12-26 — Registrati migrazione R05, rollback, fixture terminale R07 e aggregazioni sintetiche.

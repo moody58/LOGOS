@@ -1,11 +1,2427 @@
 # LOGOS_RETOOL_RUNTIME_REAL
-Versione: v35
+Versione: v36
 
-DATA: 2026-12-16
+DATA: 2026-12-26
+
+<a id="proprieta-m06"></a>
+
+## Proprietà M06
+
+**Draft Classic Logos** `18ea4684-29de-11f1-b868-0b05f2d402b2`, page1, 26 dicembre 2026. Le proprietà sotto provengono dalle riletture riportate per R02–R08. Gli export 64 e 65 precedono le modifiche. I 278 plugin confrontati erano identici. Nessun export integrale successivo attestato, nessun Publish. I registri T3, T2, Q2 e N21 conservano le configurazioni delle rispettive date. Per le proprietà omonime prevalgono questi sorgenti.
+
+| Funzione | Proprietà e configurazione |
+| --- | --- |
+| Analisi | Parser R08 rettificato, risolutore incorporato in preview_analysis_state, proiezione input_analysis_result e scelta select1. Nessuna dipendenza esterna da resolve.js. |
+| Bozze | events_new legge anche l’importo testuale. confirm_event usa le GET manuali senza cache verify_projects_m06 e verify_entities_m06 tramite supabase_api_secure_test. |
+| Presentazione | sintesi.value R06 mostra il testo completo e gli avvisi del risultato corrente. |
+| Approvazione | Stato temporaneo di pagina m06_review iniziale null. btn_written usa text, ariaLabel, disabled e click R05. Successo automatico di update_written disattivato. Body RPC e GET di riscontro conservati. |
+
+In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06) · [Esiti](03_LOGOS_Event_Lifecycle.md#conferma-m06)
+
+**Prove trasferite.** R02 ha mostrato 12,34565 → 12,3457 e una modifica Tempo 150 → 90 con ruolo e data NULL. R04 ha isolato le GET dopo la perdita di selezione. Nei cambi distinti di progetto ed entità sono rimasti 7,1234 e il 04/04/2025 nel 2026. Nel conflitto su 7,9876 sono rimasti contenuto esterno e timestamp. Notifica non acquisita. R05 ha preservato la bozza negativa. In Chrome R07 una nuova riga Incasso è passata a WRITTEN con feedback e storico verificati.
+
+**Limiti R08.** Il primo confronto locale è passato da 12/25 a 25/25, quello rettificato ha dato 28/28. Non sommare insiemi sovrapposti. Il confronto selettivo della misura mista, i NULL e il cambio 2026 → 2027 sono simulati. Sei anteprime prima e tre dopo la rettifica distinguono durate e conteggi. Nessuna nuova registrazione R08 o prova Safari M06.
+
+Indice dei sorgenti riletti. Le impronte si riferiscono ai byte UTF-8/LF, prendendo esattamente la lunghezza indicata dall’inizio del blocco.
+
+[btn_written.ariaLabel](#m06-1) · [btn_written.click.js](#m06-2) · [btn_written.disabled](#m06-3) · [btn_written.text](#m06-4) · [confirm_event.query](#m06-5) · [events_new.query](#m06-6) · [input_analysis_result.funcBody](#m06-7) · [parse_input_controlled.query](#m06-8) · [preview_analysis_state.funcBody](#m06-9) · [select1.value](#m06-10) · [sintesi.value](#m06-11) · [update_written.body](#m06-12) · [update_written.query](#m06-13) · [verify_entities_m06.query](#m06-14) · [verify_projects_m06.query](#m06-15)
+
+<a id="m06-1"></a>
+
+### `btn_written.ariaLabel`
+
+318 byte · SHA-256 `3aa307707988d45bfffdc7716f52e332b44cbb3797f989c08136701897491f86`
+
+````javascript
+{{ m06_review.value?.id === item.id && m06_review.value.until > Date.now() && m06_review.value.key === JSON.stringify([item.id,item.raw_input,item.type,item.t3_amount_exact,item.unit,item.event_date,item.project_id,item.entity_id,item.reference_id,item.updated_at]) ? "Confermo. "+m06_review.value.note : "Conferma" }}
+````
+
+<a id="m06-2"></a>
+
+### `btn_written.click.js`
+
+4341 byte · SHA-256 `721380fb6b9947451ee570f2bcf2aed864bb38080e1fb2b8cc7529b7403ebf3f`
+
+````javascript
+const unresolved = window.__logosT3EventPending?.["event:" + item.id];
+if (unresolved && unresolved.verified !== true) {
+  utils.showNotification({title:"Esito evento da verificare",description:"Verifica il salvataggio prima di chiudere questo evento.",notificationType:"warning"});
+  return;
+}
+const id=item.id, clickedAt=Date.now(), prior=m06_review.value;
+const notify=(title,description,notificationType="warning")=>utils.showNotification({title,description,notificationType,duration:title==="Verifica prima di approvare"?30:7});
+const fields=["id","raw_input","type","t3_amount_exact","unit","event_date","project_id","entity_id","reference_id","updated_at"];
+const key=r=>JSON.stringify(fields.map(k=>r[k]));
+const read=async()=>{
+ const data=await t3_read_event_exact.trigger({additionalScope:{t2_event_id:id}});
+ const rows=Array.isArray(data)?data:data?.data;
+ if(!Array.isArray(rows)||rows.length!==1||rows[0]?.id!==id||fields.some(k=>rows[0][k]===undefined))throw Error("Rilettura incompleta");
+ return rows[0];
+};
+const busy=window.__logosM06Busy??=new Set();
+const uncertain=window.__logosM06Uncertain??=new Set();
+if(busy.has(id))return;
+busy.add(id);
+let sent=false;
+try{
+ const row=await read();
+ if(uncertain.has(id)){
+  if(["ERROR","WRITTEN"].includes(row.status))uncertain.delete(id);
+  notify("Verifica esito","Stato rilevato: "+row.status+". Nessun nuovo invio. Se resta NEW, verifica il registro prima di riaprire la pagina.");
+  await events_new.trigger();return;
+ }
+ if(row.status!=="NEW"||item.status!=="NEW"||key(row)!==key(item)){
+  await m06_review.setValue(null);
+  notify("Evento cambiato","Rivedi la scheda aggiornata prima di approvare.");
+  await events_new.trigger();return;
+ }
+ const informational=row.type==="Evento",undated=row.event_date===null;
+ if(!row.type||!row.raw_input?.trim()||((!informational||row.unit!==null||row.t3_amount_exact!==null)&&(!row.unit||row.t3_amount_exact===null))){
+  await m06_review.setValue(null);
+  notify("Completa la bozza","Usa Modifica per controllare testo, tipo, valore e unità.");return;
+ }
+
+ if((informational||undated)&&!(prior?.id===id&&prior.key===key(row)&&prior.issuedAt+700<=clickedAt&&prior.until>Date.now()&&m06_review.value?.issuedAt===prior.issuedAt)){
+  const note=[informational?"Solo informativo, escluso da incassi, spese e tempo svolto.":"",undated?"Senza data, escluso dai riepiloghi per periodo.":""].filter(Boolean).join(" ");
+  const issuedAt=Date.now();
+  await m06_review.setValue({id,key:key(row),issuedAt,until:issuedAt+30000,note});
+  const token=String(id)+":"+issuedAt;
+  window.__logosM06ReviewToken=token;
+  setTimeout(()=>{if(window.__logosM06ReviewToken===token)m06_review.setValue(null)},30000);
+  notify("Verifica prima di approvare",note+" Premi Confermo entro 30 secondi per procedere.");return;
+ }
+ await m06_review.setValue(null);
+ const pending=window.__logosT3EventPending?.["event:"+id];
+ if(pending&&pending.verified!==true){notify("Verifica le partecipazioni","Nessun invio.");return}
+ sent=true;
+ uncertain.add(id);
+ let failure="";
+ try{await new Promise((ok,fail)=>Promise.resolve(update_written.trigger({additionalScope:{id},onSuccess:ok,onFailure:fail})).catch(fail))}
+ catch(e){failure=JSON.stringify(e)+" "+String(e)}
+ const after=await read();
+ if(after.status==="WRITTEN"){
+  uncertain.delete(id);
+  const same=fields.filter(k=>k!=="updated_at").every(k=>row[k]===after[k]);
+  if(same)notify("Evento approvato","Stato verificato.","success");
+  else notify("Evento approvato con dati diversi","Verifica il contenuto registrato.");
+ }else if(after.status==="NEW"&&failure.includes("LOGOS_M06:")){
+  uncertain.delete(id);
+  const code=failure.match(/LOGOS_M06:\s*([a-z_]+)/)?.[1];
+  notify("Bozza conservata",({futuro:"Verifica la data futura.",data:"Correggi la data.",valore:"Indica un valore positivo.",tipo:"Scegli il tipo di evento.",testo:"Completa il testo."})[code]||"Verifica tipo, unità, euro fino a quattro decimali o minuti interi.");
+ }else notify("Esito da verificare","Stato rilevato: "+after.status+". Non ripetere l’invio.");
+ await events_new.trigger().catch(()=>notify("Elenco non aggiornato","Ricarica gli eventi."));
+}catch(e){notify(sent?"Esito da verificare":"Verifica non riuscita",sent?"Controlla lo stato prima di procedere.":"Nessun invio. Riapri la scheda.")}
+finally{busy.delete(id)}
+````
+
+<a id="m06-3"></a>
+
+### `btn_written.disabled`
+
+65 byte · SHA-256 `6cffc301e2c10314787a5ef22507e69fce2036072fb21df44e1841d124424de4`
+
+````javascript
+{{ update_written.isFetching || t3_read_event_exact.isFetching }}
+````
+
+<a id="m06-4"></a>
+
+### `btn_written.text`
+
+293 byte · SHA-256 `939cbf9901d9060689a7ab5b3b298e17a791cde103ab209da89a8ee8aa39271e`
+
+````javascript
+{{ m06_review.value?.id === item.id && m06_review.value.until > Date.now() && m06_review.value.key === JSON.stringify([item.id,item.raw_input,item.type,item.t3_amount_exact,item.unit,item.event_date,item.project_id,item.entity_id,item.reference_id,item.updated_at]) ? "Confermo" : "Approva" }}
+````
+
+<a id="m06-5"></a>
+
+### `confirm_event.query`
+
+41497 byte · SHA-256 `2bb8dcaed514abb1875a62ba10bc5173b7a7a6a826a9790cb090d1d809f5aad7`
+
+````javascript
+// Q2 inline coordinator: only the normal final confirmation may begin saving.
+const action = typeof confirmation_action === "undefined" ? "begin" : confirmation_action;
+if (action === "cancel") {
+  window.__logosConsentEpoch = (window.__logosConsentEpoch || 0)+1;
+  window.__logosPendingConsent = null;
+  await event_confirmation.setValue(null);
+  return;
+}
+if (action !== "begin") {
+  utils.showNotification({title:"Conferma non disponibile",description:"Usa il pulsante Conferma evento sotto la Sintesi.",notificationType:"warning"});
+  return;
+}
+if (window.__logosEventConfirmPending || window.__logosT3PanelWrite) return;
+window.__logosEventConfirmPending = true;
+try {
+const t3Uuid = value => typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+const t3RoleCode = value => typeof value === "string" && /^[a-z][a-z0-9_]*$/.test(value);
+const t3PairKey = pair => `${pair.entity_id}|${pair.role_code}`;
+
+const t3Rows = (result, columns) => {
+  const data = result && Object.keys(result).length === 1 && Object.hasOwn(result, "data") ? result.data : result;
+  if (Array.isArray(data) && data.every(row => row && columns.every(key => Object.hasOwn(row, key)))) return data;
+  if (data && typeof data === "object" && !Array.isArray(data) &&
+      columns.every(key => Array.isArray(data[key]) && data[key].length === data[columns[0]].length)) {
+    return data[columns[0]].map((_, index) => Object.fromEntries(columns.map(key => [key, data[key][index]])));
+  }
+  throw new Error("Risposta partecipazioni non valida");
+};
+
+const t3ExactlyOne = (result, columns) => {
+  const rows = t3Rows(result, columns);
+  if (rows.length !== 1) throw new Error("Attesa una sola riga");
+  return rows[0];
+};
+
+const t3Pairs = value => {
+  const input = typeof value === "string" ? JSON.parse(value) : value;
+  if (!Array.isArray(input)) throw new Error("Elenco partecipazioni non valido");
+  const pairs = input.map(row => {
+    if (!t3Uuid(row?.entity_id) || !t3RoleCode(row?.role_code)) throw new Error("Coppia entità/ruolo non valida");
+    return {entity_id:row.entity_id.toLowerCase(), role_code:row.role_code};
+  });
+  const keys = pairs.map(t3PairKey);
+  if (new Set(keys).size !== keys.length) throw new Error("Partecipazione duplicata");
+  return pairs;
+};
+
+const t3PairsKey = value => JSON.stringify(t3Pairs(value).map(t3PairKey).sort());
+
+const t3RoleRows = result => {
+  const rows = t3Rows(result, ["entity_id","role_code","role_label","enabled","valid_from","valid_to"]);
+  const dateOK = value => value === null || (typeof value === "string" && Number.isFinite(Date.parse(value)));
+  if (rows.some(row => !t3Uuid(row.entity_id) || !t3RoleCode(row.role_code) ||
+      typeof row.role_label !== "string" || typeof row.enabled !== "boolean" ||
+      !dateOK(row.valid_from) || !dateOK(row.valid_to) ||
+      (row.valid_to !== null && (row.valid_from === null || Date.parse(row.valid_to) < Date.parse(row.valid_from))))) {
+    throw new Error("Storico partecipazioni non valido");
+  }
+  t3Pairs(rows.filter(row => row.valid_to === null));
+  return rows;
+};
+
+const t3Call = (query, additionalScope) => new Promise((resolve, reject) => {
+  Promise.resolve(query.trigger({additionalScope,onSuccess:resolve,onFailure:reject})).catch(reject);
+});
+
+const t3Rejection = (error, depth = 0) => {
+  if (depth > 4 || error == null) return false;
+  const states = ["22023","23503","23505","23514","42501","55P03","P0001"];
+  const messages = ["operation participations require opening","event missing or no longer NEW","event snapshot changed",
+    "parent not found","participation snapshot changed","role does not exist in scope","role disabled for new assignments",
+    "participations busy","duplicate participation pair","invalid participation pair"];
+  if (typeof error === "string") {
+    if (messages.includes(error.trim())) return true;
+    try { return t3Rejection(JSON.parse(error),depth+1); } catch { return false; }
+  }
+  if (typeof error !== "object") return false;
+  return [error.code,error.sqlstate,error.sqlState].some(code => states.includes(code)) ||
+    [error.message,error.error,error.data,error.response,error.cause].some(value => t3Rejection(value,depth+1));
+};
+
+const t3LoadRoles = async (scope, id) => {
+  if (!["event","operation","project"].includes(scope) || !t3Uuid(id)) throw new Error("Contesto partecipazioni non valido");
+  return t3RoleRows(await t3Call(t3_read_roles,{t3_scope:scope,t3_parent_id:id}));
+};
+
+const t3CurrentPairs = rows => t3Pairs(rows.filter(row => row.valid_to === null));
+const t3ComposerKey = () => edit_mode.data === true ? editing_event.data?.id : "new";
+const t3Opening = () => window.__logosT2Draft?.key === t3ComposerKey() && window.__logosT2Draft?.mode === "new";
+const t3ExistingOperation = () => {
+  const draft = window.__logosT2Draft?.key === t3ComposerKey() ? window.__logosT2Draft : null;
+  return draft?.mode === "existing" ? (draft.loading ? null : draft.selectedId) :
+    !draft || draft.mode === "keep" ? (edit_mode.data === true ? editing_event.data?.reference_id : null) : null;
+};
+
+const jsonNumber = /^(-?)(0|[1-9]\d*)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/;
+
+function exactAmountLiteral(amount) {
+  if (amount === null) return "null";
+  if (typeof amount === "number" && !Number.isFinite(amount)) throw new TypeError("Importo non finito");
+  if (typeof amount !== "number" && typeof amount !== "string") throw new TypeError("Tipo importo non valido");
+  const literal = String(amount);
+  if (!jsonNumber.test(literal)) throw new TypeError("Importo PostgreSQL non valido");
+  return literal;
+}
+
+function canonicalAmount(amount) {
+  if (amount === null) return null;
+  const [, sign, integer, fraction = "", exponent = "0"] = exactAmountLiteral(amount).match(jsonNumber);
+  const nonZero = (integer + fraction).replace(/^0+/, "");
+  if (!nonZero) return "0";
+  const digits = nonZero.replace(/0+$/, "");
+  const power = BigInt(exponent) - BigInt(fraction.length) + BigInt(nonZero.length - digits.length);
+  return `${sign}${digits}e${power}`;
+}
+
+function encodeEventForPostgres(event) {
+  const {raw_input, type, amount, unit, event_date, project_id, entity_id, reference_id} = event;
+  const otherFields = {raw_input, type, unit, event_date, project_id, entity_id, reference_id};
+  if (Object.values(otherFields).some(value => value !== null && typeof value !== "string")) {
+    throw new TypeError("Snapshot evento incompleto");
+  }
+  // The text projection of a persisted numeric stays a JSON number on the wire.
+  return JSON.stringify(otherFields).slice(0, -1) + ',"amount":' + exactAmountLiteral(amount) + '}';
+}
+
+const t3EventKeys = ["raw_input","type","amount","unit","event_date","project_id","entity_id","reference_id"];
+const t3RestEventKeys = ["id","status","updated_at","t3_amount_exact",...t3EventKeys];
+
+const t3EventFields = (source, amount) => {
+  if (!source || t3EventKeys.some(key => !Object.hasOwn(source, key))) throw new Error("Snapshot evento incompleto");
+  const fields = Object.fromEntries(t3EventKeys.map(key => [key, source[key]]));
+  fields.amount = amount;
+  exactAmountLiteral(fields.amount);
+  for (const key of ["project_id","entity_id","reference_id"]) {
+    if (fields[key] !== null && !t3Uuid(fields[key])) throw new Error("Identità evento non valida");
+    if (fields[key] !== null) fields[key] = fields[key].toLowerCase();
+  }
+  for (const key of ["raw_input","type","unit","event_date"]) {
+    if (fields[key] !== null && typeof fields[key] !== "string") throw new Error("Tipo campo evento non valido");
+  }
+  if (fields.event_date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(fields.event_date)) throw new Error("Data evento non valida");
+  return fields;
+};
+
+const t3PersistedEvent = row => {
+  if (!row || !Object.hasOwn(row, "t3_amount_exact") ||
+      (row.t3_amount_exact !== null && typeof row.t3_amount_exact !== "string") ||
+      (row.amount === null) !== (row.t3_amount_exact === null)) throw new Error("Importo esatto non disponibile");
+  return t3EventFields(row, row.t3_amount_exact);
+};
+
+const t3EventKey = fields => JSON.stringify(t3EventKeys.map(key => key === "amount" ? canonicalAmount(fields.amount) : fields[key]));
+
+const t3ReconcileOpeningSnapshot = (original, fresh) => {
+  if (!Object.hasOwn(original,"updated_at") || fresh.updated_at !== original.updated_at || fresh.status !== "NEW") {
+    throw new Error("Lo snapshot dell’evento è cambiato");
+  }
+  const exact = t3PersistedEvent(fresh);
+  if (t3EventKey(t3PersistedEvent(original)) !== t3EventKey(exact)) throw new Error("I campi dell’evento sono cambiati");
+
+  return exact;
+};
+
+const t3ReadEvent = async id => {
+  if (!t3Uuid(id)) throw new Error("ID evento non disponibile");
+  const row = t3ExactlyOne(await t3Call(t3_read_event_exact,{t2_event_id:id}), t3RestEventKeys);
+  if (row.id !== id || !["NEW","WRITTEN","ERROR"].includes(row.status)) throw new Error("Identità evento cambiata");
+  return row;
+};
+
+const t3VerifySavedEvent = async record => {
+  if (!t3Uuid(record.id)) throw new Error("ID evento da riconciliare separatamente");
+  const [event, roles] = await Promise.all([t3ReadEvent(record.id),t3LoadRoles("event",record.id)]);
+  const reference = record.open ? (record.operationId || event.reference_id) : record.fields.reference_id;
+  if (record.open && (!t3Uuid(reference) || reference === record.beforeReference || reference === event.id)) {
+    throw new Error("Riferimento Operation non riconciliato");
+  }
+  if (event.status !== "NEW" || t3EventKey(t3PersistedEvent(event)) !== t3EventKey({...record.fields,reference_id:reference}) ||
+      t3PairsKey(t3CurrentPairs(roles)) !== t3PairsKey(record.desired)) throw new Error("Evento o ruoli non riconciliati");
+  if (record.open) {
+    const operation = t3ExactlyOne(await t3Call(t2_read_operation,{t2_operation_id:reference}),["id"]);
+    if (operation.id !== reference || operation.id === event.id) throw new Error("Operazione non riconciliata");
+    if (record.openPairs !== null && t3PairsKey(t3CurrentPairs(await t3LoadRoles("operation",reference))) !== t3PairsKey(record.openPairs)) {
+      throw new Error("Ruoli Operation non riconciliati");
+    }
+  }
+  return event;
+};
+
+const t3SaveKey = key => key === "new" ? "new" : `event:${key}`;
+
+const warnFresh = () => utils.showNotification({title:"Analisi da aggiornare",description:"Modifica il testo o riapri Home per aggiornare l’analisi, poi premi Conferma.",notificationType:"warning"});
+const t2Uuid = value => typeof value === "string" &&
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+const t2HasReference = row => Boolean(row && Object.prototype.hasOwnProperty.call(row, "reference_id") &&
+  (row.reference_id === null || t2Uuid(row.reference_id)));
+const t2Key = () => edit_mode.data === true ? editing_event.data?.id : "new";
+const t2Draft = () => {
+  const draft = window.__logosT2Draft;
+  return draft && draft.key === t2Key() ? draft : null;
+};
+const clearT2 = async () => {
+  if (!window.__logosT2Draft) return;
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+};
+const snapshot = ui_state.value?.analysis;
+const analysis = input_analysis_result.value;
+const liveSnapshotValid = () => Boolean(snapshot && snapshot.status === "complete" &&
+  snapshot.id === ui_state.value?.analysis?.id && snapshot.id === window.__logosAnalysisCurrentRequest &&
+  snapshot.revision === String(window.__logosAnalysisEpoch || 0) && snapshot.revision === analysis_revision.value &&
+  snapshot.raw === input_home.value && snapshot.raw === input_raw.value && snapshot.raw.trim() &&
+  snapshot.context === JSON.stringify([String(ui_state.value?.view || "home"),edit_mode.data === true,
+    edit_mode.data === true ? editing_event.data || null : null]) &&
+  snapshot.catalogue === JSON.stringify([projects_list.data || [],entities_list.data || []]));
+const fingerprint = () => JSON.stringify([input_analysis_result.value?.m06,
+  String(window.__logosAnalysisEpoch || 0),String(window.__logosConsentEpoch || 0),
+  input_home.value,input_raw.value,ui_state.value?.view,
+  edit_mode.data === true,edit_mode.data === true ? editing_event.data : null,
+  select_project.value || null,select_entity.value || null,select1.value ?? null,
+  select_inline_inactive_project.value || null,select_inline_inactive_entity.value || null,
+  t2Draft()?.mode || "keep",t2Draft()?.selectedId || null,t2Draft()?.loading === true,
+  window.__logosT3Compose?.key === t3ComposerKey() ? window.__logosT3Compose : null
+]);
+if (!liveSnapshotValid() ||
+    snapshot.id !== window.__logosAnalysisCurrentRequest ||
+    analysis?.analysis?.id !== snapshot.id || !analysis?.readiness?.canConfirm ||
+    analysis.associationContext !== JSON.stringify([snapshot.id,select_project.value || null,select_entity.value || null,
+      select1.value ?? null,edit_mode.data === true,edit_mode.data === true ? editing_event.data : null])) {
+  warnFresh();return;
+}
+const initialFingerprint = fingerprint();
+const association = analysis.association;
+let consent = null;
+const consentIsCurrent = () => Boolean(consent &&
+  window.__logosPendingConsent?.id === consent.id && event_confirmation.value?.id === consent.id &&
+  consent.snapshotId === snapshot.id && consent.revision === snapshot.revision &&
+  consent.context === snapshot.context && consent.fingerprint === fingerprint() &&
+  input_analysis_result.value?.readiness?.canConfirm === true &&
+  input_analysis_result.value?.associationContext === analysis.associationContext &&
+  JSON.stringify(input_analysis_result.value?.association) === JSON.stringify(consent.association) &&
+  !window.__logosConsumedConsent?.has(consent.id));
+if (Object.values(association).some(x => x.requiresDecision)) {
+  const choices = {};
+  for (const [layer,control] of [["project",select_inline_inactive_project],["entity",select_inline_inactive_entity]]) {
+    const entry = association[layer];
+    if (!entry.requiresDecision) continue;
+    const value = control.value;
+    choices[layer] = typeof value === "string" && value && value === entry.choiceValues?.link ? "link"
+      : typeof value === "string" && value && value === entry.choiceValues?.skip ? "skip" : null;
+    if (!choices[layer]) {
+      utils.showNotification({title:"Scegli come proseguire",description:"Per ogni voce inattiva scegli Collega oppure Non collegare. Se i dati sono cambiati, ripeti la scelta.",notificationType:"warning"});
+      return;
+    }
+  }
+  const id = snapshot.id+":"+String((window.__logosConsentSerial || 0)+1);
+  window.__logosConsentSerial = (window.__logosConsentSerial || 0)+1;
+  consent = {id,snapshotId:snapshot.id,revision:snapshot.revision,context:snapshot.context,
+    fingerprint:initialFingerprint,association:JSON.parse(JSON.stringify(association)),
+    projectChoice:choices.project || null,entityChoice:choices.entity || null};
+  window.__logosPendingConsent = consent;
+  await event_confirmation.setValue(consent);
+  if (fingerprint() !== initialFingerprint || !liveSnapshotValid() || !consentIsCurrent()) {warnFresh();return;}
+}
+const finalAssociationId = layer => association[layer].requiresDecision
+  ? consent?.[layer+"Choice"] === "link" ? association[layer].candidateId : null
+  : association[layer].selectedId;
+const verifiesInactiveCandidate = layer => Boolean(consent && association[layer].requiresDecision);
+const consumeConsent = async () => {
+  if (!consent) return true;
+  window.__logosConsumedConsent = window.__logosConsumedConsent || new Set();
+  if (!consentIsCurrent()) return false;
+  window.__logosConsumedConsent.add(consent.id);
+  window.__logosPendingConsent = null;
+  await event_confirmation.setValue(null);
+  return true;
+};
+
+// --- INSERT / UPDATE SWITCH ---
+const m06 = analysis.m06;
+if (!m06 || m06.selectedType !== (select1.value ?? null) || m06.snapshotId !== snapshot.id || m06.revision !== snapshot.revision ||
+    m06.raw_input !== snapshot.raw || !["type","amount","unit","event_date"].every(key =>
+      Object.hasOwn(m06,key) && (m06[key] === null || typeof m06[key] === "string")) ||
+    (m06.amount !== null && !/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(m06.amount))) {
+  warnFresh();return;
+}
+if (m06.ready !== true) {
+  utils.showNotification({title:"Controlla la sintesi",description:m06.reason || "Completa le scelte indicate.",notificationType:"warning"});
+  return;
+}
+const payload = {
+  raw_input:m06.raw_input, type:m06.type, amount:m06.amount, unit:m06.unit,
+  event_date:m06.event_date, project_id:finalAssociationId("project"), entity_id:finalAssociationId("entity")
+};
+
+// --- NO-OP EDIT GUARD ---
+// Se siamo in edit mode ma il payload non cambia nulla,
+// non eseguiamo update_event e non aggiorniamo updated_at.
+
+const originalEvent = editing_event.data;
+const wasEditMode = edit_mode.data;
+if (wasEditMode && (!t2Uuid(originalEvent?.id) || originalEvent.status !== "NEW" ||
+    !t2HasReference(originalEvent))) {
+  utils.showNotification({title:"Evento non verificabile",description:"Ricarica la lista e riapri il NEW.",notificationType:"warning"});
+  return;
+}
+const expectedReference = wasEditMode ? originalEvent.reference_id : null;
+const draft = t2Draft();
+const correlationMode = draft?.mode || "keep";
+const selectedOperation = draft?.options?.find(option => option.id === draft.selectedId);
+if (!["keep","new","existing","remove"].includes(correlationMode) ||
+    (correlationMode === "existing" && (!selectedOperation || draft.loading || !t2Uuid(selectedOperation.id))) ||
+    (correlationMode === "remove" && (!wasEditMode || expectedReference === null))) {
+  utils.showNotification({title:"Scelta correlazione incompleta",description:"Seleziona un’operazione o mantieni il collegamento attuale.",notificationType:"warning"});
+  return;
+}
+const nextReference = correlationMode === "existing" ? selectedOperation.id :
+  correlationMode === "remove" ? null : expectedReference;
+const correlationChanged = correlationMode === "new" || nextReference !== expectedReference;
+
+// --- EDIT MODE COMMAND GUARD ---
+// In edit mode un command riconosciuto non deve diventare update_event.
+// Esempi:
+// - modifica
+// - correggi
+// - cambia
+// - crea progetto test
+// - crea entità test
+//
+// Non salva.
+// Non crea project/entity.
+// Non chiude edit mode.
+// L’utente può correggere l’input oppure premere Annulla modifica.
+
+const normalizeCommandText = (value) => {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const currentInputForCommandGuard = normalizeCommandText(input_raw.value);
+const commandRawForGuard = normalizeCommandText(snapshot.command?.rawInput);
+
+const isFreshCommandInEditMode =
+  wasEditMode === true &&
+  snapshot.command?.isCommand === true &&
+  currentInputForCommandGuard &&
+  commandRawForGuard === currentInputForCommandGuard;
+
+if (isFreshCommandInEditMode) {
+  utils.showNotification({
+    title: "Comando non disponibile durante la modifica",
+    description: "Completa la modifica dell’evento oppure premi Annulla modifica prima di usare un comando.",
+    notificationType: "warning"
+  });
+
+  return;
+}
+
+let originalFields = null;
+try {
+  if (wasEditMode) originalFields = t3PersistedEvent(originalEvent);
+  t3EventFields({...payload,reference_id:nextReference},payload.amount);
+} catch {
+  utils.showNotification({title:"Evento non verificabile",description:"Ricarica la lista e riapri la bozza.",notificationType:"warning"});
+  return;
+}
+const sameProject = payload.project_id === originalFields?.project_id;
+const sameEntity = payload.entity_id === originalFields?.entity_id;
+const sameOrdinaryContent = wasEditMode &&
+  t3EventKey({...payload,reference_id:expectedReference}) === t3EventKey(originalFields);
+
+const t3Key = t3ComposerKey();
+const t3Draft = window.__logosT3Compose?.key === t3Key ? window.__logosT3Compose : null;
+const t3EventLane = t3Draft?.event?.ready ? t3Draft.event : null;
+const t3OpeningLane = correlationMode === "new" && t3Draft?.opening?.ready ? t3Draft.opening : null;
+const t3EventChanged = Boolean(t3EventLane && t3PairsKey(t3EventLane.expected) !== t3PairsKey(t3EventLane.desired));
+const t3OpenPairs = t3OpeningLane?.desired.length ? t3Pairs(t3OpeningLane.desired) : null;
+// M06. Compare edits atomically with the exact eight fields and roles.
+const restAmount = payload.amount === null ? null : Number(payload.amount);
+const needExactInsert = !wasEditMode && correlationMode !== "new" && restAmount !== null &&
+  (!Number.isFinite(restAmount) || canonicalAmount(restAmount) !== canonicalAmount(payload.amount));
+const t3Requested = t3EventChanged || t3OpenPairs !== null || needExactInsert ||
+  (wasEditMode && (!sameOrdinaryContent || correlationMode === "new"));
+const t3PendingKey = t3SaveKey(t3Key);
+if (window.__logosT3EventPending?.[t3PendingKey]) {
+  utils.showNotification({title:"Esito evento da verificare",description:"Usa Verifica esito partecipazioni oppure riapri l’evento dopo il riscontro.",notificationType:"warning"});
+  return;
+}
+
+const isSamePayload = sameOrdinaryContent && !correlationChanged && !t3Requested;
+
+if (isSamePayload) {
+  // reset edit mode senza salvare
+  if (!await consumeConsent()) return;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+  await clearT2();
+  window.__logosAnalysisEpoch = (window.__logosAnalysisEpoch || 0)+1;
+  await analysis_revision.setValue(String(window.__logosAnalysisEpoch));
+  if (window.__parseTimer) {
+    clearTimeout(window.__parseTimer);
+    window.__parseTimer = null;
+  }
+
+  trigger_parse_debounced.cancel?.();
+
+  window.__logos_edit_mode_value = false;
+await edit_mode.trigger();
+
+window.__logos_editing_event_value = null;
+await editing_event.trigger();
+
+  window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+  await input_home.setValue("");
+  await input_raw.setValue("");
+
+  select_project.clearValue();
+  select_entity.clearValue();
+  select1.clearValue?.();
+
+  ui_state.setValue({
+  ...ui_state.value,
+  view: "events",
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "idle",
+  feedback_text: null,
+  feedback_project: null,
+  feedback_summary: null
+});
+
+  container_input.setHidden(true);
+  container_home.setHidden(true);
+  container_feedback.setHidden(true);
+  container_events_list.setHidden(false);
+
+  return;
+}
+
+const feedbackText = input_raw.value;
+const feedbackProject = (projects_list.data || []).find(x => x.id === payload.project_id)?.name || null;
+const feedbackEntity = (entities_list.data || []).find(x => x.id === payload.entity_id)?.name || null;
+
+const formatFeedbackDate = (dateStr) => {
+  if (!dateStr) return "—";
+  const [y, m, d] = String(dateStr).split("-");
+  if (!y || !m || !d) return "—";
+  return `${d}/${m}/${y}`;
+};
+
+const formatFeedbackAmount = (amount,unit) => {
+  if (amount === null) return unit ? "— ("+unit+")" : "—";
+  const [whole,frac=""] = amount.split(".");
+  const significant = frac.replace(/0+$/,"");
+  const f = unit === "euro" ? significant.padEnd(2,"0") : significant;
+  return whole+(f ? ","+f : "")+" "+(unit === "euro" ? "€" : unit ?? "(unità assente)");
+};
+const feedbackSummary = {
+
+  project: feedbackProject || "—",
+  entity: feedbackEntity || "—",
+  text: feedbackText || "—"
+};
+
+// Verifica soltanto le nuove FK non vuote usando il risultato del GET senza cache.
+const associationsToVerify = [
+  { layer:"project", label: "Progetto", id: payload.project_id || (consent && association.project.requiresDecision ? association.project.candidateId : null), unchanged: wasEditMode && sameProject && !verifiesInactiveCandidate("project"), query: verify_projects_m06 },
+  { layer:"entity", label: "Entità", id: payload.entity_id || (consent && association.entity.requiresDecision ? association.entity.candidateId : null), unchanged: wasEditMode && sameEntity && !verifiesInactiveCandidate("entity"), query: verify_entities_m06 }
+].filter(({ id, unchanged }) => id && !unchanged);
+
+const warn = (title, description) => utils.showNotification({
+  title,
+  description,
+  notificationType: "warning"
+});
+
+if (wasEditMode && !originalEvent?.id) {
+  warn("Evento non verificabile", "Riapri l’evento prima di salvare.");
+  return;
+}
+
+  const results = await Promise.all(associationsToVerify.map(async ({ layer, label, id, query }) => {
+    try {
+      const rows = await query.trigger();
+      const frozenCatalogue = JSON.parse(snapshot.catalogue)[layer === "project" ? 0 : 1];
+      if (JSON.stringify(rows) !== JSON.stringify(frozenCatalogue)) {
+        return {label,reason:"Elenco anagrafiche cambiato: aggiorna l’analisi"};
+      }
+      const matches = Array.isArray(rows) ? rows.filter(row => row?.id === id) : [];
+      if (matches.length !== 1 || !["ACTIVE", "INACTIVE", null].includes(matches[0].status)) {
+        return { label, reason: "Stato non verificabile" };
+      }
+      const expected = verifiesInactiveCandidate(layer) ? "INACTIVE" : "ACTIVE";
+      return matches[0].status === expected ? null : { label, reason: "Stato anagrafica cambiato" };
+    } catch {
+      return { label, reason: "Stato non verificabile" };
+    }
+  }));
+
+  const blocked = results.find(Boolean);
+  if (blocked) {
+    warn(blocked.reason, `${blocked.label}: riapri Home o modifica il testo per aggiornare l’analisi, poi premi Conferma.`);
+    return;
+  }
+
+  if (
+    edit_mode.data !== wasEditMode ||
+    (wasEditMode && editing_event.data?.id !== originalEvent.id) ||
+    input_raw.value !== payload.raw_input ||
+    input_analysis_result.value?.readiness?.canConfirm !== true ||
+    fingerprint() !== initialFingerprint ||
+    !liveSnapshotValid() ||
+    (consent && !consentIsCurrent())
+  ) {
+    warn("Dati evento cambiati", "Controlla i dati correnti e premi di nuovo Conferma.");
+    return;
+  }
+
+  let t3Submission = null;
+  let referencePairs = null;
+  if (t3Requested || wasEditMode) {
+    try {
+      const expectedEvent = wasEditMode ? t3ReconcileOpeningSnapshot(originalEvent,await t3ReadEvent(originalEvent.id)) : null;
+
+      const fields = sameOrdinaryContent && correlationMode !== "new"
+        ? {...expectedEvent,reference_id:nextReference}
+        : t3EventFields({...payload,reference_id:correlationMode === "new" ? null : nextReference},payload.amount);
+      let expected = t3EventLane ? t3Pairs(t3EventLane.expected) : [];
+      let desired = t3EventLane ? t3Pairs(t3EventLane.desired) : [];
+      if (wasEditMode && !t3EventLane) {
+        expected = desired = t3CurrentPairs(await t3LoadRoles("event",originalEvent.id));
+      }
+
+      if (fingerprint() !== initialFingerprint || !liveSnapshotValid() || (consent && !consentIsCurrent())) {
+        throw new Error("Il contesto dell’evento è cambiato");
+      }
+      if (!t3Requested) referencePairs = expected;
+      else t3Submission = {id:wasEditMode ? originalEvent.id : null,operationId:null,beforeReference:expectedEvent?.reference_id ?? null,fields,desired,
+        open:correlationMode === "new",openPairs:t3OpenPairs,args:{
+          t3_event_id:wasEditMode ? originalEvent.id : null,
+          t3_expected_event:expectedEvent === null ? null : encodeEventForPostgres(expectedEvent),
+          t3_event:encodeEventForPostgres(fields),t3_open_operation:correlationMode === "new",
+          t3_expected_pairs:JSON.stringify(expected),t3_desired_pairs:JSON.stringify(desired),
+          t3_operation_pairs:t3OpenPairs === null ? null : JSON.stringify(t3OpenPairs)
+        }};
+
+    } catch (error) {
+      warn("Evento non verificabile",`${error.message || "Rilettura non riuscita"}. Le modifiche sono conservate.`);
+      return;
+    }
+  }
+
+  // Consume once, immediately before the only persistence branch.
+  if (consent) {
+    if (!await consumeConsent()) return;
+    if (fingerprint() !== initialFingerprint || !liveSnapshotValid()) {warnFresh();return;}
+  }
+  // One write for each confirmation. Follow-up queries are read-only.
+  const call = (query, scope) => new Promise((resolve,reject) => {
+    const run = query.trigger({ additionalScope:scope, onSuccess:resolve, onFailure:reject });
+    Promise.resolve(run).catch(reject);
+  });
+  const resultRow = (rows, allowConflict = false) => {
+    if (allowConflict && Array.isArray(rows) && rows.length === 0) throw { t2Conflict:true };
+    if (!Array.isArray(rows) || rows.length !== 1 || !rows[0] || typeof rows[0] !== "object") {
+      throw new Error("Rappresentazione evento inattesa");
+    }
+    return rows[0];
+  };
+  // Classic SQL can return rows or an object of column arrays.
+  const sqlRow = (result, columns) => {
+    const data = result && Object.keys(result).length === 1 &&
+      Object.prototype.hasOwnProperty.call(result, "data") ? result.data : result;
+    if (Array.isArray(data)) {
+      const row = resultRow(data);
+      if (columns.every(key => Object.prototype.hasOwnProperty.call(row, key))) return row;
+    } else if (data && typeof data === "object" &&
+        Object.keys(data).length === columns.length &&
+        columns.every(key => Array.isArray(data[key]) && data[key].length === 1)) {
+      return Object.fromEntries(columns.map(key => [key, data[key][0]]));
+    }
+    throw new Error("Risposta SQL non riconciliata");
+  };
+  const errorCode = (error, depth = 0) => {
+    if (depth > 4 || error == null) return null;
+    if (typeof error === "string") {
+      try { return errorCode(JSON.parse(error),depth + 1); }
+      catch {
+        return /(?:["'](?:code|sqlstate|sqlState)["']\s*:\s*["']|\bSQLSTATE[\s:=\[]+)(23514|23503|55P03|42501)\b/i.exec(error)?.[1]?.toUpperCase() || null;
+      }
+    }
+    if (typeof error !== "object") return null;
+    for (const state of [error.code, error.sqlState, error.sqlstate]) {
+      if (["23514","23503","55P03","42501"].includes(state)) return state;
+    }
+    for (const part of [error.data,error.body,error.response,error.error,error.message,error.cause,error.metadata]) {
+      const code = errorCode(part,depth + 1);
+      if (code) return code;
+    }
+    return null;
+  };
+  const verifyEvent = (row, id, reference, checkReference) => {
+    if (!t2Uuid(row.id) || (id && row.id !== id) || row.status !== "NEW" ||
+        !t2HasReference(row) || (checkReference && row.reference_id !== reference)) {
+      throw new Error("Identità o correlazione non riconciliata");
+    }
+  };
+  let exactAfter = null;
+
+  let sqlWriteReturned = false;
+  let eventReadbackStarted = false;
+  const readSavedEvent = (id) => {
+    eventReadbackStarted = true;
+    return call(t2_read_event, {t2_event_id:id});
+  };
+  let committedReference;
+  let observedEventId = wasEditMode ? originalEvent.id : null;
+  const eventBody = { ...payload, updated_at:new Date().toISOString() };
+  try {
+    if (t3Submission) {
+      window.__logosT3EventPending ||= {};
+      window.__logosT3EventPending[t3PendingKey] = t3Submission;
+      const reply = await call(t3_save_event,t3Submission.args);
+      sqlWriteReturned = true;
+      const row = t3ExactlyOne(reply,["event_id","operation_id","roles"]);
+      if (!t3Uuid(row.event_id) || (wasEditMode && row.event_id !== originalEvent.id)) throw new Error("Risposta Event non riconciliata");
+      observedEventId = t3Submission.id = row.event_id;
+      if (t3Submission.open && t3Uuid(row.operation_id) && row.operation_id !== row.event_id) t3Submission.operationId = row.operation_id;
+      const reference = t3Submission.open ? t3Submission.operationId : t3Submission.fields.reference_id;
+      if ((t3Submission.open && reference === null) || row.operation_id !== reference ||
+          t3PairsKey(row.roles) !== t3PairsKey(t3Submission.desired)) throw new Error("Risposta partecipazioni non riconciliata");
+      eventReadbackStarted = true;
+      exactAfter = await t3VerifySavedEvent(t3Submission);
+      committedReference = reference;
+    } else if (!wasEditMode && correlationMode === "new") {
+      const rpcBody = {
+        p_raw_input:payload.raw_input, p_type:payload.type, p_amount:payload.amount ?? null,
+        p_unit:payload.unit ?? null, p_event_date:payload.event_date ?? null,
+        p_project_id:payload.project_id, p_entity_id:payload.entity_id
+
+      };
+      const reply = await call(t2_start_operation,{t2_body:rpcBody});
+      sqlWriteReturned = true;
+      const row = sqlRow(reply, ["operation_id", "event_id"]);
+      if (!t2Uuid(row.operation_id) || !t2Uuid(row.event_id) ||
+          (wasEditMode && row.event_id !== originalEvent.id)) {
+        throw new Error("Identità RPC non riconciliata");
+      }
+      observedEventId = row.event_id;
+      const [events,operations] = await Promise.all([
+        readSavedEvent(row.event_id),
+        call(t2_read_operation,{t2_operation_id:row.operation_id})
+      ]);
+      const savedEvent = resultRow(events);
+      verifyEvent(savedEvent,row.event_id,row.operation_id,true);
+
+      if (sqlRow(operations, ["id"]).id !== row.operation_id) throw new Error("Operazione non riletta");
+      committedReference = row.operation_id;
+    } else if (wasEditMode && correlationChanged && sameOrdinaryContent) {
+      const reply = await call(t2_set_event_reference,{t2_body:{
+        p_event_id:originalEvent.id, p_expected_reference_id:expectedReference, p_new_reference_id:nextReference
+      }});
+      sqlWriteReturned = true;
+      const row = sqlRow(reply, ["event_id", "reference_id"]);
+      if (row.event_id !== originalEvent.id || !t2HasReference(row) || row.reference_id !== nextReference) {
+        throw new Error("Correlazione RPC non riconciliata");
+      }
+      const savedEvent = resultRow(await readSavedEvent(originalEvent.id));
+      verifyEvent(savedEvent, originalEvent.id, nextReference, true);
+      committedReference = row.reference_id;
+    } else if (!wasEditMode) {
+      const body = {...eventBody,amount:restAmount,status:"NEW",payload:{},
+        ...(correlationChanged ? {reference_id:nextReference} : {})};
+      const row = resultRow(await call(insert_event,{t2_body:body}));
+      verifyEvent(row,null,nextReference,true);
+      observedEventId = row.id;
+      committedReference = row.reference_id;
+    } else {
+      throw new Error("Percorso di modifica non previsto");
+    }
+    if (!exactAfter) {
+      eventReadbackStarted = true;
+      exactAfter = await t3VerifySavedEvent({
+        id:observedEventId, fields:{...payload,reference_id:committedReference},
+        open:false, desired:wasEditMode ? referencePairs : []
+      });
+    }
+    const saved = t3PersistedEvent(exactAfter);
+    feedbackSummary.type = saved.type ?? "Da definire";
+    feedbackSummary.date = formatFeedbackDate(saved.event_date);
+    feedbackSummary.amount = formatFeedbackAmount(saved.amount,saved.unit);
+
+  } catch (error) {
+    if (t3Submission && window.__logosT3EventPending?.[t3PendingKey]) {
+      if (!sqlWriteReturned && t3Rejection(error)) {
+        delete window.__logosT3EventPending[t3PendingKey];
+        warn("Modifica rifiutata","Riapri l’evento per controllare i dati e i ruoli aggiornati. La bozza è conservata.");
+        return;
+      }
+      await t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+      warn("Salvataggio da verificare","L’input e le partecipazioni sono conservati. Usa Verifica esito partecipazioni prima di un nuovo invio.");
+      return;
+    }
+    const code = errorCode(error);
+    const description = error?.t2Conflict ? "L’evento o il riferimento atteso è cambiato."
+      : sqlWriteReturned ? "La query SQL ha risposto, ma il risultato non è stato riconciliato."
+      : code === "23514" ? "Controlla lo stato e il collegamento. L’ultimo legame non può essere rimosso."
+      : code === "23503" ? "Il riferimento selezionato non è più verificabile."
+      : code === "55P03" ? "L’operazione è occupata da una modifica concorrente."
+      : code === "42501" ? "La risorsa non è autorizzata alla scrittura."
+      : "La scrittura potrebbe essere avvenuta. Verifica prima di riprovare.";
+    if (observedEventId && !eventReadbackStarted) {
+      try {
+        resultRow(await call(t2_read_event,{t2_event_id:observedEventId}));
+      } catch {
+        // The current form stays intact if independent readback is unavailable.
+      }
+    }
+    warn("Salvataggio non confermato",description + " L’input è conservato. Riconcilia lo stato prima di un nuovo invio.");
+    return;
+  }
+  if (fingerprint() !== initialFingerprint || !liveSnapshotValid()) {
+    if (t3Submission) {
+      const pending = window.__logosT3EventPending;
+      pending[t3PendingKey] = {...t3Submission,verified:true};
+      await t3_event_resolution.setValue(Object.fromEntries(Object.entries(pending).map(([id,item]) => [id,item.verified === true])));
+      try {
+        await t3Call(events_new,{});
+      } catch {
+        warn("Evento salvato", "L’evento è stato verificato. Chiudi il modulo e riapri la lista per aggiornare i risultati.");
+        return;
+      }
+      warn("Evento salvato", "L’evento è stato verificato. Chiudi il modulo e controlla la lista eventi.");
+      return;
+    }
+    warn("Evento salvato", "La vista è cambiata durante l’invio. Controlla il risultato nella lista eventi.");
+    return;
+  }
+  if (t3Submission) delete window.__logosT3EventPending[t3PendingKey];
+  if (correlationMode === "new") feedbackSummary.operation = "Nuova correlazione aperta";
+  else if (correlationMode === "remove") feedbackSummary.operation = "Correlazione rimossa";
+  else if (committedReference) feedbackSummary.operation =
+    selectedOperation?.id === committedReference ? selectedOperation.label : "Operazione associata";
+// Mantieni il lock anche durante il reset e la transizione al feedback.
+// Il finally è posto a fine handler per coprire entrambe le fasi.
+
+window.__logosAnalysisEpoch = (window.__logosAnalysisEpoch || 0)+1;
+await analysis_revision.setValue(String(window.__logosAnalysisEpoch));
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+await clearT2();
+// RESET INPUT / SELECT PRIMA DEL FEEDBACK
+// Motivo: input_home.setValue("") può attivare handler di change.
+// Quindi il feedback va impostato come ultimo stato UI visibile.
+
+if (window.__parseTimer) {
+  clearTimeout(window.__parseTimer);
+  window.__parseTimer = null;
+}
+
+trigger_parse_debounced.cancel?.();
+
+window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue("");
+await input_raw.setValue("");
+
+select_project.clearValue();
+select_entity.clearValue();
+select1.clearValue?.();
+
+// MOSTRA FEEDBACK COME ULTIMO STATO UI
+ui_state.setValue({
+  ...ui_state.value,
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "success",
+  view: "feedback",
+  feedback_text: feedbackText,
+  feedback_project: feedbackProject,
+  feedback_summary: feedbackSummary
+});
+
+// ALLINEAMENTO CONTAINER ESPLICITO
+container_home.setHidden(true);
+container_input.setHidden(true);
+container_events_list.setHidden(true);
+container_feedback.setHidden(false);
+
+// ora la lista legge il dato aggiornato
+await events_new.trigger();
+
+// reset edit mode dopo il salvataggio
+if (wasEditMode) {
+  window.__logos_edit_mode_value = false;
+  await edit_mode.trigger();
+
+  window.__logos_editing_event_value = null;
+  await editing_event.trigger();
+}
+
+// --- AUTO RETURN AFTER FEEDBACK ---
+// Nuovo evento: feedback breve → Home
+// Modifica evento reale: feedback breve → Lista eventi
+// Gestito qui per evitare conflitti con insert_event/update_event success handlers.
+
+const returnViewAfterFeedback = wasEditMode ? "events" : "home";
+const feedbackEpoch = window.__logosAnalysisEpoch;
+
+if (window.__logos_feedback_timer) {
+  clearTimeout(window.__logos_feedback_timer);
+  window.__logos_feedback_timer = null;
+}
+
+window.__logos_feedback_timer = setTimeout(() => {
+  if (window.__logosAnalysisEpoch !== feedbackEpoch) return;
+  ui_state.setValue({
+    ...ui_state.value,
+    view: returnViewAfterFeedback,
+    parsed: {
+      amount: null,
+      unit: null,
+      event_date: null
+    },
+    status: "idle",
+    feedback_text: null,
+    feedback_project: null,
+    feedback_summary: null
+  });
+
+  container_feedback.setHidden(true);
+  container_input.setHidden(true);
+
+  if (returnViewAfterFeedback === "events") {
+    container_home.setHidden(true);
+    container_events_list.setHidden(false);
+  } else {
+    container_events_list.setHidden(true);
+    container_home.setHidden(false);
+  }
+
+  window.__logos_feedback_timer = null;
+}, 1800);
+} finally {
+  window.__logosEventConfirmPending = false;
+  }
+````
+
+<a id="m06-6"></a>
+
+### `events_new.query`
+
+106 byte · SHA-256 `e29a19871bc30cc4fed6b5ab7a151c24e82d05f1dbea3f1f550fd9c0beff450d`
+
+````text
+events?select=*,t3_amount_exact:amount::text&status=eq.NEW&order=updated_at.desc.nullslast,created_at.desc
+````
+
+<a id="m06-7"></a>
+
+### `input_analysis_result.funcBody`
+
+15122 byte · SHA-256 `200104d65de841cd695c43502ff122bfece03b71d4b945b3c842bbc5a80578eb`
+
+````javascript
+const rawInput = String({{ input_home.value || input_raw.value || "" }} || "").trim();
+
+const normalizedText = rawInput
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/\s+/g, " ")
+  .trim();
+
+const uiState = {{ ui_state.value || {} }};
+const parsed = {{ preview_analysis_state.value?.m06 || {} }};
+
+const visibilityMode = String({{ ui_visibility_mode.value || "empty" }});
+
+const preview = {{ preview_analysis_state.value || {} }};
+
+const command = {{ analysis_snapshot.value?.command || {} }};
+const suggestion = {{ analysis_snapshot.value?.suggestion || {} }};
+
+const projectMatch = {{ analysis_snapshot.value?.project || {} }};
+const entityMatch = {{ analysis_snapshot.value?.entity || {} }};
+
+const projects = {{ projects_list.data || [] }};
+const entities = {{ entities_list.data || [] }};
+
+const selectedProjectId = {{ select_project.value || null }};
+const selectedEntityId = {{ select_entity.value || null }};
+
+const selectedProject =
+  projects.find(p => p.id === selectedProjectId) || null;
+
+const selectedEntity =
+  entities.find(e => e.id === selectedEntityId) || null;
+
+const selectedProjectName = selectedProject?.name || null;
+const selectedEntityName = selectedEntity?.name || null;
+
+const typeValue = {{ select1.value ?? null }};
+
+const amount = parsed.amount ?? null;
+const unit = parsed.unit ?? null;
+const eventDate = parsed.event_date ?? null;
+
+const hasInput = rawInput.length > 0;
+
+const hasAmount =
+  amount !== null &&
+  amount !== undefined &&
+  amount !== "" &&
+  Number.isFinite(Number(amount));
+
+const hasUnit =
+  unit !== null &&
+  unit !== undefined &&
+  String(unit).trim() !== "";
+
+const hasDate =
+  eventDate !== null &&
+  eventDate !== undefined &&
+  String(eventDate).trim() !== "";
+
+const isEconomic = unit === "euro";
+const isTime = unit === "minuti" || unit === "ore";
+
+const isMissingEconomicDirection =
+  isEconomic && typeValue === "Evento";
+
+const projectMatchCount =
+  Number(projectMatch.count ?? projectMatch.matches?.length ?? 0);
+
+const entityMatchCount =
+  Number(entityMatch.count ?? entityMatch.matches?.length ?? 0);
+
+const projectIsAmbiguous =
+  Boolean(projectMatch.isAmbiguous) || projectMatchCount > 1;
+
+const entityIsAmbiguous =
+  Boolean(entityMatch.isAmbiguous) || entityMatchCount > 1;
+
+const projectSingleMatch = projectMatch.singleMatch || null;
+const entitySingleMatch = entityMatch.singleMatch || null;
+
+const hasProjectSuggestion =
+  Boolean(suggestion.project) &&
+  {{ !project_create_suggestion_dismissed.value }} &&
+  (
+    suggestion.project.shouldShowNoMatchHint === true ||
+    suggestion.project.shouldSuggestCreate === true
+  );
+
+const hasEntitySuggestion =
+  Boolean(suggestion.entity) &&
+  {{ !entity_create_suggestion_dismissed.value }} &&
+  (
+    suggestion.entity.shouldShowNoMatchHint === true ||
+    suggestion.entity.shouldSuggestCreate === true
+  );
+
+const rawHasAssociationSuggestion =
+  hasProjectSuggestion === true ||
+  hasEntitySuggestion === true;
+
+const isEditMode = {{ edit_mode.data === true }};
+
+// Command raw = stato tecnico prodotto da command_intent_state.
+// In edit mode può risultare true, ma NON deve governare il flow.
+const rawIsCommand = command.isCommand === true;
+const rawIsPureCommand = command.isPureCommand === true;
+
+// Command effettivo = command valido per il flow corrente.
+// Regola consolidata: edit mode prevale su Command Intent.
+const isCommand = !isEditMode && rawIsCommand;
+const isPureCommand = !isEditMode && rawIsPureCommand;
+
+// -----------------------------
+// EFFECTIVE FLOW — CONTROLLED BASE
+// -----------------------------
+
+const view = String(uiState.view || "home");
+const isHomeView = view === "home";
+
+const effectiveIsInputFlow =
+  isHomeView &&
+  (
+    (
+      hasInput &&
+      visibilityMode !== "empty"
+    ) ||
+    isEditMode
+  );
+
+let effectiveFlowType = "none";
+
+if (effectiveIsInputFlow) {
+  if (isEditMode) {
+    effectiveFlowType = "edit";
+  } else if (isPureCommand) {
+    effectiveFlowType = "command";
+  } else {
+    effectiveFlowType = "event";
+  }
+}
+
+const effectiveIsCommandFlow =
+  effectiveFlowType === "command";
+
+const effectiveIsEventFlow =
+  effectiveFlowType === "event" ||
+  effectiveFlowType === "edit";
+
+const effectiveCanUseEventFields =
+  effectiveIsEventFlow === true;
+
+const effectiveCanUseCommandFields =
+  effectiveIsCommandFlow === true;
+
+// -----------------------------
+// EFFECTIVE VISIBILITY — INTERNAL BASE
+// -----------------------------
+
+const isInputFlow = effectiveIsInputFlow;
+const isEventFlow = effectiveIsEventFlow;
+
+const showEventPreview =
+  effectiveIsEventFlow === true &&
+  hasInput;
+
+const showCommandContainer =
+  {{ Boolean(analysis_snapshot.value) }} &&
+  effectiveIsCommandFlow === true;
+
+const showEventData =
+  {{ Boolean(analysis_snapshot.value) }} &&
+  effectiveIsEventFlow === true &&
+  hasInput;
+
+const showConfirm =
+  effectiveIsEventFlow === true &&
+  hasInput;
+
+  const showAssociationSuggestions =
+  showEventData === true &&
+  rawHasAssociationSuggestion === true;
+
+const hasBlockingAmbiguity =
+  preview.hasBlockingAmbiguity === true ||
+  (
+    projectIsAmbiguous &&
+    !selectedProjectId
+  ) ||
+  (
+    entityIsAmbiguous &&
+    !selectedEntityId
+  );
+
+const hasPreviewWarnings =
+  preview.hasWarning === true ||
+  preview.hasHints === true;
+
+const hasBlockingIssue =
+  hasBlockingAmbiguity === true;
+
+const hasNonBlockingWarnings =
+  hasPreviewWarnings === true &&
+  hasBlockingIssue === false;
+
+const historical = {{ edit_mode.data === true ? editing_event.data : null }};
+const projectSelection = selectedProject && (selectedProject.status === "ACTIVE" || historical?.project_id === selectedProject.id) ? selectedProject : null;
+const entitySelection = selectedEntity && (selectedEntity.status === "ACTIVE" || historical?.entity_id === selectedEntity.id) ? selectedEntity : null;
+const projectHistorical = Boolean(selectedProjectId && historical?.project_id === selectedProjectId);
+const entityHistorical = Boolean(selectedEntityId && historical?.entity_id === selectedEntityId);
+const invalidSelection = Boolean((selectedProjectId && !projectSelection && !projectHistorical) ||
+  (selectedEntityId && !entitySelection && !entityHistorical));
+const projectCandidate = !projectSelection && !projectHistorical && !projectIsAmbiguous && projectSingleMatch?.status === "INACTIVE" ? projectSingleMatch : null;
+const entityCandidate = !entitySelection && !entityHistorical && !entityIsAmbiguous && entitySingleMatch?.status === "INACTIVE" ? entitySingleMatch : null;
+const association = {
+  project:{selectedId:projectHistorical ? selectedProjectId : projectSelection?.id || null,candidateId:projectCandidate?.id || null,
+    candidateName:projectCandidate?.name || null,requiresDecision:Boolean(projectCandidate),
+    message:projectCandidate ? `Il progetto “${projectCandidate.name}” è inattivo. Vuoi collegarlo a questo evento?` : null,
+    information:"Il progetto resterà inattivo. L’evento sarà comunque consultabile."},
+  entity:{selectedId:entityHistorical ? selectedEntityId : entitySelection?.id || null,candidateId:entityCandidate?.id || null,
+    candidateName:entityCandidate?.name || null,requiresDecision:Boolean(entityCandidate),
+    message:entityCandidate ? `L’entità “${entityCandidate.name}” è inattiva. Vuoi collegarla a questo evento?` : null,
+    information:"L’entità resterà inattiva. L’evento sarà comunque consultabile."}
+};
+
+const associationContext = JSON.stringify([{{ analysis_snapshot.value?.id || null }},selectedProjectId,selectedEntityId,typeValue,isEditMode,historical]);
+const associationSnapshot = {{ analysis_snapshot.value || null }};
+// Correlate UI options only; do not read exception controls or consent here.
+for (const layer of ["project", "entity"]) {
+  const entry = association[layer];
+  entry.choiceValues = associationSnapshot && entry.requiresDecision
+    ? Object.fromEntries(["link", "skip"].map(choice => [choice, JSON.stringify([
+        associationSnapshot.id, associationSnapshot.revision, associationSnapshot.context,
+        associationContext, layer, entry.candidateId, choice
+      ])]))
+    : null;
+}
+
+const canConfirm = parsed.ready === true &&
+  !invalidSelection &&
+  {{ Boolean(analysis_snapshot.value) }} &&
+  showConfirm === true &&
+  hasBlockingIssue === false &&
+  isPureCommand === false;
+
+// -----------------------------
+// EFFECTIVE PROJECT / ENTITY — READ ONLY
+// -----------------------------
+
+const projectHasSelectedValue = Boolean(selectedProjectId);
+const entityHasSelectedValue = Boolean(selectedEntityId);
+
+const projectHasRawMatch =
+  projectMatchCount > 0 ||
+  Boolean(projectSingleMatch?.id);
+
+const entityHasRawMatch =
+  entityMatchCount > 0 ||
+  Boolean(entitySingleMatch?.id);
+
+const projectIsBlocking =
+  effectiveCanUseEventFields &&
+  projectIsAmbiguous &&
+  !projectHasSelectedValue;
+
+const entityIsBlocking =
+  effectiveCanUseEventFields &&
+  entityIsAmbiguous &&
+  !entityHasSelectedValue;
+
+const projectIsUsableForEvent =
+  effectiveCanUseEventFields &&
+  projectHasSelectedValue &&
+  !projectIsBlocking;
+
+const entityIsUsableForEvent =
+  effectiveCanUseEventFields &&
+  entityHasSelectedValue &&
+  !entityIsBlocking;
+
+const projectHasNonBlockingWarning =
+  effectiveCanUseEventFields &&
+  !projectIsBlocking &&
+  Boolean(projectMatch.hasMoreSpecificMatches);
+
+const entityHasNonBlockingWarning =
+  effectiveCanUseEventFields &&
+  !entityIsBlocking &&
+  Boolean(entityMatch.hasMoreSpecificMatches);
+
+return {
+  m06:parsed,
+  association,
+  associationContext,
+  analysis: {{ analysis_snapshot.value || null }},
+mode: {
+  view: String(uiState.view || "home"),
+  visibilityMode,
+  isInputFlow,
+  isEditMode,
+  isCommand,
+  isPureCommand,
+  isEventFlow,
+  effectiveFlowType,
+  effectiveIsInputFlow,
+  effectiveIsEventFlow,
+  effectiveIsCommandFlow,
+  effectiveCanUseEventFields,
+  effectiveCanUseCommandFields
+},
+
+  input: {
+    raw: rawInput,
+    normalizedText,
+    hasInput
+  },
+
+  parsed: {
+    amount,
+    unit,
+    event_date: eventDate,
+    hasAmount,
+    hasUnit,
+    hasDate,
+    isEconomic,
+    isTime
+  },
+
+  type: {
+    value: typeValue,
+    isMissingEconomicDirection
+  },
+
+project: {
+  selectedId: selectedProjectId,
+  selectedName: selectedProjectName,
+  matchCount: projectMatchCount,
+  isAmbiguous: projectIsAmbiguous,
+  hasSingleMatch: Boolean(projectSingleMatch?.id),
+  singleMatchId: projectSingleMatch?.id || null,
+  singleMatchName: projectSingleMatch?.name || null,
+  hasMoreSpecificMatches: Boolean(projectMatch.hasMoreSpecificMatches),
+  isMissing: !selectedProjectId,
+
+  raw: {
+    matchCount: projectMatchCount,
+    isAmbiguous: projectIsAmbiguous,
+    hasSingleMatch: Boolean(projectSingleMatch?.id),
+    singleMatchId: projectSingleMatch?.id || null,
+    singleMatchName: projectSingleMatch?.name || null,
+    hasMoreSpecificMatches: Boolean(projectMatch.hasMoreSpecificMatches),
+    hasRawMatch: projectHasRawMatch
+  },
+
+  selection: {
+    selectedId: selectedProjectId,
+    selectedName: selectedProjectName,
+    hasSelectedValue: projectHasSelectedValue,
+    isMissing: !selectedProjectId
+  },
+
+  effective: {
+    isUsableForEvent: projectIsUsableForEvent,
+    isBlocking: projectIsBlocking,
+    hasNonBlockingWarning: projectHasNonBlockingWarning,
+    isIgnoredByCommandFlow: effectiveIsCommandFlow
+  }
+},
+
+entity: {
+  selectedId: selectedEntityId,
+  selectedName: selectedEntityName,
+  matchCount: entityMatchCount,
+  isAmbiguous: entityIsAmbiguous,
+  hasSingleMatch: Boolean(entitySingleMatch?.id),
+  singleMatchId: entitySingleMatch?.id || null,
+  singleMatchName: entitySingleMatch?.name || null,
+  hasMoreSpecificMatches: Boolean(entityMatch.hasMoreSpecificMatches),
+  isMissing: !selectedEntityId,
+
+  raw: {
+    matchCount: entityMatchCount,
+    isAmbiguous: entityIsAmbiguous,
+    hasSingleMatch: Boolean(entitySingleMatch?.id),
+    singleMatchId: entitySingleMatch?.id || null,
+    singleMatchName: entitySingleMatch?.name || null,
+    hasMoreSpecificMatches: Boolean(entityMatch.hasMoreSpecificMatches),
+    hasRawMatch: entityHasRawMatch
+  },
+
+  selection: {
+    selectedId: selectedEntityId,
+    selectedName: selectedEntityName,
+    hasSelectedValue: entityHasSelectedValue,
+    isMissing: !selectedEntityId
+  },
+
+  effective: {
+    isUsableForEvent: entityIsUsableForEvent,
+    isBlocking: entityIsBlocking,
+    hasNonBlockingWarning: entityHasNonBlockingWarning,
+    isIgnoredByCommandFlow: effectiveIsCommandFlow
+  }
+},
+
+  suggestion: {
+  hasProjectSuggestion,
+  hasEntitySuggestion,
+  hasAnySuggestion: rawHasAssociationSuggestion,
+
+  effectiveHasProjectSuggestion:
+    showAssociationSuggestions === true &&
+    hasProjectSuggestion === true,
+
+  effectiveHasEntitySuggestion:
+    showAssociationSuggestions === true &&
+    hasEntitySuggestion === true,
+
+  effectiveHasAnySuggestion:
+    showAssociationSuggestions === true,
+
+  project: suggestion.project || null,
+  entity: suggestion.entity || null
+},
+
+  command: {
+  isCommand,
+  isPureCommand,
+
+  rawIsCommand,
+  rawIsPureCommand,
+
+  isSuppressedByEditMode:
+    isEditMode && rawIsCommand,
+
+  commandFamily: isCommand ? (command.commandFamily || null) : null,
+  commandType: isCommand ? (command.commandType || null) : null,
+  targetType: isCommand ? (command.targetType || null) : null,
+  candidateName: isCommand ? (command.candidateName || null) : null,
+  existingId: isCommand ? (command.existingId || null) : null,
+  canExecute: isCommand && command.canExecute === true,
+  needsCompletion: isCommand && command.needsCompletion === true,
+  guideMessage: isCommand ? (command.guideMessage || null) : null
+},
+
+  preview: {
+    hasHints: preview.hasHints === true,
+    hints: Array.isArray(preview.hints) ? preview.hints : [],
+    hasBlockingAmbiguity: preview.hasBlockingAmbiguity === true,
+    hasWarning: preview.hasWarning === true,
+    statusLabel: preview.statusLabel || "OK",
+    missingAssociationTitle: preview.missingAssociationTitle || null,
+    showMissingAssociationNotice: preview.showMissingAssociationNotice === true
+  },
+
+  readiness: {
+  canShowEventPreview: showEventPreview,
+  canShowCommandContainer: showCommandContainer,
+  canShowEventData: showEventData,
+  canShowAssociationSuggestions: showAssociationSuggestions,
+
+  // Visibility-only flag.
+  // Dice se il bottone Conferma deve essere mostrato nel flow evento/edit.
+  // NON include blocchi funzionali come ambiguità o disabled state.
+  canShowConfirm: showConfirm,
+
+  // Functional readiness flag.
+  // Dice se l'evento può essere confermato.
+  // NON usarlo per Hidden del bottone.
+  canConfirm,
+  hasBlockingIssue,
+  hasNonBlockingWarnings
+},
+
+diagnostics: {
+  source: "input_analysis_result",
+  layer: "single_interpretation_base_read_only",
+  writesData: false,
+  modifiesParser: false,
+  modifiesMatching: false,
+  modifiesVisibility: false,
+  modifiesSaveFlow: false,
+  modifiesDb: false,
+  hasUiVisibilityDependency: false,
+usesUiVisibilityOnlyAsRawDiagnostic: false,
+effectiveReadinessComputedInternally: true,
+isConsumptionReadyForUiVisibility: true,
+antiLoopRule: "ui_visibility_state is no longer read by input_analysis_result; no reverse dependency is allowed"
+}
+};
+````
+
+<a id="m06-8"></a>
+
+### `parse_input_controlled.query`
+
+12427 byte · SHA-256 `45185316db9b74480cda5b465c003d85477d4e1e9b99dbdc2bb733bf01fc268f`
+
+````javascript
+// LOGOS M06. Proposals only. Never write these values directly in edit.
+// The selected proposal and the stored event are reconciled per field.
+const MONTHS = 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre'.split(' ');
+const pad2 = n => String(n).padStart(2,'0');
+function valid(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s.startsWith('0000-')) return false;
+  const d = new Date(s+'T00:00:00Z');
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10)===s;
+}
+function dates(text,today,issues) {
+  const found=[];
+  // Mascherare i riferimenti impedisce che giorno/anno diventino importi.
+  function take(re,fn) {
+    text=text.replace(re,(source,...groups)=>{
+      found.push({source,...fn(...groups)});
+      return ' # ';
+    });
+  }
+  function absolute(d,m,y) {
+    if (!/^(\d{2}|\d{4})$/.test(y)) return {kind:'invalid'};
+    return {kind:'explicit',iso:(y.length===2?'20':'')+y+'-'+pad2(m)+'-'+pad2(d)};
+  }
+  take(/\b(data (?:sconosciuta|ignota|non nota)|senza data)\b/g,()=>({kind:'unknown'}));
+  take(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g,(y,m,d)=>absolute(d,m,y));
+  take(/\b(\d{1,2})-(\d{1,2})(?:-(\d+))?\b/g,(d,m,y)=>y?absolute(d,m,y):{kind:'partial'});
+  take(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d+))?\b/g,(d,m,y)=>y?absolute(d,m,y):{kind:'partial'});
+  take(/\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})\b/g,(d,m,y)=>absolute(d,m,y));
+  const months=MONTHS.join('|');
+  take(new RegExp(String.raw`\b\d{1,2}\s+(?:${months})\s+['’]?\d{1,3}\b(?![.,]\d|\s*(?:€|euro?\b|h|or[ae]\b|min|pz|kg|mq))`,'g'),()=>({kind:'ambiguous'}));
+  take(new RegExp(String.raw`\b\d{1,2}\s+(?:${months})\s+\d{4}\s*(?:€|euro?\b)`,'g'),()=>{
+    issues.push('DATE_AMOUNT_COLLISION');
+    return {kind:'ambiguous'};
+  });
+  take(new RegExp(String.raw`\b(\d{1,2})\s+(${months})\b(?:\s+(\d{4})\b(?![.,]\d))?`,'g'),(d,m,y)=>({
+    ...absolute(d,MONTHS.indexOf(m)+1,y||today.slice(0,4)),kind:y?'explicit':'inferred'
+  }));
+  take(new RegExp(String.raw`\b(?:${months})(?:\s+\d{4})?\b`,'g'),()=>({kind:'partial'}));
+  take(/\b(oggi|ieri|domani)\b/g,word=>{
+    const d=new Date(today+'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate()+({oggi:0,ieri:-1,domani:1})[word]);
+    return {kind:'relative',iso:d.toISOString().slice(0,10)};
+  });
+  take(/(?<!\p{L})(?:luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|dopodomani|avantieri|(?:tra|fra) \d+ (?:giorni|settimane)|\d+ (?:giorni|settimane) fa)(?!\p{L})/gu,()=>({kind:'partial'}));
+  take(/(?<![.,])(?<!€ )(?<!€)(?<!\beuro? )\b(?:19|20)\d\d\b(?!\s*(?:€|eur(?:o)?\b|[.,]\d|ore|minuti|h\b))/g,()=>({kind:'partial'}));
+  take(/\b(?:(?:mese|anno|settimana|giorno) (?:scors[oa]|prossim[oa]|precedente|successiv[oa])|(?:scors[oa]|prossim[oa]) (?:mese|anno|settimana)|(?:tra|fra) \d+ (?:mesi|anni)|\d+ (?:mesi|anni) fa)\b/g,()=>({kind:'partial'}));
+  take(/\b\d+(?:[.,]\d+)?\s*(?:€|euro?)\s+\d{1,2}\.\d{1,2}\b/g,()=>({kind:"ambiguous"}));
+  take(/\bil\s+\d{1,2}\b(?![.,]\d|\s*(?:€|euro?\b|ore\b|minuti\b))/g,()=>({kind:'partial'}));
+  take(/(?<![\d.,])(?<!€ )(?<!€)(?<!\beuro? )\b\d{1,2}\.\d{1,2}\b(?![.,]\d|\s*(?:€|euro?\b|h\b|or[ae]\b|min(?:ut[oi])?\b))/g,()=>({kind:'partial'}));
+  let chosen=found[0]||{kind:'default',iso:today};
+  if (found.length>1 || /\b(?:dal|da) \d{1,2} (?:al|a) #|\b\d{1,2}\s*[-–]\s*#/.test(text))
+    chosen={kind:'multiple'};
+  if (chosen.iso&&!valid(chosen.iso)) chosen={kind:'invalid'};
+  if (['ambiguous','multiple','partial','invalid','inferred','relative','default'].includes(chosen.kind)) issues.push('DATE_'+chosen.kind.toUpperCase());
+  if (chosen.iso>today) issues.push('FUTURE_DATE');
+  return {text,event_date:chosen.iso||null,dateKind:chosen.kind,dateText:found.map(x=>x.source),today};
+}
+function decimal(s,money) {
+  if (money && /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(s)) s=s.replace(/\./g,'');
+  if (!/^\d+(?:[.,]\d+)?$/.test(s)) return null;
+  const [whole,fraction='']=s.replace(',','.').split('.');
+  return {whole:BigInt(whole),fraction};
+}
+function euro(s,issues) {
+  const dec=decimal(s,true);
+  if (!dec) return issues.push('INVALID_MONEY'),null;
+  const {whole,fraction}=dec;
+  const scaled=whole*10000n+BigInt(fraction.padEnd(4,'0').slice(0,4))+(fraction[4]>='5'?1n:0n);
+  const digits=String(scaled%10000n).padStart(4,'0').replace(/0+$/,'');
+  const amount=String(scaled/10000n)+(digits?'.'+digits:'');
+  const display=String(scaled/10000n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+digits.padEnd(2,'0')+' €';
+  const rounded=/[1-9]/.test(fraction.slice(4));
+  if (rounded) issues.push('ROUNDED_HALF_UP');
+  if (scaled===0n) issues.push('ZERO_VALUE');
+  return {amount,unit:'euro',display,rounded,rounding:rounded?{from:s,to:amount,mode:'HALF_UP',scale:4}:null};
+}
+function duration(s,hours,extra,issues) {
+  const dec=decimal(s,false);
+  if (!dec || (extra!==undefined && (Number(extra)>=60 || dec.fraction))) return issues.push('INVALID_DURATION'),null;
+  const factor=10n**BigInt(dec.fraction.length);
+  const scaled=(dec.whole*factor+BigInt(dec.fraction||'0'))*(hours?60n:1n);
+  if (scaled%factor) return issues.push('FRACTIONAL_MINUTES'),null;
+  const amount=String(scaled/factor+BigInt(extra||'0'));
+  if (amount==='0') issues.push('ZERO_VALUE');
+  return {amount,unit:'minuti',display:amount+' min',type:'Tempo'};
+}
+function parse(raw,today) {
+  if (typeof raw!=='string'||!valid(today)) throw new TypeError('Expected raw text and a valid ISO civil day');
+  const clean=raw.toLowerCase().replace(/\s+/g,' ').trim();
+  const issues=[], alternatives=[];
+  let {text,...date}=dates(clean,today,issues);
+  const income=/\b(?:incasso|incassato|ricevuto|entrata|vendita|venduto|(?:pagamento|acconto|saldo) ricevuto)\b/.test(clean);
+  const expense=/\b(?:spesa|speso|acquisto|acquistato|comprato|pagato|pagamento|cost[oi]|uscita|acconto dato|(?:acconto|saldo) versato)\b/.test(clean.replace(/\bpagamento ricevuto\b/g,' '));
+  const negated=/\b(?:non|mai)\s+(?:(?:ho|ha|hai|hanno|abbiamo|avete|avevo|avevi|aveva|avevano|avevamo|avevate|è|sono|era|erano|ancora|mai|più|piu|stato|stata|mi|ci|l['’])\s*){0,4}(?:incassat[oaie]|pagat[oaie]|ricevut[oaie]|spes[oaie]|vendut[oaie]|acquistat[oaie]|lavorat[oaie]|incasso|pago|spendo)\b/u.test(clean);
+  if(negated)issues.push('NEGATED');
+  const statedDirection=income===expense?'Evento':income?'Incasso':'Spesa';
+  const forecast=/\b(?:preventivo|previst[ao]|da pagare|da incassare|scadenz[ae]|non pagato|non incassato|non ricevuto|non speso)\b/.test(clean);
+  const prospective=negated||forecast||issues.includes('FUTURE_DATE');
+  const direction=prospective?'Evento':statedDirection;
+  if(income&&expense) issues.push('CONFLICTING_DIRECTION');
+  if(prospective) issues.push('VERIFY_OCCURRENCE');
+  if(/\b(?:giorn[oi]|giornat[ae]|settiman[ae])\b/.test(text)) issues.push('UNRESOLVED_DURATION');
+  if(/[£$]|\b(?:usd|gbp|chf|dollari|sterline)\b/.test(text)) issues.push('UNSUPPORTED_CURRENCY');
+  if(/\b\d+(?:[.,]\d+)?\s*(?:e|o|\+|\/|–)\s*\d+(?:[.,]\d+)?\s*(?:€|euro?\b|or[ae]\b|h\b|min(?:ut[oi])?\b)/u.test(text) ||
+     /(?:€|\beuro?\b)\s*(?:e|o|\+|–)\s*\d+(?:[.,]\d+)?\b(?![.,]\d|\s*(?:€|euro?\b|h|or[ae]\b|min|pz|kg|mq))/u.test(text) ||
+     /\(\s*(?:(?:€|euro?\b)\s*\d+[.,\d]*|\d+[.,\d]*\s*(?:€|euro?\b))\s*\)/u.test(text))
+    issues.push('PARTIAL_MEASURE');
+  if(/\b\d+\s*(?:h|or[ae])\s*(?:e\s+)?(?:un quarto|tre quarti|mezzo|un terzo|mezz['’]ora)\b/u.test(text))issues.push('FRACTION_TEXT');
+  const quantities=[];
+  const rate=/(?:€|\beuro?\b)\s*(?:al?\s+|all['’]|per\s+|\/\s*)(?:ora|h|pz|pezzo|kg|mq|litro|mese|anno|giorno|settimana)\b|\bcad(?:auno)?\b|\d\s*[×x]\s*\d/u.test(text);
+  text=text.replace(/\b\d{1,2}:\d{2}\b/g,' # ');
+  const num=String.raw`\d+(?:[.,]\d+)*`;
+  const currency=String.raw`(?:€|euro?(?!\p{L}))`;
+  const sign=String.raw`([+−-]\s*)?`;
+  const start=String.raw`(?<![\p{L}\d.,+−-])`;
+  function add(source,index,candidate) {
+    if(candidate) alternatives.push({source,index,...candidate});
+    return ' '.repeat(source.length);
+  }
+  text=text.replace(new RegExp(start+sign+'(?:('+num+')\\s*'+currency+'|'+currency+'\\s*'+sign+'('+num+')(?![\\d\\p{L}]|[.,]\\d))','gu'),(source,pre,n,post,m,index)=>{
+    if (pre||post) return issues.push('SIGNED_VALUE'),add(source,index,null);
+    if ((n && /\d\s+$/.test(text.slice(0,index))) ||
+        (m && /^\s+\d{3}(?:[.,]\d+)?\b/.test(text.slice(index+source.length)))) {
+      issues.push('INVALID_MONEY');
+      return add(source,index,null);
+    }
+    const value=euro(n||m,issues);
+    if(value&&direction==='Evento') issues.push('VERIFY_DIRECTION');
+    return add(source,index,value&&{...value,type:direction});
+  });
+  if (/€|\beuro?\b/.test(text)||((income||expense)&&!alternatives.length)) issues.push('MISSING_OR_INVALID_MONEY');
+  // Non sommare le quantità fisiche ai minuti di una durata precedente.
+  text=text.replace(/\b\d+(?:[.,]\d+)?\s*(?:pezz[io]|pz|kg|mq|litr[oi]|unità|x)(?![\p{L}\d])/gu,src=>{
+    quantities.push(src);
+    return ' # ';
+  });
+  if (quantities.length||rate) issues.push('CHECK_QUANTITY_OR_RATE');
+  // Non confondere secondi o frazioni con una coda di minuti interi.
+  text=text.replace(/\b\d+(?:[.,]\d+)?\s*(?:h|or[ae]|min(?:ut[oi])?)\s*(?:e\s+)?(?:\d+[.,]\d+(?:\s*min(?:ut[oi])?)?|\d+\s*(?:sec(?:ond[oi])?|s))\b/g,src=>{
+    issues.push('INVALID_DURATION');
+    return ' '.repeat(src.length);
+  });
+  const time=new RegExp(start+sign+String.raw`(?:((?:${num}))\s*(h|or[ae]|min(?:ut[oi])?)(?:\s*(?:e\s+)?(mezza|\d+)(?!\s*(?:or[ae]|h)\b)(?:\s*(?:min(?:ut[oi])?|m|['′]))?)?|(h|min(?:ut[oi])?)\s*(${num}))(?![\p{L}\d]|[.,]\d)`,'gu');
+  text=text.replace(time,(source,pre,n,unit,tail,prefix,m,index)=>{
+    if(pre) return issues.push('SIGNED_VALUE'),add(source,index,null);
+    const hours=!/min/.test(unit||prefix);
+    if(tail!==undefined && !hours) return issues.push('INVALID_DURATION'),add(source,index,null);
+    // Coda senza unità seguita da una parola: potrebbe essere un conteggio.
+    if(tail && tail!=='mezza' && /\d$/.test(source) &&
+       /^\s+\p{L}/u.test(text.slice(index+source.length)) &&
+       !/^\d+h\d+$/.test(source) &&
+       !/^\s+(?:al|alla|allo|agli|alle|per|di|del|della|in|sul|sulla|con|da)\b/u.test(text.slice(index+source.length))){
+      issues.push('PARTIAL_MEASURE');
+      return add(source,index,null);
+    }
+    return add(source,index,duration(n||m,hours,tail==='mezza'?'30':tail,issues));
+  });
+  if(/\b(?:ore|ora|minut[oi])\b/.test(text)) issues.push('UNRESOLVED_DURATION');
+  // Cercare residui sul testo già privato delle misure riconosciute.
+  if(/\bcentesim[oi]\b/u.test(text) ||
+     (alternatives.some(x=>x.unit==='minuti') && /\bsecond[oi]\b/u.test(text) && /\be\s+\p{L}+\s+second[oi]\b/u.test(text)) ||
+     /\d\s*(?:cent(?:esim[oi]|s)?|sec(?:ond[oi])?|s)\b/u.test(text) ||
+     /\b(?:e|più|piu|meno)\s+(?:altr[ie]|ancora)\s+\d/u.test(text) ||
+     (alternatives.length && /\be\s+(?:mezz[ao]|un quarto|tre quarti)\b/u.test(text)))
+    issues.push('PARTIAL_MEASURE');
+  alternatives.sort((a,b)=>a.index-b.index);
+  for(const a of alternatives) delete a.index;
+  if(negated&&alternatives.length===1&&alternatives[0].unit==='minuti')alternatives[0].type='Evento';
+  if(alternatives.length>1) issues.push('CHOOSE_MEASURE');
+  const selected=alternatives.length===1?alternatives[0]:{amount:null,unit:null,type:alternatives.length?'Evento':direction};
+  return {raw,...date,forecast,negated,statedDirection,direction,...selected,alternatives,quantities,issues:[...new Set(issues)]};
+};
+
+const req = typeof analysis_request === "undefined" ? null : analysis_request;
+const raw = req ? req.raw : input_raw.value ?? "";
+const civilDay = instant => {
+  const values = Object.fromEntries(new Intl.DateTimeFormat("it-IT", {
+    timeZone:"Europe/Rome", year:"numeric", month:"2-digit", day:"2-digit"
+  }).formatToParts(instant).map(x => [x.type, x.value]));
+  return [values.year,values.month,values.day].join("-");
+};
+const today = req?.today ?? civilDay(new Date());
+const proposal = parse(raw,today);
+if (!raw.trim()) proposal.event_date = null;
+const previousRaw = req?.previousRaw ?? (req?.context ? JSON.parse(req.context)[2]?.raw_input : null);
+// Parsing the old text only compares tokens. It cannot replace confirmed values.
+const previous = typeof previousRaw === "string"
+  ? (previousRaw===raw ? {...proposal} : parse(previousRaw,today)) : null;
+return {...proposal,previous,__logosRequestId:req?.id || null};
+````
+
+<a id="m06-9"></a>
+
+### `preview_analysis_state.funcBody`
+
+14980 byte · SHA-256 `6bccce14aee41a3f8d480fc47c7739bc975faf8833f55657e5412e58363617b0`
+
+````javascript
+const text = String({{ input_raw.value || "" }}).trim();
+const lowerText = text.toLowerCase();
+
+function resolveM06(s,b,t) {
+ const p=s?.parsed, fail=reason=>({ready:false,reason,notice:reason});
+ if(!p?.alternatives||p.raw!==s.raw||p.__logosRequestId!==s.id)return fail('Attendi la sintesi aggiornata.');
+ if(b&&(!p.previous||p.previous.raw!==b.raw_input||!Object.hasOwn(b,'t3_amount_exact')||
+ (b.t3_amount_exact===null)!==(b.amount===null)))return fail('Ricarica la lista e riapri la scheda.');
+ const q=p.previous, same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const dims=x=>x.alternatives.map(a=>[a.source,a.amount,a.unit]);
+ const unchanged=b&&b.raw_input===s.raw;
+ const keepDate=b&&same(q.dateText,p.dateText)&&q.dateKind===p.dateKind;
+ const selectedUnit=b?.unit??(b?.type==='Tempo'?'minuti':['Incasso','Spesa'].includes(b?.type)?'euro':null);
+ const selected=x=>x.alternatives.filter(a=>a.unit===selectedUnit);
+ const keepSelected=b && t===b.type && ['euro','minuti'].includes(selectedUnit) &&
+   selected(q).length===1 && selected(p).length===1 &&
+   selected(q)[0].source===selected(p)[0].source;
+ const keepMeasure=b&&(same(dims(q),dims(p))||keepSelected);
+ const notices=[];
+ let reason='';
+ const type=t??(b?b.type:null);
+ const problems=p.issues.filter(k=>!['DATE_DEFAULT','DATE_INFERRED','DATE_RELATIVE','FUTURE_DATE','VERIFY_OCCURRENCE','VERIFY_DIRECTION','CHOOSE_MEASURE','ROUNDED_HALF_UP','CONFLICTING_DIRECTION','MISSING_OR_INVALID_MONEY','NEGATED'].includes(k));
+ if(!unchanged&&problems.length)reason=problems.some(k=>k.startsWith('DATE_'))?'Precisa la data con giorno, mese e anno.':'Verifica quantità, segno e unità. Indica un solo totale positivo o una durata in minuti interi.';
+ if(!unchanged&&problems.includes('FRACTION_TEXT'))reason='Scrivi la durata in ore e minuti, ad esempio 2 ore e 15 minuti.';
+ if(!unchanged&&problems.includes('PARTIAL_MEASURE'))reason='Specifica il totale in euro o la durata in ore e minuti. Separa le altre quantità.';
+ let a=p.alternatives[0];
+ if(keepMeasure){
+  a={amount:b.t3_amount_exact,unit:b.unit};
+  if(!unchanged&&keepSelected&&p.alternatives.length>1)
+   notices.push('Da registrare separatamente: '+p.alternatives.filter(x=>x.unit!==selectedUnit).map(x=>x.display).join(', '));
+ }
+ else if(p.alternatives.length>1){
+  const options=p.alternatives.filter(x=>type==='Tempo'?x.unit==='minuti':['Incasso','Spesa'].includes(type)&&x.unit==='euro'&&(x.type===type||x.type==='Evento'));
+  a=options.length===1?options[0]:null;
+  if(!a)reason=reason||'Scegli il tipo da registrare. Se più valori hanno lo stesso tipo, separali nel testo.';
+  notices.push('Da registrare separatamente: '+p.alternatives.filter(x=>x!==a).map(x=>x.display).join(', '));
+ }
+ if(!unchanged&&p.issues.includes('MISSING_OR_INVALID_MONEY')){
+  if(/€|\beuro?\b/i.test(s.raw)||a)reason=reason||'Controlla l’importo in euro.';
+  else notices.push('Importo mancante. La bozza resta incompleta.');
+ }
+ if(!keepMeasure||type!==b.type){
+  if((a?.unit==='minuti'&&type!=='Tempo'&&!(p.negated&&type==='Evento'))||(a?.unit==='euro'&&type==='Tempo'))reason=reason||'Scegli un tipo coerente con la misura.';
+  if(!p.negated&&a?.unit==='euro'&&type==='Evento')notices.push('Scegli Spesa o Incasso per indicare la direzione. Evento resta informativo.');
+ }
+ if(!unchanged&&problems.some(k=>['FRACTION_TEXT','PARTIAL_MEASURE','INVALID_DURATION','INVALID_MONEY','SIGNED_VALUE'].includes(k)))a=null;
+ if(a?.rounded)notices.push('Arrotondamento: '+a.rounding.from+' → '+a.display);
+ if(!keepDate&&p.dateKind==='default'&&!b)notices.push('Data proposta: oggi.');
+ if(!keepDate&&['relative','inferred'].includes(p.dateKind))notices.push('Verifica la data ricavata dal testo.');
+ const event_date=keepDate?b.event_date:b&&p.dateKind==='default'?null:p.event_date;
+ if(b&&!keepDate&&event_date!==b.event_date)notices.push('Data modificata: '+(b.event_date||'assente')+' → '+(event_date||'senza data'));
+ if(b&&!keepMeasure)notices.push('Misura precedente: '+(b.t3_amount_exact??'—')+' '+(b.unit||''));
+ const touched=!unchanged||type!==b?.type;
+ const cash=type==='Spesa'||type==='Incasso';
+ const negated=p.issues.includes('NEGATED');
+ if(touched&&negated){
+  if(type!=='Evento')reason='Il testo indica un fatto non avvenuto. Scegli Evento informativo o correggi il testo.';
+  else notices.push('Fatto non avvenuto. Solo informativo.');
+ }
+ if(touched&&!negated&&p.issues.includes('VERIFY_OCCURRENCE')&&(!keepDate||p.event_date===event_date||p.forecast))notices.push('Verifica che il fatto sia avvenuto.');
+ if(touched&&!negated&&a?.unit==='euro'){
+  if(b&&!unchanged&&cash&&p.statedDirection!=='Evento'&&p.statedDirection!==q.statedDirection&&type!==p.statedDirection)
+   reason='Il testo indica '+p.statedDirection+'. Controlla il tipo o correggi il testo.';
+  else if(p.issues.includes('CONFLICTING_DIRECTION')||cash&&p.statedDirection!=='Evento'&&type!==p.statedDirection)notices.push('Verifica la direzione scelta.');
+ }
+ return {negated,selectedType:t,snapshotId:s.id,revision:s.revision,raw_input:s.raw,type,amount:a?.amount??null,unit:a?.unit??null,event_date,ready:!reason,reason,notice:[reason,...notices].filter(Boolean).join(' · ')};
+}
+
+const parsed = resolveM06({{ analysis_snapshot.value }},{{ edit_mode.data === true ? editing_event.data : null }},{{ select1.value ?? null }});
+const parsedAmount = parsed.amount || null;
+const parsedUnit = parsed.unit || null;
+
+const projects = {{ projects_list.data || [] }};
+const entities = {{ entities_list.data || [] }};
+
+const projectId = {{ select_project.value || null }};
+const entityId = {{ select_entity.value || null }};
+
+const selectedProject =
+  projects.find(p => p.id === projectId)?.name || null;
+
+const selectedEntity =
+  entities.find(e => e.id === entityId)?.name || null;
+
+const entityMatch = {{ analysis_snapshot.value?.entity || {} }};
+const projectMatch = {{ analysis_snapshot.value?.project || {} }};
+
+const selectType = String({{ select1.value || "Evento" }});
+
+// -----------------------------
+// DURATION DETECTION — SAME LOGIC AS CURRENT SINTESI
+// -----------------------------
+
+const hasHourDurationInput =
+  /\b\d+(?:[,.]\d+)?\s*(h|ora|ore)\b/.test(lowerText) ||
+  /\b\d+(?:[,.]\d+)?\s*h\s*\d{1,2}\b/.test(lowerText) ||
+  /\bh\s*\d+(?:[,.]\d+)?\b/.test(lowerText);
+
+const hasAmbiguousLongDuration =
+  /\b\d+(?:[,.]\d+)?\s*(giorno|giorni|settimana|settimane|giornata|giornate)\b/.test(lowerText) ||
+  /\b(giorno|giorni|settimana|settimane|giornata|giornate)\s*\d+(?:[,.]\d+)?\b/.test(lowerText) ||
+  /\bmezza giornata\b/.test(lowerText);
+
+const formatDurationMinutesIT = (minutesValue) => {
+  const total = Number(minutesValue);
+
+  if (!Number.isFinite(total)) return null;
+
+  const rounded = Math.round(total);
+
+  return `${rounded.toLocaleString("it-IT", {
+    useGrouping: true,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  })} ${rounded === 1 ? "minuto" : "minuti"}`;
+};
+
+// -----------------------------
+// MATCH STATE
+// -----------------------------
+
+const entityMatchCount =
+  Number(entityMatch.count ?? entityMatch.matches?.length ?? 0);
+
+const projectMatchCount =
+  Number(projectMatch.count ?? projectMatch.matches?.length ?? 0);
+
+const entityIsAmbiguous =
+  Boolean(entityMatch.isAmbiguous) || entityMatchCount > 1;
+
+const projectIsAmbiguous =
+  Boolean(projectMatch.isAmbiguous) || projectMatchCount > 1;
+
+const isMeaningful = lowerText.length >= 3;
+
+const suggestionState = {{ analysis_snapshot.value?.suggestion || {} }};
+const projectSuggestion = suggestionState.project || {};
+const entitySuggestion = suggestionState.entity || {};
+
+// -----------------------------
+// ACTION MAPPER
+// -----------------------------
+
+const getHintAction = (hintText) => {
+  const value = String(hintText || "");
+
+  if (value.includes("Più entità trovate")) {
+    return "Scegli l’entità corretta nel campo Entità.";
+  }
+
+  if (value.includes("Più progetti trovati")) {
+    return "Scegli il progetto corretto nel campo Progetto.";
+  }
+
+  if (value.includes("Definisci spesa o incasso")) {
+    return "Controlla il campo Tipo evento.";
+  }
+
+  if (value.includes("Normalizzato:")) {
+    return "Controlla che la durata interpretata sia corretta.";
+  }
+
+  if (value.includes("Durata ambigua")) {
+    return "Specifica ore o minuti se vuoi salvare una durata analizzabile.";
+  }
+
+  return "Controlla i dati evento prima di confermare.";
+};
+
+const hints = [];
+
+const pushHint = (text, color, actionOverride = null) => {
+  hints.push({
+    text,
+    color,
+    action: actionOverride || getHintAction(text)
+  });
+};
+
+// -----------------------------
+// AMBIGUITÀ MATCH
+// -----------------------------
+
+const availability = record =>
+  record.status === "ACTIVE" ? "disponibile" :
+  record.status === "INACTIVE" ? "inattivo" : "Stato da definire";
+
+const showAlternatives = (title, records, field, blocking) => {
+  const candidates = [...new Map(records.filter(r => r?.id).map(r => [r.id, r])).values()];
+  if (!candidates.length) {
+    if (blocking) pushHint(title, "#dc2626");
+    return;
+  }
+  const active = candidates.filter(r => r.status === "ACTIVE");
+  const ordered = [...active, ...candidates.filter(r => r.status !== "ACTIVE")];
+  const shown = ordered.slice(0, 5);
+  const names = shown.map(r => `${r.name} — ${availability(r)}`).join(" · ");
+  const remaining = candidates.length - shown.length;
+  const tail = remaining ? ` · altri: ${remaining}` : "";
+  const action = active.length
+    ? `Per usare una variante disponibile, scegli nel campo ${field}.`
+    : "Nessuna di queste alternative è associabile. Verifica lo Stato nelle Anagrafiche.";
+  pushHint(title, blocking ? "#dc2626" : "#6B7280", `${names}${tail}. ${action}`);
+};
+
+const showAssociationGuidance = ({ match, selectedId, ambiguous, field, ambiguityTitle, historicalId }) => {
+  if (ambiguous && !selectedId) {
+    showAlternatives(ambiguityTitle, match.matches || [], field, true);
+    return;
+  }
+  const exact = match.singleMatch;
+  if (exact && exact.status !== "ACTIVE" && exact.status !== "INACTIVE" &&
+      !(selectedId === exact.id && historicalId === exact.id)) {
+    const status = exact.status === "INACTIVE" ? "esiste, ma è inattivo" : "esiste, ma lo Stato non è definito";
+    pushHint(`ℹ️ ${field}: ${exact.name} ${status}`, "#6B7280",
+      `Non associabile a un nuovo evento. Scegli un’altra voce attiva nel campo ${field} oppure verifica lo Stato nelle Anagrafiche.`);
+  }
+  if (exact && (!selectedId || selectedId === exact.id)) {
+    showAlternatives(`ℹ️ Varianti per ${exact.name}`, match.moreSpecificMatches || [], field, false);
+  }
+  if (!selectedId && !exact && match.prefixAlternatives?.length) {
+    showAlternatives(`ℹ️ Progetti con nome simile al testo digitato`, match.prefixAlternatives, field, false);
+  }
+};
+
+if (isMeaningful) {
+  const historical = {{ edit_mode.data === true ? editing_event.data : null }};
+  showAssociationGuidance({ match: entityMatch, selectedId: entityId, ambiguous: entityIsAmbiguous,
+    field: "Entità", ambiguityTitle: "⚠️ Più entità trovate", historicalId: historical?.entity_id });
+  showAssociationGuidance({ match: projectMatch, selectedId: projectId, ambiguous: projectIsAmbiguous,
+    field: "Progetto", ambiguityTitle: "⚠️ Più progetti trovati", historicalId: historical?.project_id });
+}
+
+// -----------------------------
+// G22 — MATCH PRESENT / USER OVERRIDE
+// -----------------------------
+// Warning mirato solo quando:
+// - esiste una selezione attiva
+// - l’input suggerisce una nuova associazione più specifica
+// - la candidate nasce da create_suggestion_state
+//
+// Non usa moreSpecificMatches perché quello indica solo
+// che nel DB esistono record più specifici,
+// non che l’input corrente li stia richiedendo.
+
+if (
+  isMeaningful &&
+  projectSuggestion.requiresUserOverride &&
+  selectedProject &&
+  projectSuggestion.candidateName
+) {
+  pushHint(
+    "ℹ️ Associazione progetto da controllare",
+    "#6B7280",
+    `${selectedProject} selezionato · testo letto: ${projectSuggestion.candidateName}`
+  );
+}
+
+if (
+  isMeaningful &&
+  entitySuggestion.requiresUserOverride &&
+  selectedEntity &&
+  entitySuggestion.candidateName
+) {
+  pushHint(
+    "ℹ️ Associazione entità da controllare",
+    "#6B7280",
+    `${selectedEntity} selezionata · testo letto: ${entitySuggestion.candidateName}`
+  );
+}
+
+// -----------------------------
+// SPESA / INCASSO
+// -----------------------------
+
+if (!parsed.negated && parsedUnit === "euro" && selectType === "Evento") {
+  pushHint("ℹ️ Definisci spesa o incasso", "#d97706");
+}
+
+// -----------------------------
+// DURATA NORMALIZZATA / AMBIGUA
+// -----------------------------
+
+if (parsedUnit === "minuti" && parsedAmount && hasHourDurationInput) {
+  const normalizedLabel = formatDurationMinutesIT(parsedAmount);
+
+  if (normalizedLabel) {
+    pushHint(`ℹ️ Normalizzato: ${normalizedLabel}`, "#6B7280");
+  }
+}
+
+if (hasAmbiguousLongDuration && !parsedUnit) {
+  pushHint(
+    "⚠️ Durata ambigua: specifica ore/minuti per salvarla come tempo analizzabile",
+    "#d97706"
+  );
+}
+
+// -----------------------------
+// STATUS
+// -----------------------------
+
+const hasHints = hints.length > 0;
+
+const hasBlockingAmbiguity =
+  (entityIsAmbiguous && !entityId) ||
+  (projectIsAmbiguous && !projectId);
+
+const hasWarning =
+  hasBlockingAmbiguity ||
+  hints.some(h => String(h.text || "").includes("⚠"));
+
+let statusLabel = "OK";
+
+if (hasBlockingAmbiguity) {
+  statusLabel = "Verifica";
+} else if (hasWarning) {
+  statusLabel = "Attenzione";
+}
+
+let statusColor = "#059669";
+
+if (hasBlockingAmbiguity || hasWarning) {
+  statusColor = "#D97706";
+}
+
+let statusBg = "#ECFDF5";
+
+if (hasBlockingAmbiguity || hasWarning) {
+  statusBg = "#FEF3C7";
+}
+
+let dotColor = "#059669";
+
+if (hasBlockingAmbiguity || hasWarning) {
+  dotColor = "#D97706";
+}
+
+// -----------------------------
+// ASSOCIAZIONI MANCANTI
+// -----------------------------
+
+const missingProject = !selectedProject;
+const missingEntity = !selectedEntity;
+
+let missingAssociationTitle = null;
+
+if (missingProject && missingEntity) {
+  missingAssociationTitle = "Manca un progetto e un’entità";
+} else if (missingProject) {
+  missingAssociationTitle = "Manca un progetto";
+} else if (missingEntity) {
+  missingAssociationTitle = "Manca un’entità";
+}
+
+const showMissingAssociationNotice =
+  Boolean(missingAssociationTitle) &&
+  !hasBlockingAmbiguity;
+
+// -----------------------------
+// OUTPUT READ-ONLY
+// -----------------------------
+
+return {
+  m06:parsed,
+  text,
+  lowerText,
+
+  parsedAmount,
+  parsedUnit,
+
+  selectedProject,
+  selectedEntity,
+
+  projectId,
+  entityId,
+
+  entityMatchCount,
+  projectMatchCount,
+  entityIsAmbiguous,
+  projectIsAmbiguous,
+
+  hasHourDurationInput,
+  hasAmbiguousLongDuration,
+
+  hints,
+  hasHints,
+
+  hasBlockingAmbiguity,
+  hasWarning,
+
+  statusLabel,
+  statusColor,
+  statusBg,
+  dotColor,
+
+  missingProject,
+  missingEntity,
+  missingAssociationTitle,
+  showMissingAssociationNotice
+};
+````
+
+<a id="m06-10"></a>
+
+### `select1.value`
+
+116 byte · SHA-256 `9de4d25e9a7283c73bdb600f7ef19070ed0a7c6274e7801ab518cd8267e949b2`
+
+````javascript
+{{ edit_mode.data === true ? editing_event.data?.type ?? null : analysis_snapshot.value?.parsed?.type ?? "Evento" }}
+````
+
+<a id="m06-11"></a>
+
+### `sintesi.value`
+
+10600 byte · SHA-256 `762e328a29a49a6f78f9d657deaef76270003f72d6082e84cdf2c34a3e804be8`
+
+````javascript
+{{
+(() => {
+
+  const text = input_raw.value?.trim() || "";
+
+
+  const parsed = input_analysis_result.value?.m06 || {};
+  const parsedAmount = parsed.amount || null;
+  const parsedUnit = parsed.unit || null;
+  const parsedDate = parsed.event_date || null;
+
+  const projects = projects_list.data || [];
+  const entities = entities_list.data || [];
+
+  const projectId = select_project.value;
+  const entityId = select_entity.value;
+
+  const selectedProject = projects.find(p => p.id === projectId)?.name || null;
+  const selectedEntity = entities.find(e => e.id === entityId)?.name || null;
+
+  // -----------------------------
+  // DATE
+  // -----------------------------
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return null;
+    const [y, m, d] = dateStr.split("-");
+    const mesi = ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+    return `${parseInt(d)} ${mesi[parseInt(m)-1]} ${y}`;
+  };
+
+  const displayDate = formatDate(parsedDate);
+
+  // -----------------------------
+  const value = parsedAmount;
+  const note = text;
+
+  // DETECTION ENTITÀ / PROGETTI
+  // -----------------------------
+
+const detectedEntities =
+  Array.isArray(analysis_snapshot.value?.entity?.matches)
+    ? analysis_snapshot.value?.entity.matches
+    : [];
+
+const detectedProjects =
+  Array.isArray(analysis_snapshot.value?.project?.matches)
+    ? analysis_snapshot.value?.project.matches
+    : [];
+
+  const htmlCharacters = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  const escapeHtml = value =>
+    String(value ?? "").replace(/[&<>"']/g, char => htmlCharacters[char]);
+
+  // Applica l'evidenziazione solo a segmenti del testo originale.
+  const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let segments = [{ text: note, color: null }];
+  const highlightName = (name, color) => {
+    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return;
+    const pattern = new RegExp(`\\b${parts.map(escapeRegex).join("\\s+")}\\b`, "gi");
+    segments = segments.flatMap(segment => {
+      if (segment.color) return [segment];
+      const matches = [...segment.text.matchAll(pattern)];
+      if (!matches.length) return [segment];
+      const result = [];
+      let offset = 0;
+      for (const match of matches) {
+        result.push({ text: segment.text.slice(offset, match.index), color: null });
+        result.push({ text: match[0], color });
+        offset = match.index + match[0].length;
+      }
+      result.push({ text: segment.text.slice(offset), color: null });
+      return result;
+    });
+  };
+
+  detectedProjects.forEach(p => highlightName(p.name, "#2563eb"));
+  detectedEntities.forEach(e => highlightName(e.name, "#059669"));
+  const styledNote = segments.map(({ text, color }) =>
+    color ? `<span style="color:${color};font-weight:500;">${escapeHtml(text)}</span>` : escapeHtml(text)
+  ).join("");
+  const labelStyled = [styledNote].filter(Boolean).join(" • ");
+
+// -----------------------------
+// PREVIEW ANALYSIS STATE — FIRST CONTROLLED LAYER
+// -----------------------------
+
+const previewAnalysis = preview_analysis_state.value || {};
+
+const hints = Array.isArray(previewAnalysis.hints)
+  ? previewAnalysis.hints
+  : [];
+
+const hasHints =
+  previewAnalysis.hasHints === true ||
+  hints.length > 0;
+
+const hasBlockingAmbiguity =
+  previewAnalysis.hasBlockingAmbiguity === true;
+
+const hasWarning =
+  previewAnalysis.hasWarning === true;
+
+// Badge derived below from canonical readiness and current inline choices.
+
+const missingAssociationTitle =
+  previewAnalysis.missingAssociationTitle || null;
+
+const showMissingAssociationNotice =
+  previewAnalysis.showMissingAssociationNotice === true;
+
+// -----------------------------
+// OUTPUT HINT / VERIFICATION CARD
+// -----------------------------
+
+const verificationOutput = hints
+  .map((h, index) => {
+    const isLast = index === hints.length - 1;
+
+    const hintText = String(h.text || "");
+    const hintColor = String(h.color || "#6B7280");
+    const hintAction = String(
+      h.action || "Controlla i dati evento prima di confermare."
+    );
+
+    return `<div style="padding:${index === 0 ? "0 0 8px 0" : "8px 0"};${!isLast ? "border-bottom:1px solid #F3F4F6;" : ""}"><div style="color:${hintColor};font-size:13px;font-weight:500;line-height:1.35;">${escapeHtml(hintText)}</div><div style="color:#6B7280;font-size:12px;line-height:1.35;margin-top:2px;">${escapeHtml(hintAction)}</div></div>`;
+  })
+  .join("");
+
+// -----------------------------
+// OUTPUT — PREVIEW CARD UX STRUCTURED BASE
+// -----------------------------
+
+const typeLabel = escapeHtml(parsed.type ?? "—");
+const dateLabel = displayDate || "—";
+const [whole,fraction=""]=String(parsedAmount??"").split(".");
+const amountLabel = parsedAmount==null ? "—" : escapeHtml(parsedUnit==="euro" ? whole+","+fraction.replace(/0+$/,"").padEnd(2,"0")+" €" : parsedAmount+" "+(parsedUnit??""));
+
+const valueRowLabel =
+  parsedUnit === "euro"
+    ? "Importo"
+    : parsedUnit === "ore" || parsedUnit === "minuti"
+      ? "Durata"
+      : value
+        ? "Valore"
+        : "Valore";
+
+const valueRowIcon =
+  parsedUnit === "euro"
+    ? "€"
+    : parsedUnit === "ore" || parsedUnit === "minuti"
+      ? "⏱️"
+      : "🔢";
+
+const inlineAssociation = input_analysis_result.value?.association || {};
+const currentChoice = (layer, value) => {
+  const entry = inlineAssociation[layer];
+  if (!entry?.requiresDecision || typeof value !== "string" || !value) return null;
+  return value === entry.choiceValues?.link ? "link" : value === entry.choiceValues?.skip ? "skip" : null;
+};
+const missingRequiredChoices = ["project", "entity"].filter(layer => {
+  const entry = inlineAssociation[layer];
+  const value = layer === "project" ? select_inline_inactive_project.value : select_inline_inactive_entity.value;
+  return entry?.requiresDecision && !currentChoice(layer, value);
+});
+const t2Incomplete = t2_form.value?.invalid === true;
+const canConfirmPresentation = !t2Incomplete && input_analysis_result.value?.readiness?.canConfirm === true &&
+  !confirm_event.isFetching && missingRequiredChoices.length === 0;
+const statusLabel = missingRequiredChoices.length || t2Incomplete ? "Da completare"
+  : !canConfirmPresentation || hasHints || hasBlockingAmbiguity || hasWarning ? "Da verificare" : "OK";
+const statusColor = statusLabel === "OK" ? "#059669" : "#9c6500";
+const statusBg = statusLabel === "OK" ? "#ecfdf5" : "#fffbeb";
+const dotColor = statusColor;
+const confirmationHelp = missingRequiredChoices.length
+  ? "Scegli Collega o Non collegare per ogni associazione richiesta."
+  : t2Incomplete ? "Scegli un’operazione o mantieni il collegamento attuale."
+  : confirm_event.isFetching ? "Conferma in corso…"
+  : !input_analysis_result.value?.readiness?.canConfirm ? "Controlla i dati indicati prima di confermare."
+  : "";
+const associationLabel = (layer, selectedName, value, color) => {
+  const entry = inlineAssociation[layer];
+  if (!entry?.requiresDecision) return selectedName
+    ? `<span style="color:${color};font-weight:500;">${escapeHtml(selectedName)}</span>` : "—";
+  const choice = currentChoice(layer,value);
+  if (choice === "skip") return "Non collegato";
+  return `${escapeHtml(entry.candidateName || "")} · ${choice === "link" ? "da collegare" : "scelta richiesta"}`;
+};
+const projectLabel = associationLabel("project",selectedProject,select_inline_inactive_project.value,"#64748B");
+const entityLabel = associationLabel("entity",selectedEntity,select_inline_inactive_entity.value,"#059669");
+
+// -----------------------------
+// NOTICE ASSOCIAZIONI MANCANTI
+// -----------------------------
+
+const canUseAssociationSuggestions =
+  input_analysis_result.value?.readiness?.canShowAssociationSuggestions === true;
+
+const missingAssociationHelpText = canUseAssociationSuggestions
+  ? "Puoi selezionare i dati nei campi sotto o usare i suggerimenti."
+  : "Puoi selezionare i dati nei campi sotto.";
+
+const missingInlineProject = !inlineAssociation.project?.selectedId && !inlineAssociation.project?.requiresDecision;
+const missingInlineEntity = !inlineAssociation.entity?.selectedId && !inlineAssociation.entity?.requiresDecision;
+const inlineMissingTitle = missingInlineProject && missingInlineEntity ? "Manca un progetto e un’entità"
+  : missingInlineProject ? "Manca un progetto" : missingInlineEntity ? "Manca un’entità" : null;
+const missingAssociationNotice = confirmationHelp
+  ? `<div style="margin-top:8px;color:#9c6500;font-size:12px;line-height:1.4;">${escapeHtml(confirmationHelp)}</div>`
+  : "";
+
+const row = (icon, label, val, action = "") =>
+  `<div style="display:grid;grid-template-columns:24px 82px 1fr 52px;align-items:center;column-gap:4px;min-height:26px;font-size:13px;line-height:1.35;"><div style="font-size:13px;text-align:center;">${icon}</div><div style="color:#64748B;">${label}</div><div style="color:#111827;">${val}</div><div style="color:#64748B;font-size:11px;text-align:right;font-weight:500;white-space:nowrap;">${action}</div></div>`;
+
+const verificationCard = hasHints
+  ? `<div style="border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB;padding:12px;margin-bottom:10px;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="font-weight:600;font-size:13px;color:#111827;">Da verificare</div><div style="font-size:11px;font-weight:600;color:#B45309;background:#FEF3C7;border-radius:6px;padding:2px 6px;">Controlla</div></div><div>${verificationOutput}</div></div>`
+  : "";
+
+return `<div><div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><div style="font-weight:600;font-size:13px;color:#111827;"><span style="color:${dotColor};">●</span> Sintesi</div><div style="font-size:11px;font-weight:600;color:${statusColor};background:${statusBg};border-radius:6px;padding:2px 6px;">${statusLabel}</div></div><div style="font-size:13px;color:#111827;line-height:1.45;margin-bottom:6px;overflow-wrap:anywhere;">${labelStyled || "—"}</div><div style="border-top:1px solid #F3F4F6;padding-top:8px;">${row("🏷️", "Tipo", typeLabel)}${row("📅", "Data", dateLabel)}${row(valueRowIcon, valueRowLabel, amountLabel)}${row("📁", "Progetto", projectLabel)}${row("👤", "Entità", entityLabel)}${t2_form.value?.summary ? row("🔗", "Correlazione", escapeHtml(t2_form.value.summary)) : ""}</div>${parsed.notice ? `<div style="color:#92400e;margin-top:8px">${escapeHtml(parsed.notice)}</div>` : ""}${missingAssociationNotice}</div>${verificationCard}</div>`;
+
+})()
+  }}
+````
+
+<a id="m06-12"></a>
+
+### `update_written.body`
+
+65 byte · SHA-256 `9cf8b103fe52dfc4cc2d8ea22dfad320a0f31b00a93684dd07c7e6a759616f44`
+
+````javascript
+{{ JSON.stringify({
+  event_id: id,
+  new_status: "WRITTEN"
+}) }}
+````
+
+<a id="m06-13"></a>
+
+### `update_written.query`
+
+23 byte · SHA-256 `9fa11881d63c438c23a4a72555a49bc8451da119034e0e24f7157b02acf7cbbd`
+
+````text
+rpc/update_event_status
+````
+
+<a id="m06-14"></a>
+
+### `verify_entities_m06.query`
+
+64 byte · SHA-256 `0a625256cba009d6d6f2e4e81ccb0c2c302ad3881bb0d160146833748440c02c`
+
+````text
+/entities?select=id,name,type,status,parent_entity_id&order=name
+````
+
+<a id="m06-15"></a>
+
+### `verify_projects_m06.query`
+
+65 byte · SHA-256 `d5913532560fb67f141f5fe87cda97c2b8b8da0fa76a24c9c1ca334225474e37`
+
+````text
+/projects?select=id,name,type,status,parent_project_id&order=name
+````
 
 ## Draft Classic M05/T3
 
-**Configurazione rilevata.** Logos `18ea4684-29de-11f1-b868-0b05f2d402b2`, page1, main, Latest, production. Apply e Verify della Draft acquisiti come PASS. Nessun Publish attestato. L’export integrale `Logos (63).json` contiene 278 oggetti plugin, page.id `530323101`, updatedAt `2026-12-12T05:57:06.108Z`, 884.624 byte, SHA-256 `5837a33a40381375fd1460545eaa9083eccddc5cc0f7b986f5bc9e00c89bf37d`. Il timestamp identifica la configurazione, non il collaudo. `530284389` identifica la preimage della patch post-commit (export 62). Gli export 58 e 60 coincidono e documentano la base post-R02 prima di T3.
+**Snapshot M05/T3.** **Configurazione rilevata.** Logos `18ea4684-29de-11f1-b868-0b05f2d402b2`, page1, main, Latest, production. Apply e Verify della Draft acquisiti come PASS. Nessun Publish attestato. L’export integrale `Logos (63).json` contiene 278 oggetti plugin, page.id `530323101`, updatedAt `2026-12-12T05:57:06.108Z`, 884.624 byte, SHA-256 `5837a33a40381375fd1460545eaa9083eccddc5cc0f7b986f5bc9e00c89bf37d`. Il timestamp identifica la configurazione, non il collaudo. `530284389` identifica la preimage della patch post-commit (export 62). Gli export 58 e 60 coincidono e documentano la base post-R02 prima di T3.
 
 ### Query della Draft T3
 
@@ -80,7 +2496,7 @@ Il catalogo restituisce i ruoli abilitati per ambito. La lettura delle partecipa
 
 ### Stato e comandi nativi T3
 
-I [quattro pannelli in pagina](04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft) condividono la proiezione `t3_roles_view`. `t3_roles_state` parte da null, `t3_event_resolution` da un oggetto vuoto. Il Click di `button_input_confirm` delega begin a `confirm_event`. La presenza della chiave di risoluzione blocca l’invio anche dopo riscontro, fino all’uscita dal modulo. `t3_reconcile_event` delega check_event. Il corpo del coordinatore è nel [Lifecycle](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event).
+**Snapshot M05/T3.** I [quattro pannelli in pagina](04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft) condividono la proiezione `t3_roles_view`. `t3_roles_state` parte da null, `t3_event_resolution` da un oggetto vuoto. Il Click di `button_input_confirm` delega begin a `confirm_event`. La presenza della chiave di risoluzione blocca l’invio anche dopo riscontro, fino all’uscita dal modulo. `t3_reconcile_event` delega check_event. Il corpo del coordinatore è nel [Lifecycle](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event).
 
 Il [registro del cablaggio](#cablaggio-corrente-t3) integra questi sorgenti con i comandi dei pannelli, gli handler modificati e le condizioni Disabled per contesto.
 
@@ -723,7 +3139,7 @@ SELECT (SELECT id FROM changed) AS event_id;
 
 ### REST T2 Retool
 
-Restano quattro configurazioni REST pertinenti. `t2_lookup_events` e `t2_read_event` provengono dal cablaggio base conservato in R01. `insert_event` e `update_event` usano `return=representation`, body costruito dal coordinatore e zero eventi UI di successo. Riletture ed esecuzioni hanno perimetri distinti.
+**Snapshot M05/T3.** Restano quattro configurazioni REST pertinenti. `t2_lookup_events` e `t2_read_event` provengono dal cablaggio base conservato in R01. `insert_event` e `update_event` usano `return=representation`, body costruito dal coordinatore e zero eventi UI di successo. Riletture ed esecuzioni hanno perimetri distinti.
 
 #### Catalogo e riscontro evento
 
@@ -832,7 +3248,7 @@ Membro `postimage/update_event.config.json`, 582 byte, SHA-256 `28db81d1d4ece67a
 
 La Draft di riferimento è l’export 63. Il confronto con l’export 60 post-R02 rileva 80 nuovi oggetti e 27 oggetti esistenti con variazioni di proprietà funzionali. I nomi e le posizioni sono nel [registro nativo](04_LOGOS_Retool_Architecture.md#componenti-e-posizioni-t3). Le sezioni T2 successive conservano la provenienza delle versioni precedenti. Per i campi condivisi prevalgono i valori T3 riportati qui e nei [sorgenti della Draft](#query-della-draft-t3).
 
-Il [coordinatore di conferma Event](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) mantiene la scrittura unica. L’altra query esistente modificata è `t2_operation_action`. Uscire dalla modalità di creazione elimina `opening` dalla bozza e chiude il pannello in memoria. Cambiare l’operazione scelta invalida il pannello collegato. Per la possibile proiezione residua vedere i [limiti rilevati](#limiti-di-copertura-t3).
+**Snapshot M05/T3.** Il [coordinatore di conferma Event](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) mantiene la scrittura unica. L’altra query esistente modificata è `t2_operation_action`. Uscire dalla modalità di creazione elimina `opening` dalla bozza e chiude il pannello in memoria. Cambiare l’operazione scelta invalida il pannello collegato. Per la possibile proiezione residua vedere i [limiti rilevati](#limiti-di-copertura-t3).
 
 <details><summary>t2_operation_action.query</summary>
 
@@ -1036,7 +3452,7 @@ SHA-256 <code>3965313aae51c01634ff85807c1b7ca0db2b88d4c40108b00260542ebf164866</
 
 #### Handler esistenti modificati
 
-Le 16 proprietà di evento modificate coprono input, edit, annullamento, navigazione, comandi, creazione inline, esiti terminali e selezione Project. Un esito ancora da verificare protegge la bozza. `btn_written` e `btn_error` controllano la chiave dello specifico evento prima di passare al terminale. La selezione di un Project diverso invalida il pannello precedente. Ogni blocco riporta proprietà, ID nativo, metodo, attesa e sorgente.
+**Snapshot M05/T3.** Le 16 proprietà di evento modificate coprono input, edit, annullamento, navigazione, comandi, creazione inline, esiti terminali e selezione Project. Un esito ancora da verificare protegge la bozza. `btn_written` e `btn_error` controllano la chiave dello specifico evento prima di passare al terminale. La selezione di un Project diverso invalida il pannello precedente. Ogni blocco riporta proprietà, ID nativo, metodo, attesa e sorgente.
 
 <details><summary>btn_cancel_edit.events.click.src / 0b517d3e / run / debounce 0 ms</summary>
 
@@ -2062,7 +4478,7 @@ if (String(input_home.value || "").trim()) return trigger_parse_debounced.trigge
 
 </details>
 
-<details><summary>btn_written.events.click.src / 47a9e171 / run / debounce 0 ms</summary>
+<details><summary>Storico T3 precedente a R05 · btn_written.events.click.src / 47a9e171 / run / debounce 0 ms</summary>
 
 SHA-256 <code>8be8256e11b46fc3ffac12c50495515534da8d4c3098c777de01f38618fdddb1</code> (UTF-8, senza LF finale).
 
@@ -7952,6 +10368,8 @@ R03. Non è stata ripetuta alcuna pulizia in A4. Le proprietà degli altri
 oggetti dell'app sono conservate nell'export, senza attribuire al solo
 inventario una nuova verifica funzionale di tutti i flussi.
 
+> **Lettura delle revisioni precedenti.** Fino a «Revisioni precedenti v23/v22» le configurazioni, i test e gli esempi di parser, Sintesi e salvataggio anteriori a M06 descrivono le rispettive revisioni. I riferimenti a “corrente” e “attivo” in quelle fotografie valgono alla data della prova. Per queste funzioni seguire il [contratto M06](#proprieta-m06) e i raccordi M06 indicati nel testo.
+
 ## Snapshot storico — fotografia documentale Retool dopo i nodi 07/08 (27 ottobre 2026)
 
 - App: Classic originale `Logos`, UUID `18ea4684-29de-11f1-b868-0b05f2d402b2`.
@@ -8619,17 +11037,17 @@ input_home → input_raw e invalidazione della revisione/consenso
 → decisioni INACTIVE contestuali nelle Select inline, se richieste
 → button_input_confirm delega confirm_event(begin)
 → guardie/lock, no-op e command guard → preflight e verifica fingerprint/consume-once
-→ al più un ramo di scrittura, con precedenza T3 quando cambiano le coppie Event o si apre un’Operation con coppie
+→ T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive.
 → dopo successo: reset, refresh e feedback/routing contestuale.
 La creazione Project/Entity resta un’azione separata già esistente, non un secondo salvataggio evento.
 
 ✔ allineamento save → DB verificato  
-✔ insert/update correnti usano snapshot.parsed catturato e validato nel coordinatore
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 ✔ normalizzazione amount/unit base attiva 
 ✔ duration normalization base attiva  
 ✔ durate certe ore/minuti salvate in minuti canonici  
 ✔ type classification base attiva  
-✔ select1 legge analysis_snapshot.parsed.unit nel value finale
+✔ In edit select1 riprende il tipo persistito. In creazione propone il tipo del parser oppure Evento.
 ✔ events.type valorizzato in insert/update  
 ✔ Spesa / Incasso / Tempo / Evento persistiti nel DB   
 ✔ preview visualmente allineata a ui_state.parsed  
@@ -9090,10 +11508,10 @@ Regole:
 
 Nota:
 
-analysis_snapshot.parsed alimenta i consumer amount/unit/event_date; ui_state.parsed è il mirror compatibile del publish unico.
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 
-Il type non è contenuto in ui_state.parsed.
-Il type viene alimentato da select1.value.
+Il parser può proporre un tipo.
+La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 
 Il project/entity matching non è contenuto in ui_state.parsed.
 
@@ -9104,7 +11522,7 @@ input_raw
 
 Le Select ordinarie usano i singleMatch di analysis_snapshot: nuove preselezioni soltanto ACTIVE, oppure FK storiche in edit. IAR risolve association.selectedId e l’eventuale candidato canonico unico INACTIVE senza selezione valida prevalente. Il coordinatore usa finalAssociationId: selectedId se non serve decisione; candidateId con Collega; null con Non collegare. Le due decisioni sono indipendenti. NULL non abilita nuove eccezioni, le FK storiche restano preservate. Non esiste ricerca manuale INACTIVE aggiuntiva.
 
-Ripartizione corrente: snapshot.parsed per dati strutturati; select1 per type; snapshot.project/entity/command/suggestion per i consumer correlati; association IAR e scelte inline per la risoluzione delle FK nel coordinatore.
+Il coordinatore verifica richiesta, revisione, testo, tipo selezionato e readiness di `input_analysis_result.value.m06`. Da questo risultato prende raw_input, type, amount, unit ed event_date. Le FK derivano da `finalAssociationId` dopo le decisioni contestuali. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 - ui_state.feedback_mode = modalità feedback temporanea
 - ui_state.feedback_summary = riepilogo temporaneo feedback
 
@@ -9704,6 +12122,8 @@ senza sostituire il documento madre.
 
 Query/script:
 
+**Versione storica.** La proprietà attiva nella Draft è nel [registro M06](#proprieta-m06).
+
 parse_input_controlled
 
 Output:
@@ -9840,7 +12260,7 @@ Esempi:
 18min → amount 18, unit minuti
 1 ora e 15 minuti → amount 75, unit minuti
 2h30 → amount 150, unit minuti
-2 ore 30 → amount 150, unit minuti
+A fine testo, `2 ore 30` e `2 h 30` indicano 150 minuti. Se segue un termine come in `2 ore 30 rendering`, la cifra potrebbe essere un conteggio. R08 chiede di chiarire. Usare `2h30 rendering` o `2h 30 minuti al rendering`.
 
 6.3 AMOUNT NORMALIZATION
 
@@ -9925,28 +12345,7 @@ evitare quantità false nel DB
 
 6.5 DATE PARSING
 
-Formati supportati:
-
-6/4/26
-06/04/2026
-4 aprile
-
-Output:
-
-YYYY-MM-DD
-
-Esempi:
-
-6/4/26 → 2026-04-06
-4 aprile → 2026-04-04
-
-Non supportati:
-
-oggi
-domani
-ieri
-prossima settimana
-date relative
+In creazione la data civile segue Europe/Rome. `6/4/26` indica il 6 aprile 2026. Per `4 aprile` si propone l’anno corrente e si segnala l’inferenza. Ieri, oggi e domani sono relativi al giorno locale. `senza data` indica NULL. In assenza di indicazioni si propone oggi soltanto per un nuovo Event. Più date, `6/4` e `4 aprile 26` richiedono chiarimento. In modifica la data invariata resta quella salvata.
 
 6.6 GESTIONE ORARI
 
@@ -9995,9 +12394,9 @@ h2 → amount 120, unit minuti
 1 ora e 15 minuti → amount 75, unit minuti
 1 ora 15 minuti → amount 75, unit minuti
 2 ore e 30 minuti → amount 150, unit minuti
-2 ore 30 → amount 150, unit minuti
+2 ore 30 a fine testo → 150 minuti
 2h30 → amount 150, unit minuti
-2 h 30 → amount 150, unit minuti
+2 h 30 a fine testo → 150 minuti
 90 minuti → amount 90, unit minuti
 
 Casi non convertiti automaticamente:
@@ -10008,7 +12407,6 @@ giornata
 mezza giornata
 due ore
 un paio d’ore
-2h e mezza
 
 Motivo:
 
@@ -10022,6 +12420,8 @@ Comportamento:
 → raw_input preservato
 → preview mostra hint durata ambigua
 
+In R08 «2h e mezza» indica 150 minuti. Per un nuovo testo o una modifica del testo, giorni e settimane non determinano un totale in minuti. Se il parser rileva una durata irrisolta, la conferma richiede chiarimenti prima dell’invio.
+
 6.8 LIMITI PARSING / NORMALIZATION
 
 Non implementato:
@@ -10030,8 +12430,6 @@ giorni/settimane come conversione automatica
 giornata / mezza giornata
 parole numeriche tipo “due ore”
 forme colloquiali tipo “un paio d’ore”
-2h e mezza
-date relative
 type classification avanzata
 spesa/incasso avanzati
 amount firmato
@@ -10821,6 +13219,8 @@ TYPE CLASSIFICATION BASE
 
 Componente:
 
+**Versione storica.** La proprietà attiva nella Draft è nel [registro M06](#proprieta-m06).
+
 select1
 
 Stato:
@@ -10839,7 +13239,7 @@ Valori reali disponibili:
 - Incasso
 
 ------------------------------------------------
-LOGICA ATTUALE
+LOGICA STORICA ANTERIORE A M06
 ------------------------------------------------
 
 Fonte primaria per Tempo:
@@ -11222,7 +13622,7 @@ Caratteristiche:
 ✔ non modifica DB
 ✔ visualizza i dati principali parsati
 ✔ supporta create/edit
-✔ legge amount/unit/event_date da analysis_snapshot.parsed validato
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 ✔ visualizza amount/unit in formato italiano
 ✔ visualizza durata normalizzata in forma umana
 ✔ mostra label valore semantica: Importo per euro, Durata per ore/minuti, Valore come fallback
@@ -11282,11 +13682,13 @@ Regola:
 Comportamento:
 
 - euro → simbolo €
-- euro → due decimali
-- amount euro con grouping migliaia
-- ore/minuti → massimo due decimali
+La Sintesi M06 mostra il testo integrale, l’anno e la misura risolta. Per gli euro usa la virgola, almeno due decimali e le ulteriori cifre significative del valore, senza separatore delle migliaia. Esempi validi sono 1500,50 € e 12,3456 €. Una durata di 150 minuti appare come 150 minuti.
+- valore privo di raggruppamento delle migliaia
+- durata in minuti interi
 - virgola italiana nei decimali
 - singolare/plurale unit gestito
+
+**Ambito storico.** Le etichette compatte e gli hint seguenti documentano il renderer precedente. Per la versione attiva vedere [Sintesi M06](06_LOGOS_View_Preview_System.md#sintesi-m06).
 
 Esempi:
 
@@ -11567,11 +13969,11 @@ Per il wiring Retool generale la fonte canonica tecnica è:
 
 Il solo Click di `button_input_confirm` delega `begin` con `return confirm_event.trigger({additionalScope:{confirmation_action:"begin"}});`. Hidden e Disabled restano proprietà del componente. La [guardia contestuale T3](03_LOGOS_Event_Lifecycle.md#sorgente-corrente-di-confirm_event) è nel coordinatore. In edit, confronta il testo normalizzato di `input_raw` con il comando riconosciuto nello snapshot corrente, mostra il warning e termina prima del no-op e di qualsiasi mutazione. L’edit resta attivo.
 confirm_event acquisisce il lock prima del corpo asincrono e del no-op; valida lo snapshot completo contro richiesta corrente, epoch/revisione, testi, contesto edit e cataloghi; confronta associationContext e fingerprint, comprese le scelte inline. Solo token correnti autorizzano una nuova associazione INACTIVE. Consenso transitorio e consume-once restano nel coordinatore.
-Un solo builder usa snapshot.parsed per amount/unit/event_date, input_raw per raw_input e select1 per type, tutti vincolati ai controlli di freschezza. Le FK provengono da finalAssociationId sulla proiezione IAR e sulla decisione contestuale. Preflight e ricontrolli precedono il ramo scelto fra T3 quando richiesto, REST ordinario e percorso T2. Nel solo contenuto il riferimento resta invariato. Il no-op richiede anche assenza di variazioni delle coppie Event, di variazione del legame o di apertura di una nuova operazione. Reset e feedback seguono il successo riscontrato.
+Il coordinatore verifica richiesta, revisione, testo, tipo selezionato e readiness di `input_analysis_result.value.m06`. Da questo risultato prende raw_input, type, amount, unit ed event_date. Le FK derivano da `finalAssociationId` dopo le decisioni contestuali. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 
 EDIT MODE — FOTOGRAFIA STORICA INSERT/UPDATE ANTECEDENTE A T2:
 
-Nella fotografia: edit_mode = false → insert_event, edit_mode = true → update_event. Per gli ingressi attuali e i trasporti vedere il [cablaggio T3](#cablaggio-corrente-t3) e la [matrice dei rami](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2).
+La distinzione tra insert_event e update_event appartiene alla fotografia precedente. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 
 VINCOLI:
 
@@ -12018,7 +14420,7 @@ command riconosciuto durante edit mode
 
 SCRITTURE DEL FLUSSO EVENTI
 
-In assenza di delta Event o coppie in apertura, la Draft usa i [binding REST](#rest-t2-retool) per il NEW ordinario e il solo contenuto di un NEW. Il riferimento facoltativo accompagna il POST soltanto con la scelta esplicita di un’operazione esistente. La [matrice SQL](#sql-t2-retool) copre i tre rami scriventi T2. I predicati, gli scope, l’interpretazione della risposta e i riscontri sono descritti nel [Lifecycle](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2).
+T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06) [Conferma e riscontri](03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
 **Riscontri precedenti.** Il Gate B T05 di N21 ha verificato la conservazione delle FK storiche. Prima di N21, i casi ordinari di inserimento Tempo, Spesa e Incasso e di modifica di durata e Tipo avevano mantenuto NEW. Sono prove storiche delle rispettive tranche. Le definizioni degli endpoint nella fotografia Q2 restano consultabili nella relativa appendice Lifecycle.
 
@@ -12092,7 +14494,7 @@ events_new
 
 Query:
 
-events?select=*&status=eq.NEW&order=updated_at.desc.nullslast,created_at.desc
+events?select=*,t3_amount_exact:amount::text&status=eq.NEW&order=updated_at.desc.nullslast,created_at.desc
 
 Azioni:
 
@@ -12101,12 +14503,12 @@ Azioni:
 
 Trigger:
 
-update_written
+update_written dopo la [conferma M06](03_LOGOS_Event_Lifecycle.md#conferma-m06)
 update_error
 
 Editing:
 
-Disponibile per eventi NEW, con analisi correlata. Il Click delega a `confirm_event`. Con partecipazioni da salvare prevale `t3_save_event`. Altrimenti solo contenuto via `update_event`, apertura con ancora NEW, solo legame e combinata via PostgreSQL. Il no-op non invia scritture. [Rami T2](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
+In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato.
 
 Command Intent:
 
@@ -12155,9 +14557,8 @@ Edit mode:
 No-op edit guard:
 
 - attivo in confirm_event, sotto il lock iniziale; button_input_confirm delega begin
-- confronta raw_input / type / project_id / entity_id
-- esclude amount / unit / event_date perché derivati dal parser
-- se non ci sono modifiche reali, non esegue update_event
+- Il confronto include testo, tipo, importo esatto o durata, unità, data, FK, riferimento e partecipazioni. In assenza di modifiche o aperture il coordinatore termina senza scrivere.
+- un no-op non chiama alcun ramo di scrittura
 - updated_at resta invariato
 
 Lista eventi:
@@ -12468,12 +14869,14 @@ GET:
 
 projects_list
 entities_list
+verify_projects_m06 e verify_entities_m06 (GET manuali senza cache)
+
 events_new
 
 POST / UPDATE:
 
 insert_event
-update_event
+t3_save_event, t2_start_operation e t2_set_event_reference. update_event e t2_patch_event restano fuori dal percorso M06.
 insert_project
 insert_entity
 
@@ -12483,6 +14886,8 @@ update_written
 update_error
 
 STATE / UI:
+
+m06_review (null alla partenza)
 
 ui_state
 edit_mode
@@ -12847,9 +15252,9 @@ PRINCIPI RUNTIME
 ✔ append-only controllato
 ✔ editing degli eventi solo su NEW; l'Editor anagrafiche Project/Entity gestisce Nome/Tipologia/Stato secondo il contratto R03 esteso da N20
 ✔ suggerire ≠ decidere
-✔ input non bloccante
-✔ dati parsati del salvataggio da snapshot.parsed catturato e validato in confirm_event
-✔ salvataggio type da select1.value
+Il testo è libero. La bozza può essere incompleta. Le ambiguità riconosciute che impediscono la risoluzione e i conflitti di versione fermano la conferma.
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
+La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 ✔ normalizzazione progressiva
 ✔ nessuna automazione decisionale
 ✔ `confirm_event` risolve `project_id` e `entity_id` dalla proiezione corrente, con selezione valida, FK storica o scelta inline INACTIVE ammessa
@@ -12930,7 +15335,7 @@ Runtime della fotografia:
 ✔ preview alignment base completato
 ✔ duration normalization base completata
 ✔ type classification base completata
-✔ select1 allineato a ui_state.parsed.unit
+✔ In edit select1 riprende il tipo persistito. In creazione propone il tipo del parser oppure Evento.
 ✔ type persistito in events.type
 ✔ amount/unit/date visualizzati coerentemente
 ✔ durate certe ore/minuti salvate in minuti
@@ -13098,7 +15503,7 @@ Input:
 
 Output preview:
 
-1.500,50 € • materiale
+Esempio storico della Sintesi precedente a M06 — 1.500,50 € • materiale
 
 Esito: OK
 
@@ -13261,7 +15666,7 @@ raw_input preservato
 
 Preview:
 
-2 ore 30 minuti
+Esempio storico della Sintesi precedente a M06 — 2 ore 30 minuti
 Normalizzato: 150 minuti
 
 Esito: OK
@@ -16739,6 +19144,8 @@ window.__logos_feedback_timer = setTimeout(() => {
 eq.{{ confirm_event_id }}
 ```
 
+**Versione storica.** La proprietà attiva nella Draft è nel [registro M06](#proprieta-m06).
+
 ### 10 · `preview_analysis_state.funcBody`
 
 ```javascript
@@ -17078,6 +19485,8 @@ return {
   showMissingAssociationNotice
 };
 ```
+
+**Versione storica.** La proprietà attiva nella Draft è nel [registro M06](#proprieta-m06).
 
 ### 11 · `sintesi.value`
 
@@ -18273,3 +20682,5 @@ v33 — 2026-12-07 — Registrate la provenienza N21 e le evidenze N22 su tema, 
 v34 — 2026-12-15 — Consolidata la Draft Classic T3 da export 63. Registrati contratti di trasporto, esito integrato, scostamento Safari e riconciliazione.
 
 v35 — 2026-12-16 — Integrati cablaggio, gestori e condizioni Disabled dell’export 63. Distinte le proprietà correnti dai sorgenti storici.
+
+v36 — 2026-12-26 — Registrate le quindici proprietà M06 e le configurazioni della Draft con provenienza e limiti.

@@ -1,15 +1,25 @@
 # 06_LOGOS_View_Preview_System
-Versione: v23
+Versione: v24
 
-DATA: 2026-12-16
+DATA: 2026-12-26
+
+## Sintesi M06
+
+La Sintesi della Draft mostra il testo integrale con escape e ritorno a capo. Leggere insieme Tipo, misura scelta, data con anno, collegamenti e avvisi. La proposta di oggi in creazione e le date inferite sono visibili. In edit confrontare la misura precedente e il cambio di data. Gli euro mostrano almeno due decimali ed eventuali cifre significative fino alla quarta. Ad esempio 10,5 diventa 10,50 e 12,3456 resta 12,3456.
+
+- Se compaiono euro e tempo scegliere una misura tramite Tipo e registrare l’altra separatamente. Per testo nuovo o cambiato chiarire le quantità parziali riconosciute. Verificare anche la compatibilità del tipo scelto. `2h 30 rendering` è ambiguo, `2h30 rendering` vale 150 minuti.
+- Una variazione esterna richiede una nuova lettura. Il feedback di salvataggio dipende dal riscontro. Un esito incerto non autorizza un secondo invio.
+- Per approvare un Evento informativo o una riga senza data leggere l’avviso e premere **Confermo** entro 30 secondi. Il primo resta fuori dai flussi, la seconda fuori dai periodi. **Bozza conservata** indica il rifiuto riconosciuto. Le notifiche possono sovrapporsi. La lista NEW completa resta M12.
+
+R06 ha verificato in Chrome desktop una colonna da 375 px con parola da 120 caratteri. Il testo da 5.000 caratteri è simulato. Le sei anteprime R08 precedono la rettifica sui minuti, le tre mirate la seguono. Nessun invio R08 e nessuna prova equivalente in Safari nativo per M06. [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) · [Controlli di approvazione](03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
 ## Layout condiviso T3
 
-Nella Draft il valore della Sintesi resta quello T2. Il contenitore `container_inactive_associations` ospita `participation_event` all’ordinale 0. Al suo interno `sintesi` è all’ordinale 0 e `participation_event_card` all’ordinale 1. L’utente può lasciare chiuse le partecipazioni senza aggiungere campi, caricamenti del catalogo ruoli o passaggi obbligatori alla registrazione. I pannelli di Operation, Project e archivio si aprono nei [contesti pertinenti](04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft).
+Il valore M06 sostituisce quello T2 nel layout condiviso. Il contenitore `container_inactive_associations` ospita `participation_event` all’ordinale 0. Al suo interno `sintesi` è all’ordinale 0 e `participation_event_card` all’ordinale 1. L’utente può lasciare chiuse le partecipazioni senza aggiungere campi, caricamenti del catalogo ruoli o passaggi obbligatori alla registrazione. I pannelli di Operation, Project e archivio si aprono nei [contesti pertinenti](04_LOGOS_Retool_Architecture.md#partecipazioni-nella-draft).
 
 Il pannello espanso consente di aggiungere coppie complete in successione. Ogni riga della ListView ha identità composta `entity_id|role_code`, etichetta a larghezza piena e comando di rimozione separato. Due ruoli della stessa Entity restano distinguibili. Richiudere la scheda Event mantiene la bozza corrente. L’annullamento la scarta. Le attribuzioni archiviate sono consultabili senza modificare il terminale.
 
-Il 15 dicembre il viewport Chrome 390 × 844 CSS px ha mostrato un documento largo 390 px, senza scorrimento orizzontale, e pulsanti di riga distinti dopo la riapertura. La modifica simulata è stata annullata. L’accettazione iPhone deriva dalle conferme su Safari reale e dalle letture Supabase. [Evidenze R01](LOGOS_RETOOL_RUNTIME_REAL.md#collaudo-integrato-r01). Il polish generale AL-05 conserva il proprio perimetro.
+Il 15 dicembre il viewport Chrome 390 × 844 CSS px ha mostrato un documento largo 390 px, senza scorrimento orizzontale, e pulsanti di riga distinti dopo la riapertura. La modifica simulata è stata annullata. L’accettazione iPhone T3 deriva dalle conferme su Safari reale e dalle letture Supabase. [Evidenze R01](LOGOS_RETOOL_RUNTIME_REAL.md#collaudo-integrato-r01). Il polish generale AL-05 conserva il proprio perimetro.
 
 Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima versione non pubblicata: aggiornati i soli raccordi Q2 e i confini degli snapshot storici. Nessuna modifica applicativa, copia o pubblicazione attestata.
 
@@ -20,6 +30,8 @@ Rettifica editoriale STEP 4 del 20 novembre 2026, PREPARE della medesima version
 
 Ordine della fotografia Q2, prima della correlazione T2: Sintesi → eventuali schede Project/Entity INACTIVE indipendenti → suggerimenti facoltativi → Dati evento/Tipo e Toggle «Modifica associazioni» → unico Conferma evento. I controlli interattivi sono Retool nativi, non HTML nella Sintesi. Le domande INACTIVE provengono da IAR; nessuna duplicazione delle domande nel renderer.
 
+**Fotografia precedente a M06.** La Sintesi corrente è nel [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06).
+
 Il renderer legge analysis_snapshot.parsed, la proiezione IAR e le due Select inline. Confronta le scelte con choiceValues correnti: scelta richiesta, da collegare o Non collegato; nessun matching alternativo. Badge: Da completare per scelte obbligatorie mancanti; Da verificare quando readiness/avvisi lo richiedono; OK soltanto con condizioni di conferma soddisfatte e assenza degli avvisi previsti dal renderer. Non è una chiusura generale di G35. La spiegazione della conferma indisponibile usa lo stesso contesto; non crea un altro pulsante.
 
 Le schede obbligatorie sono ambra, i suggerimenti facoltativi secondari blu. create_suggestion_hint e i relativi pulsanti sopprimono soltanto la proposta dello stesso livello già risolto da association.selectedId o candidato canonico association.candidateId. Non sopprimono genericamente il suggerimento dell’altro livello; restano guardie canoniche suggestion/dismissed/ambiguità e i form già aperti. IAR e coordinatore non sono cambiati da questo filtro di presentazione. «Non ora» conserva handler e significato originari.
@@ -29,6 +41,8 @@ Il Toggle mostra/nasconde le sole Select manuali senza resettare valori; un’al
 ## Correlazione e feedback T2
 
 **DOCUMENTATO.** La Sintesi proietta scelta e stato della correlazione separatamente da Project ed Entity. Il pannello parte chiuso. L’ordine desiderato mostra prima `Correlazione` e poi `Operazione · evento associato`, quando pertinente. **VERIFICATO LIVE.** Il 5 dicembre su Safari iPhone l’ordine osservato era inverso. Il ramo combinato ha prodotto feedback di successo dopo il riscontro. Le selezioni desktop erano utilizzabili. Il riordino è rinviato AL-05. Causa del ritorno iniziale alla Home NON VERIFICATA. [Wiring per oggetto](LOGOS_RETOOL_RUNTIME_REAL.md#wiring-t2-retool) · [Prove UAT](LOGOS_RETOOL_RUNTIME_REAL.md#verifiche-e-limiti-t2)
+
+**Fotografia precedente a M06.** La Sintesi corrente è nel [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06).
 
 I Value sotto sono DOCUMENTATI dal cablaggio base T2 e confrontati nell’editor al passo 6. La Sintesi proietta l’intenzione prima della conferma. Il feedback usa l’esito che `confirm_event` ha riconciliato, con i messaggi di nuova correlazione, rimozione o associazione secondo il ramo.
 
@@ -608,6 +622,8 @@ Fonti: dossier Work LOGOS_N19_DOC01_EVIDENZE_WORK_PROJECT_ENTITY_20261111.md, ra
 R2 Dirty projects_list resta escluso e irrisolto; G35 Status Semantics Alignment resta aperto e distinto da R1. Nessuna modifica N19 a parser, matching, database, lifecycle, salvataggio eventi, create_anagrafica, N17/UX-06; limiti di concorrenza, feedback e linting invariati. Core 35%, M04 PARZIALE.
 
 ------------------------------------------------
+> **Lettura delle revisioni precedenti.** Fino a «Q2 — sorgenti finali di competenza» le configurazioni, i test e gli esempi di parser, Sintesi e salvataggio anteriori a M06 descrivono le rispettive revisioni. I riferimenti a “corrente” e “attivo” in quelle fotografie valgono alla data della prova. Per queste funzioni seguire il [contratto M06](#sintesi-m06) e i raccordi M06 indicati nel testo.
+
 SCOPO DEL DOCUMENTO
 ------------------------------------------------
 
@@ -1224,7 +1240,7 @@ modifica evento
 Rispetto allo stato precedente:
 
 ✔ il parsing strutturato non è più duplicato nel confirm  
-✔ amount/unit/event_date arrivano da ui_state.parsed  
+✔ La Sintesi usa i valori risolti per M06 a partire dallo snapshot correlato.
 ✔ save/DB sono più coerenti  
 ✔ amount/unit sono ora visualizzati in formato italiano coerente  
 ✔ label cleaning aggiornato sui casi già normalizzati  
@@ -1269,7 +1285,7 @@ Ma:
 ------------------------------------------------
 INPUT DELLA PREVIEW
 
-Fonti correnti: input_raw per testo, analysis_snapshot.parsed/project/entity per interpretazione correlata, repertori per nomi/UUID selezionati, select1 e Select ordinarie, preview_analysis_state per hint, IAR per associazioni/readiness e Select inline per la rappresentazione delle decisioni contestuali. Il renderer non legge più ui_state.parsed o project_state.data/entity_state.data come risultato autorevole separato dal bundle.
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot. Lo snapshot lega matching e contesto. IAR espone associazioni e readiness.
 
 Hidden finale UX-R1 di host e Sintesi: `{{ !input_analysis_result.value?.analysis || input_analysis_result.value?.mode?.effectiveIsCommandFlow }}`. Non coincide con il solo canShowEventPreview. I gruppi restano indipendenti: Project `{{ !input_analysis_result.value?.analysis || !input_analysis_result.value?.readiness?.canShowEventPreview || !input_analysis_result.value?.association?.project?.requiresDecision }}`; Entity `{{ !input_analysis_result.value?.analysis || !input_analysis_result.value?.readiness?.canShowEventPreview || !input_analysis_result.value?.association?.entity?.requiresDecision }}`. Badge e spiegazioni confrontano i choiceValues correnti senza scrivere stato. I binding/stili nativi integrali sono in Architecture; il codice finale del renderer e dell’helper suggerimenti resta integralmente conservato in questa madre.
 
@@ -1566,7 +1582,7 @@ raw_input:
 
 Preview attuale:
 
-2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — 2 ore 30 minuti • rendering
 Normalizzato: 150 minuti
 
 DB:
@@ -1597,7 +1613,7 @@ Tempo
 
 Preview:
 
-2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — 2 ore 30 minuti • rendering
 Normalizzato: 150 minuti
 typeBadge / select1: Tempo
 
@@ -2033,42 +2049,33 @@ Funzioni introdotte:
 Comportamento:
 
 - euro → simbolo €
-- euro → due decimali
-- amount euro con grouping migliaia
-- ore/minuti → massimo due decimali
+La Sintesi M06 mostra il testo integrale, l’anno e la misura risolta. Per gli euro usa la virgola, almeno due decimali e le ulteriori cifre significative del valore, senza separatore delle migliaia. Esempi validi sono 1500,50 € e 12,3456 €. Una durata di 150 minuti appare come 150 minuti.
+- nessun separatore delle migliaia nel valore mostrato
+- durata in minuti interi
 - virgola italiana nei decimali
 - singolare/plurale unit gestito
 
-Esempi:
+Esempi M06
 
-1500 euro → 1.500,00 €
-1.500,50 euro → 1.500,50 €
+1500 euro → 1500,00 €
+
+1.500,50 euro → 1500,50 €
+
 18min → 18 minuti
-1ora → 1 ora + hint Normalizzato: 60 minuti
-1 ora e 15 minuti → 1 ora 15 minuti + hint Normalizzato: 75 minuti
-2h30 → 2 ore 30 minuti + hint Normalizzato: 150 minuti
-2,7 ore → 2 ore 42 minuti + hint Normalizzato: 162 minuti
+
+1ora → 60 minuti
+
+1 ora e 15 minuti → 75 minuti
+
+2h30 → 150 minuti
+2,7 ore → 162 minuti
 
 Nota:
 
 il value builder non modifica ui_state.parsed
 e non modifica il dato salvato.
 
-Nel caso delle durate, il value builder mostra una forma umana
-partendo dal valore interno già normalizzato in minuti.
-
-Esempio:
-
-ui_state.parsed.amount = 150
-ui_state.parsed.unit = minuti
-
-preview value:
-
-2 ore 30 minuti
-
-hint:
-
-Normalizzato: 150 minuti
+Il valore mostrato deriva dalla misura risolta. Con 2h30 rendering la riga della durata indica 150 minuti.
 
 Nota post PREVIEW / EVENT DATA LABEL SEMANTIC ALIGNMENT:
 
@@ -2095,7 +2102,7 @@ const valueRowIcon =
 ```
 
 DATE FORMATTER
-converte YYYY-MM-DD → formato breve leggibile
+M06 mostra la data civile con l’anno.
 mesi localizzati
 
 TYPE DISPLAY / SELECT1 SUPPORT
@@ -2134,7 +2141,7 @@ nessuna unit significativa
 Esempi:
 
 2h30 rendering
-→ preview durata: 2 ore 30 minuti
+Esempio storico della Sintesi precedente a M06 — → preview durata: 2 ore 30 minuti
 → select1: Tempo
 
 20 euro spesa materiale
@@ -2156,7 +2163,7 @@ La logica è nel Default value del componente select1.
 
 La preview mostra/supporta lo stato risultante.
 
-LABEL CLEANING (ATTIVO)
+LABEL CLEANING — STORICO ANTERIORE A M06
 
 Operazioni:
 
@@ -2244,7 +2251,7 @@ labelFull / labelStyled
 
 Aggiornamento:
 
-la data viene separata dalla descrizione anche quando non esiste amount/unit.
+La Sintesi M06 mostra la data su una riga dedicata e conserva il testo integrale.
 
 Esempio:
 
@@ -3241,17 +3248,9 @@ Parsing strutturato avviene ora in:
 
 e, dopo correlazione, viene pubblicato dal solo trigger nel bundle con mirror compatibile:
 
-✔ analysis_snapshot.parsed per i consumer; ui_state.parsed come proiezione compatibile
+Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 
-La preview legge:
-
-analysis_snapshot.parsed.amount
-analysis_snapshot.parsed.unit
-analysis_snapshot.parsed.event_date
-
-Per il type, la preview legge:
-
-select1.value
+Per la presentazione valgono i campi amount, unit, event_date e type del risultato risolto.
 
 select1.value può dipendere da analysis_snapshot.parsed.unit.
 
@@ -3276,9 +3275,9 @@ Esempi dati interni:
 1ora lavoro → amount 60, unit minuti
 1 ora e 15 minuti → amount 75, unit minuti
 2h30 rendering → amount 150, unit minuti
-2 ore 30 rendering → amount 150, unit minuti
+A fine testo, `2 ore 30` e `2 h 30` indicano 150 minuti. Se segue un termine come in `2 ore 30 rendering`, la cifra potrebbe essere un conteggio. R08 chiede di chiarire. Usare `2h30 rendering` o `2h 30 minuti al rendering`.
 villa 2 mario → amount null, unit null
-2 giorni rendering → amount null, unit null
+Per un nuovo testo o una modifica del testo, giorni e settimane non determinano un totale in minuti. Se il parser rileva una durata irrisolta, la conferma richiede chiarimenti prima dell’invio.
 
 Esempi type:
 
@@ -3310,7 +3309,7 @@ le durate certe ore/minuti vengono salvate sempre in minuti.
 La preview può però mostrare una forma umana:
 
 amount 150 / unit minuti
-→ 2 ore 30 minuti
+Esempio storico della Sintesi precedente a M06 — → 2 ore 30 minuti
 → Normalizzato: 150 minuti
 
 MA:
@@ -3395,7 +3394,7 @@ Project Create Suggestion — Match Present / User Override ha poi introdotto:
 
 Implementato:
 
-✔ 1500.5 → 1.500,50 €  
+Esempio storico della Sintesi precedente a M06 — ✔ 1500.5 → 1.500,50 €  
 ✔ 1500 → 1.500,00 €  
 ✔ 1.5 ore → 1,5 ore  
 ✔ 1 ora → 1 ora  
@@ -3407,7 +3406,7 @@ Implementato:
 ✔ 1,5 ore → 90 minuti  
 ✔ 1 ora e 15 minuti → 75 minuti  
 ✔ 2h30 → 150 minuti  
-✔ 2 ore 30 → 150 minuti  
+✔ 2 ore 30 a fine testo → 150 minuti
 ✔ preview durata in forma umana  
 ✔ hint valore normalizzato  
 ✔ hint durata ambigua  
@@ -3438,7 +3437,7 @@ Implementato:
 Esempi validati:
 
 1.500,50 euro materiale
-→ 1.500,50 € • materiale
+Esempio storico della Sintesi precedente a M06 — → 1.500,50 € • materiale
 
 1500 euro materiale
 → 1.500,00 € • materiale
@@ -3471,7 +3470,7 @@ villa 2 mario
 → Normalizzato: 75 minuti
 
 2h30 rendering
-→ 2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — → 2 ore 30 minuti • rendering
 → Normalizzato: 150 minuti
 
 2 giorni rendering
@@ -3481,7 +3480,7 @@ villa 2 mario
 Type Classification Base — esempi validati:
 
 2h30 rendering
-→ preview: 2 ore 30 minuti • rendering
+Esempio storico della Sintesi precedente a M06 — → preview: 2 ore 30 minuti • rendering
 → select1: Tempo
 → DB dopo confirm: type Tempo, amount 150, unit minuti
 
@@ -3574,7 +3573,7 @@ La fonte completa per lo schema DB e i campi persistiti è:
 - 05_LOGOS_Database_Schema
 
 La fonte completa per il wiring Retool di button_input_confirm,
-insert_event e update_event è:
+confirm_event e rami M06 è il documento seguente.
 
 - 04_LOGOS_Retool_Architecture
 
@@ -3597,7 +3596,7 @@ entity_id
 
 Fonti dati salvate:
 
-✔ snapshot.parsed per amount/unit/event_date
+✔ La Sintesi usa i valori risolti per M06 a partire dallo snapshot correlato.
 ✔ select1.value per type e input_raw per testo, validati contro contesto/fingerprint
 ✔ finalAssociationId sulla proiezione IAR e sulle scelte contestuali per le FK
 
@@ -3605,7 +3604,7 @@ Fonti dati salvate:
 
 Relazione:
 
-✔ preview e DB leggono lo stesso parsed data di base
+✔ Il coordinatore e la Sintesi usano il risultato m06. La persistenza va verificata in rilettura.
 ✔ dati persistiti sono coerenti con parser controllato
 ✔ durate certe persistite come amount in minuti e unit = minuti
 ✔ type persistito in events.type
@@ -3643,7 +3642,7 @@ raw_input: 2h30 rendering
 
 preview:
 
-2 ore 30 minuti
+Esempio storico della Sintesi precedente a M06 — 2 ore 30 minuti
 Normalizzato: 150 minuti
 
 VINCOLI — FOTOGRAFIA STORICA PRE-Q2
@@ -3655,7 +3654,7 @@ Le attestazioni e i limiti fino a «RELAZIONE CON DATI EVENTO» appartengono ai 
 ✔ preview può essere parzialmente errata
 ✔ preview non modifica DB
 ✔ preview non è fonte del salvataggio
-✔ preview legge ui_state.parsed per amount/unit/event_date
+✔ La Sintesi usa i valori risolti per M06 a partire dallo snapshot correlato.
 ✔ preview legge select1.value per type
 ✔ preview non salva direttamente type
 ✔ preview legge project_state/entity_state per matching  
@@ -4122,7 +4121,7 @@ OK
 
 Esito:
 
-- update_event eseguito se modifica reale
+- Prova storica pre-M06. update_event eseguito se modifica reale
 - no-op edit preservato se nessuna modifica
 - ritorno Lista eventi coerente
 - Sintesi evento ancora funzionante in edit flow
@@ -4141,7 +4140,7 @@ dato interno:
 1500.5
 
 preview:
-1.500,50 €
+Esempio storico della Sintesi precedente a M06 — 1.500,50 €
 
 Nota:
 
@@ -4167,7 +4166,7 @@ dato interno:
 150 minuti
 
 preview:
-2 ore 30 minuti
+Esempio storico della Sintesi precedente a M06 — 2 ore 30 minuti
 
 hint:
 Normalizzato: 150 minuti
@@ -4243,7 +4242,7 @@ STATO NELLA FOTOGRAFIA STORICA PRE-Q2
 ✔ amount/unit/date visualizzati coerentemente
 ✔ formattazione italiana amount implementata
 ✔ label cleaning aggiornato
-✔ date separate correttamente dalla descrizione
+✔ M06 conserva le date nel testo originale
 ✔ highlight unit-safe
 ✔ duration normalization visualizzata correttamente
 ✔ durata certa mostrata in forma umana
@@ -4424,7 +4423,7 @@ La decisione se e quando aprirli resta in 00_PROJECT_State / 00_PROJECT_Roadmap 
 
 ## Q2 — sorgenti finali di competenza
 
-Trascrizioni integrali della fotografia Q2, riferite ai file effettivi di quella fase. Per `sintesi.template.value` usare il sorgente successivo nella sezione T2. Gli hash si riferiscono ai file sorgente UTF-8/LF del lotto Q2: per estrarli dal Markdown CRLF normalizzare soltanto EOL del contenitore. Non eliminare spazi iniziali/finali del codice. Provenienza dettagliata nel registro Runtime e nel manifest del lotto. Le descrizioni storiche precedenti non sostituiscono queste proprietà finali.
+Trascrizioni integrali della fotografia Q2, riferite ai file effettivi di quella fase. Per Sintesi e preview_analysis_state usare il [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06). Gli hash si riferiscono ai file sorgente UTF-8/LF del lotto Q2: per estrarli dal Markdown CRLF normalizzare soltanto EOL del contenitore. Non eliminare spazi iniziali/finali del codice. Provenienza dettagliata nel registro Runtime e nel manifest del lotto. Le descrizioni storiche precedenti non sostituiscono queste proprietà finali.
 
 ### q2-source-preview-analysis-state-funcbody
 
@@ -5702,3 +5701,5 @@ v21 — 2026-12-07 — Consolidamento M05/T2. Sintesi, feedback, ordine mobile o
 v22 — 2026-12-15 — Registrati layout condiviso, gestione di più coppie e distinzione tra viewport Chrome e Safari reale.
 
 v23 — 2026-12-16 — Corretti il contenitore della Sintesi e i rimandi ai controlli attuali di input e conferma.
+
+v24 — 2026-12-26 — Allineati Sintesi, avvisi sulle misure, conferma e limiti delle prove desktop.

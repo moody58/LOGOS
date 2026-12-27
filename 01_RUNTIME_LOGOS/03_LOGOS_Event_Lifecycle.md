@@ -1,11 +1,21 @@
 # 03_LOGOS_Event_Lifecycle
-Versione: v21
+Versione: v22
 
-DATA: 2026-12-16
+DATA: 2026-12-26
+
+## Conferma M06
+
+Salvare una bozza e approvarla sono decisioni distinte. Un NEW può essere incompleto. In creazione o se cambia il testo, la presenza di un residuo ambiguo riconosciuto richiede chiarimento prima del salvataggio. Il coordinatore verifica richiesta, revisione, testo, tipo selezionato e readiness di `input_analysis_result.value.m06`. Da questo risultato prende raw_input, type, amount, unit ed event_date. Le FK derivano da `finalAssociationId` dopo le decisioni contestuali.
+
+In edit confrontare il valore esatto della misura, unità e data oltre a testo, tipo, riferimenti e ruoli. Una nota o una diversa associazione non autorizza il ricalcolo degli altri campi. Un no-op non scrive. In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
+
+1. Per approvare, controllare le partecipazioni pendenti e rileggere una sola riga per UUID con `t3_read_event_exact`. Se lo stato non è NEW o la chiave differisce dalla scheda, aggiornare la lista senza inviare. Completare prima testo, tipo e misura richiesti.
+2. Per Evento informativo o data assente la UI richiede un secondo clic su **Confermo** per la stessa chiave, da 700 ms dopo l’avviso ed entro 30 secondi. Il controllo è locale alla UI. La [guardia SQL](05_LOGOS_Database_Schema.md#guardia-m06) verifica i valori al passaggio NEW → WRITTEN.
+3. Dopo `update_written` rileggere anche se il trasporto segnala errore. WRITTEN con contenuto diverso richiede verifica. NEW con rifiuto LOGOS_M06 conserva la bozza. A esito incerto verificare senza reinviare. Il controllo per UUID non confronta atomicamente la versione approvata. Il timestamp updated_at non attesta l’ora della transizione. Resta M10.
 
 ## Salvataggio Event con partecipazioni
 
-Nella Draft Classic `confirm_event` rimane l’unico coordinatore. La matrice T2 continua a valere in assenza di delta Event e di coppie Operation in apertura. Il ramo T3 la precede quando occorre persistere almeno uno di questi insiemi. L’azione sui partecipanti di un Project o di una Operation esistente non salva Event.
+Nella Draft Classic `confirm_event` rimane l’unico coordinatore. In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. I passaggi seguenti descrivono il ramo T3. Le azioni autonome sui partecipanti di Project e Operation non salvano Event.
 
 1. Dal contesto e dallo snapshot valido si determinano contenuto, FK primarie, intenzione T2 e insiemi ordinati di coppie. L’edit senza variazioni di contenuto, legame o partecipazioni e senza apertura termina come no-op. Un delta di sole coppie è una modifica reale.
 2. In edit `t3_read_event_exact` confronta l’evento di apertura con la riga corrente, compreso l’importo testuale esatto. A contenuto invariato e senza apertura si riusano i campi persistiti con il riferimento desiderato. Se il ramo T3 serve alla nuova Operation e le coppie Event non sono state modificate, il coordinatore le rilegge e invia lo stesso insieme come atteso e desiderato.
@@ -16,6 +26,10 @@ Nella Draft Classic `confirm_event` rimane l’unico coordinatore. La matrice T2
 In NEW la sostituzione delle coppie opera per differenze. La cancellazione rimuove le coppie nella stessa transazione e resta soggetta alla guardia T2 sull’ultima ancora. WRITTEN ed ERROR congelano l’attribuzione Event. Lo storico di Operation e Project segue intervalli indipendenti. [Vincoli e funzioni](05_LOGOS_Database_Schema.md#partecipazioni-con-ruolo) · [Binding e riscontri](LOGOS_RETOOL_RUNTIME_REAL.md#query-della-draft-t3)
 
 ### Sorgente corrente di confirm_event
+
+[Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) contiene la proprietà completa riletta per M06.
+
+#### Archivio del coordinatore T3 precedente a M06
 
 Export 63, proprietà `confirm_event.query`. Blocchi principali alle righe 127–191, 397–410, 573–609, 681–697 e 767–834. SHA-256 del valore UTF-8 con LF e senza terminatore finale `f222260e8124232087f284864f1d7b6f0eaf72f47fadb556ba70f3d4691bd9fa`.
 
@@ -970,7 +984,7 @@ Unico ingresso ordinario: button_input_confirm → confirm_event con confirmatio
 
 Il lock __logosEventConfirmPending è acquisito prima del primo await e rilasciato in finally dopo invio/reset. Il coordinatore confronta bundle completo, richiesta corrente, epoch/revisione, testo visibile/tecnico, view/edit/originalEvent, cataloghi e associationContext. Il fingerprint include le Select ordinarie, Tipo e le due Select inline. Il coordinatore cattura anche il contesto della correlazione T2. Se è richiesta una decisione, confronta il valore con choiceValues.link/skip del livello, crea il consenso transitorio con snapshotId/revision/context/fingerprint/association e lo ricontrolla dopo la pubblicazione.
 
-Un solo builder usa snapshot.parsed, input_raw e Tipo; ogni FK è selectedId oppure candidateId con consenso link, oppure null per skip. Prima della scrittura il coordinatore applica la guardia sui comandi in edit e verifica l’ID originale. Il controllo di no-op considera testo, Tipo, FK, intenzione di correlazione e delta delle coppie. La FK storica identica evita il nuovo gate di Stato; le nuove FK non vuote usano le righe del GET senza cache, UUID unico e Stato ACTIVE ordinario oppure INACTIVE candidato autorizzato. Anche skip di un candidato richiede il controllo del catalogo previsto dal codice. Un GET fallito o catalogo variato interrompe il percorso.
+Il coordinatore verifica richiesta, revisione, testo, tipo selezionato e readiness di `input_analysis_result.value.m06`. Da questo risultato prende raw_input, type, amount, unit ed event_date. Le FK derivano da `finalAssociationId` dopo le decisioni contestuali. Il no-op include misura, unità, data, legame e coppie. Restano i controlli sui comandi in edit e sull’ID originale.
 
 Dopo il preflight il coordinatore ricontrolla contesto e fingerprint e consuma l’eventuale consenso una sola volta. La matrice dei rami comprende il salvataggio T3 con precedenza sulle alternative REST e T2. Il no-op chiude l’edit senza UPDATE o modifica di `updated_at` quando contenuto, riferimento e partecipazioni restano invariati e non viene aperta una nuova operazione.
 
@@ -990,10 +1004,10 @@ La migrazione `guard_events_lifecycle_p0_20261027`, versione registrata
 `20261027160034`, ha introdotto `public.logos_events_lifecycle_guard()`,
 `events_lifecycle_row_guard` e `events_lifecycle_truncate_guard`.
 
-| Operazione | Comportamento documentato dalle prove 07/08 |
+| Operazione | Prove 07/08 con integrazione della guardia R05 per M06 |
 | --- | --- |
 | INSERT | Un evento deve iniziare in `NEW` |
-| UPDATE su NEW | Contenuti modificabili; stato ammesso `NEW`, `WRITTEN` o `ERROR` |
+| UPDATE su NEW | Contenuti modificabili. NEW → WRITTEN richiede la guardia M06. ERROR resta distinto. |
 | UPDATE su WRITTEN/ERROR | Rifiutato dai trigger, anche se lo stato richiesto rimane terminale |
 | DELETE su WRITTEN/ERROR | Rifiutato dai trigger |
 | DELETE su NEW | Rimane consentito dalla guardia a un ruolo con accesso sufficiente; non è un divieto generale di DELETE |
@@ -1027,6 +1041,8 @@ Questa revisione non costituisce una nuova lettura live di Retool o Supabase.
 I collaudi e i punteggi CQD precedenti conservati nel seguito appartengono
 ai rispettivi contesti storici; non certificano nuovamente l'intera app al 27 ottobre.
 
+
+> **Lettura delle revisioni precedenti.** Fino a «Rami di salvataggio T2» le configurazioni, i test e gli esempi di parser, Sintesi e salvataggio anteriori a M06 descrivono le rispettive revisioni. I riferimenti a “corrente” e “attivo” in quelle fotografie valgono alla data della prova. Per queste funzioni seguire il [contratto M06](#conferma-m06) e i raccordi M06 indicati nel testo.
 
 ------------------------------------------------
 CQD — VALIDAZIONE STORICA DELLA BASELINE PRECEDENTE
@@ -1382,9 +1398,9 @@ Il sistema:
 
 ---
 
-5. INPUT NON BLOCCANTE
+5. INPUT LIBERO E SALVATAGGIO CONTROLLATO
 
-Eventi imperfetti possono essere salvati.
+Il testo è libero. La bozza può essere incompleta. Le ambiguità riconosciute che impediscono la risoluzione e i conflitti di versione fermano la conferma.
 
 La qualità viene migliorata progressivamente tramite:
 
@@ -1463,7 +1479,7 @@ WRITTEN
 
 - evento confermato
 - considerato valido dall’utente
-- utilizzabile
+- utilizzabile nel perimetro di analisi pertinente, escluse le fixture
 - non modificabile nel lifecycle attuale
 - non necessariamente perfetto dal punto di vista semantico
 
@@ -2016,7 +2032,7 @@ Campi utente confrontati:
 - project_id
 - entity_id
 
-Campi esclusi dal confronto:
+Ulteriori campi confrontati in M06 dopo la risoluzione per campo
 
 - amount
 - unit
@@ -2024,7 +2040,7 @@ Campi esclusi dal confronto:
 
 Motivo:
 
-amount / unit / event_date sono derivati dal parser.
+amount, unit ed event_date seguono la risoluzione M06 per campo.
 Una rielaborazione del parser non deve essere trattata come modifica utente.
 
 In caso di no-op edit:
@@ -2044,7 +2060,7 @@ NEW → NEW (EDIT DEL CONTENUTO ORDINARIO)
 
 - azione: modifica del solo contenuto
 - eseguita da utente
-- runtime: `confirm_event` → `update_event` REST. I percorsi di apertura da NEW, solo legame e combinato seguono la matrice T2.
+- modifica del contenuto con t3_save_event. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 - status invariato
 - aggiorna raw_input
 - aggiorna amount
@@ -2056,12 +2072,12 @@ NEW → NEW (EDIT DEL CONTENUTO ORDINARIO)
 - project_id/entity_id sono risolti da confirm_event usando la proiezione IAR e le scelte contestuali; le Select ordinarie rimangono fonti di selezione ACTIVE/storica.
 - Select alimentate dai repertori completi, con B1 nel default del flusso nuovo e FK originale nel default edit
 - FK storica identica: resta nel payload e salta il nuovo controllo di Stato. Nuovo UUID non vuoto: preflight ACTIVE ordinario oppure INACTIVE canonico con consenso Q2 corrente. NULL escluso dalle nuove eccezioni; assenza di associazione ammessa salvo ambiguità bloccante.
-- `update_event` riceve `confirm_event_id: originalEvent.id` con il payload in `additionalScope`; filtro URL `events?id=eq.{{ confirm_event_id }}&status=eq.NEW`. La PATCH ordinaria omette `reference_id`. Il predicato NEW e la guardia DB concernono il lifecycle evento, distinto dallo Stato anagrafico.
+- Storico prima di M06. `update_event` riceve `confirm_event_id: originalEvent.id` con il payload in `additionalScope`; filtro URL `events?id=eq.{{ confirm_event_id }}&status=eq.NEW`. La PATCH ordinaria omette `reference_id`. Il predicato NEW e la guardia DB concernono il lifecycle evento, distinto dallo Stato anagrafico.
 - aggiorna updated_at
 - al termine dell’update reale azzera edit_mode
 - al termine dell’update reale azzera editing_event
 - il reset degli helper edit avviene senza additionalScope { value }
-- dopo update_event mostra feedback temporaneo
+- dopo il salvataggio verificato della modifica mostra feedback temporaneo
 - dopo feedback torna alla lista eventi
 
 ---
@@ -2234,7 +2250,7 @@ NEW → WRITTEN
 
 - azione: conferma / scrittura
 - eseguita da utente
-- evento considerato valido
+- stato approvato. Escludere fixture e fatti informativi dai flussi economici e temporali e dati senza data dai riepiloghi per periodo
 
 ---
 
@@ -2359,7 +2375,7 @@ Dato in NEW dopo Normalization Layer Base:
 Dato in WRITTEN:
 
 - validato manualmente
-- utilizzabile
+- utilizzabile dopo i filtri di pertinenza, data e fixture
 - non necessariamente normalizzato semanticamente
 - non necessariamente pronto per KPI evoluti
 - type/matching base aiutano ma non sostituiscono validazione e qualità dati avanzata
@@ -2946,13 +2962,17 @@ Campi evento principali:
 | Ramo | Scrittura e guardia | Esito |
 | --- | --- | --- |
 | Inserimento ordinario | `insert_event` REST crea un NEW. Omette `reference_id` senza correlazione e lo include con scelta esplicita di operazione esistente. | Una rappresentazione, con stato e riferimento attesi. |
-| Edit del solo contenuto | `update_event` REST su ID e NEW. Il body omette `reference_id`. | Una rappresentazione. Il legame resta invariato. |
-| Apertura | RPC PostgreSQL `t2_start_operation`. Per NEW esistente, ID catturato e riferimento precedente atteso, NULL incluso. | Una coppia di UUID, GET REST evento e SELECT SQL operazione. |
+| Contenuto NEW | `t3_save_event` con preimage | Rilettura esatta e ruoli |
+| Apertura da nuovo input senza coppie | `t2_start_operation` | UUID e verifica di evento e operazione |
 | Sola correlazione | RPC PostgreSQL `t2_set_event_reference` su NEW con riferimento atteso e nuovo | UUID evento e legame atteso, quindi GET REST. |
-| Combinata R02 | `t2_patch_event` SQL, 11 bind, ID/NEW/atteso NULL-safe | Un `event_id` scalare, seguito da GET REST coerente per ID, stato, contenuto e legame. |
-| Delta Event o coppie in apertura, con precedenza sui rami precedenti | `t3_save_event` SQL, sette bind | Una riga, GET esatto e rilettura degli insiemi e dei riferimenti pertinenti. |
+| Contenuto e legame o apertura da NEW | `t3_save_event` | Verifica di contenuto, riferimento e ruoli |
+| Coppie modificate, ruoli in apertura o inserimento ordinario a rischio di perdita di precisione, con precedenza sui rami precedenti | `t3_save_event` SQL, sette bind | Una riga, GET esatto e rilettura degli insiemi e dei riferimenti pertinenti. |
+
+**Storico combinato R02.** In M06 il ramo `t2_patch_event` è escluso.
 
 Nel combinato `confirm_event` blocca contenuto indefinito prima dell’invio e conserva la semantica dei NULL espliciti. Normalizza risultati SQL per righe, colonne o involucro `data`. Nel combinato `event_id: null` segnala che l’UPDATE non ha aggiornato righe. Un formato anomalo, un GET incoerente o un timeout con GET coerente richiedono riconciliazione con input preservato. Nessun reinvio automatico. Il reset e il feedback seguono il successo riscontrato. SQLSTATE 55P03, 23514 e 23503 corrispondono rispettivamente a contesa advisory, violazione di guardia e FK. Il codice non garantisce idempotenza globale né rileva ogni modifica concorrente al solo contenuto. [Query e configurazioni](LOGOS_RETOOL_RUNTIME_REAL.md#sql-t2-retool)
+
+> **Lettura delle revisioni precedenti.** Fino a «Revisione storica Q2» le configurazioni, i test e gli esempi di parser, Sintesi e salvataggio anteriori a M06 descrivono le rispettive revisioni. I riferimenti a “corrente” e “attivo” in quelle fotografie valgono alla data della prova. Per queste funzioni seguire il [contratto M06](#conferma-m06) e i raccordi M06 indicati nel testo.
 
 ### Sorgente confirm_event R02
 
@@ -3614,7 +3634,7 @@ Il lock window.__logosEventConfirmPending è acquisito prima del primo await e d
 
 **Confine transazionale invariato:** GET e scrittura sono richieste separate. Apertura con ancora e UPDATE combinato hanno un proprio confine transazionale SQL. Le prove N21 T07/T08 sono storiche e non dimostrano atomicità, multi-tab o idempotenza generale. Il lock non copre un timer dopo la sua schedulazione. Le protezioni DB lifecycle/referenziali hanno un ruolo distinto.
 
-Fonti payload correnti: snapshot.parsed per amount/unit/event_date; select1 per type e input_raw per raw_input, vincolati al contesto; finalAssociationId per le FK secondo proiezione IAR e scelte. Solo dopo successo avvengono reset, refresh e feedback/routing. Il preflight N21/B2-R01 ACTIVE-only era la baseline precedente, superata per la sola eccezione esplicita Q2.
+Il coordinatore verifica richiesta, revisione, testo, tipo selezionato e readiness di `input_analysis_result.value.m06`. Da questo risultato prende raw_input, type, amount, unit ed event_date. Le FK derivano da `finalAssociationId` dopo le decisioni contestuali. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 - raw_input → input_raw.value
 
 Project/entity creation:
@@ -3830,7 +3850,7 @@ La modifica eventi non è tracciata storicamente.
 
 Conseguenze:
 
-- update_event sovrascrive i valori precedenti
+- t3_save_event aggiorna il contenuto del NEW dopo il confronto con la preimage
 - updated_at mostra ultima modifica
 - updated_at non cambia su Annulla
 - updated_at non cambia su edit confermato senza modifiche reali
@@ -4274,6 +4294,8 @@ Q2 ha consolidato il coordinatore e le transizioni dell’epoca. Il Click N21/B2
 v14 — 2026-10-27 — Riconciliazione documentale post-hardening 07/08: protezioni, provenienza e limiti delle prove; nessuna modifica applicativa. Lo storico precedente segue integralmente.
 
 ## Q2 — sorgenti finali di competenza
+
+Archivio Q2 precedente alla [conferma M06](#conferma-m06).
 
 Trascrizioni integrali dai file effettivi, non candidate storiche o nuovo codice. Gli hash si riferiscono ai file sorgente UTF-8/LF nel pacchetto di review: per estrarli dal Markdown CRLF normalizzare soltanto EOL del contenitore. Non eliminare spazi iniziali/finali del codice. Provenienza dettagliata nel registro Runtime e nel manifest del lotto. Le descrizioni storiche precedenti non sostituiscono queste proprietà finali.
 
@@ -5424,3 +5446,5 @@ v19 — 2026-12-07 — Riconciliato il riepilogo del matching con il contratto T
 v20 — 2026-12-15 — Consolidati il ramo atomico T3, i riscontri indipendenti e il sorgente corrente di confirm_event.
 
 v21 — 2026-12-16 — Precisati blocchi per esiti pendenti, annullamento, transizioni terminali e precedenza del coordinatore T3.
+
+v22 — 2026-12-26 — Raccordati modifica NEW, routing, conferma informativa e rilettura degli esiti R05–R08.

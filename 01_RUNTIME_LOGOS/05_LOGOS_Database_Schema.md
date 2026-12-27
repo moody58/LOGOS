@@ -1,7 +1,23 @@
 # 05_LOGOS_Database_Schema
-Versione: v21
+Versione: v22
 
-DATA: 2026-12-20
+DATA: 2026-12-26
+
+## Guardia M06
+
+La migrazione applicata `20261226121154 logos_m06_written_guard_r05` riusa le colonne di `public.events`. Nessun campo direction. `amount` è numeric esatto. La lettura testuale `t3_amount_exact` è un alias. Il contratto T3 mantiene otto chiavi, raw_input, type, amount, unit, event_date, project_id, entity_id e reference_id. I ruoli si verificano separatamente.
+
+`events_m06_written_guard` opera AFTER UPDATE per riga solo da NEW a WRITTEN. La funzione `public.logos_m06_written_guard()` è SECURITY INVOKER con search_path pg_catalog. Revoca a PUBLIC, anon, authenticated e service_role e verifica ACL senza beneficiari diversi dal proprietario. La prova riguarda le ACL della funzione, senza attestare privilegi effettivi per ogni sessione.
+
+| Controllo sulla nuova riga | Condizione |
+| --- | --- |
+| Testo e tipo | Testo non vuoto né di soli spazi e uno dei quattro tipi ammessi |
+| Spesa o Incasso | Valore finito positivo in euro uguale al troncamento a quattro decimali. Gli zeri finali sono ammessi. |
+| Tempo | Minuti interi finiti positivi |
+| Evento | Entrambi i campi NULL oppure una coppia valida euro o minuti, sempre informativa |
+| Data | NULL ammesso. Se presente deve essere finita. Solo Evento può superare il giorno della dichiarazione SQL in Europe/Rome. |
+
+Un rifiuto solleva 23514 con prefisso LOGOS_M06. Nessun arrotondamento SQL. La guardia non ricostruisce il testo, non verifica il consenso UI e non impone completezza su INSERT NEW o nel passaggio a ERROR. [Codice e collaudo](LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m06)
 
 ## Partecipazioni con ruolo
 
@@ -58,7 +74,7 @@ Migrazione `20261130211923 / logos_m05_t2_operation_identity_r03` su `logos_temp
 - `events.reference_id` UUID nullable senza default. FK `events_reference_id_fkey` verso `operations.id` con ON UPDATE e ON DELETE RESTRICT. Indice `events_reference_id_idx` sui soli riferimenti non NULL.
 - `events_operation_lock` presidia le variazioni di correlazione in READ COMMITTED con lock advisory transazionali. I tre constraint trigger differiti `operations_has_event_on_create`, `events_operation_has_event_on_delete` e `events_operation_has_event_on_update` controllano la cardinalità a fine transazione. Lo spostamento o la rimozione dell'ultimo legame falliscono.
 - `logos_t2_start_operation` crea atomicamente la nuova operazione con il primo NEW, anche a partire da un NEW esistente. `logos_t2_set_event_reference` cambia o rimuove esplicitamente il legame di un NEW. I percorsi su NEW esistente confrontano il riferimento atteso. Le RPC usano SECURITY INVOKER, con EXECUTE per `service_role` dalla migrazione e revoca a PUBLIC, anon e authenticated. Il provisioning R01 concede EXECUTE anche al ruolo dedicato `logos_retool_t2`. [RLS e ACL effettive](LOGOS_SUPABASE_RUNTIME_REAL.md#provisioning-postgresql-r01)
-- L’edit ordinario omette `reference_id` e preserva il legame. Lifecycle e `update_event_status` restano applicabili. Gli eventi terminali conservano l'immutabilità. La concorrenza sul solo contenuto e l'idempotenza globale restano fuori dalla copertura qualificata.
+- L’edit T3 include `reference_id` e preserva il legame salvo modifica esplicita. Lifecycle e `update_event_status` restano applicabili. Gli eventi terminali conservano l'immutabilità. La concorrenza sul solo contenuto e l'idempotenza globale restano fuori dalla copertura qualificata.
 
 Il Verify strutturale riguarda il catalogo PostgreSQL. Il percorso ibrido ha superato il perimetro UAT nella Draft salvata. [Evidenza e catalogo](LOGOS_SUPABASE_RUNTIME_REAL.md#inventario-postgresql-r03) · [Runtime Retool](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2)
 
@@ -246,7 +262,7 @@ Q (Qualità): 9.5/10
 - struttura corretta  
 - schema invariato esplicitato  
 - append-only controllato documentato  
-- distinzione chiara tra DB passivo e logica frontend  
+- interpretazione nel frontend e vincoli di integrità nel database
 - chiarito che le durate certe vengono salvate in minuti canonici  
 - chiarito che type viene deciso lato Retool e salvato nel DB  
 - chiarito che project/entity matching viene deciso lato Retool  
@@ -1451,7 +1467,7 @@ Caratteristiche:
 
 - append-only controllato
 - ogni riga = evento
-- modificabile in stato NEW. `update_event` copre il contenuto ordinario, mentre i rami PostgreSQL T2 gestiscono i cambi di legame e la modifica combinata. Con delta Event o coppie in apertura prevale `logos_t3.save_event`.
+- modificabile in stato NEW. In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato.
 - nessuna modifica applicativa prevista su eventi WRITTEN / ERROR
 - nessuno storico revisioni
 - updated_at usato per tracking ultima modifica
@@ -1497,17 +1513,17 @@ status (text, default "NEW")
 UTILIZZO REALE:
 
 ✔ raw_input sempre valorizzato  
-✔ amount valorizzato da ui_state.parsed  
+✔ amount proviene dal risultato m06
 ✔ amount salvato come numeric  
-✔ unit valorizzata da ui_state.parsed  
+✔ unit proviene dal risultato m06
 ✔ unit normalizzata lato frontend quando riconosciuta
 ✔ durate certe salvate con unit = minuti  
 ✔ amount tempo salvato come totale minuti 
 ✔ type valorizzato da payload.type  
-✔ type derivato da select1.value lato Retool  
+✔ type risolto da M06 tenendo conto di select1.value
 ✔ valori type attuali: Evento, Tempo, Spesa, Incasso  
-✔ type aggiornabile tramite update_event su eventi NEW     
-✔ event_date valorizzata quando parsata  
+✔ type aggiornabile tramite t3_save_event su eventi NEW
+✔ event_date civile conservata per campo in modifica, oggi proposto solo in creazione se manca
 ✔ project_id opzionale  
 ✔ project_id derivato da select_project.value lato Retool  
 ✔ entity_id opzionale  
@@ -1526,7 +1542,7 @@ UTILIZZO REALE:
 ✔ suggestion ignorata consente salvataggio con project_id/entity_id null  
 ✔ status sempre NEW in insert  
 ✔ updated_at valorizzato in insert/update  
-✔ eventi NEW modificabili tramite update_event  
+✔ contenuto dei NEW modificabile con t3_save_event
 ✔ nessuna modifica applicativa su WRITTEN / ERROR  
 
 ---
@@ -1586,7 +1602,7 @@ Esempi:
 → amount: 150
 → unit: minuti
 
-2 ore 30 rendering
+2 ore 30 minuti al rendering
 → type: Tempo
 → amount: 150
 → unit: minuti
@@ -1616,11 +1632,11 @@ Esempi:
 → amount: 20
 → unit: euro
 
-2 giorni rendering
+2 giorni rendering (proposta prima del controllo, non un esempio di scrittura)
 → type: Evento
 → amount: null
 → unit: null
-→ raw_input preservato
+Per un nuovo testo o una modifica del testo, giorni e settimane non determinano un totale in minuti. Se il parser rileva una durata irrisolta, la conferma richiede chiarimenti prima dell’invio.
 
 villa 2 mario
 → type: Evento
@@ -2644,7 +2660,7 @@ input
 → select_project / select_entity
 → preview / suggestion container
 → conferma manuale delegata a `confirm_event`
-→ `insert_event` REST, anche con riferimento scelto, oppure `t2_start_operation` con il primo NEW
+→ T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive.
 → status NEW dopo la scrittura
 
 Flusso command strutturale:
@@ -2691,11 +2707,11 @@ evento NEW
 → select_project / select_entity
 → preview / suggestion container
 → conferma manuale delegata a `confirm_event`
-→ solo contenuto via REST, apertura con ancora NEW, solo legame o modifica combinata via PostgreSQL
+→ T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive.
 → sui rami di scrittura stato invariato NEW. Tipo e FK anagrafiche si modificano nei rami che scrivono contenuto
 → `updated_at` può cambiare anche a seguito di una modifica della correlazione. Il no-op non scrive
 
-[Contratto dei rami T2](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
+[Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 
 Il database:
 
@@ -2743,7 +2759,7 @@ Normalizzazione / classificazione lato Retool:
 
 amount numeric
 unit text normalizzata
-event_date preservata/parsata
+event_date civile proposta solo in creazione se assente, conservata per campo in edit
 durate certe ore/minuti convertite in minuti
 type valorizzato a livello base
 raw_input preservato
@@ -2761,11 +2777,11 @@ Durate certe:
 1,5 ore → amount 90, unit minuti
 1 ora e 15 minuti → amount 75, unit minuti
 2h30 → amount 150, unit minuti
-2 ore 30 → amount 150, unit minuti
+A fine testo, `2 ore 30` e `2 h 30` indicano 150 minuti. Se segue un termine come in `2 ore 30 rendering`, la cifra potrebbe essere un conteggio. R08 chiede di chiarire. Usare `2h30 rendering` o `2h 30 minuti al rendering`.
 18min → amount 18, unit minuti
 90 minuti → amount 90, unit minuti
 
-Ambiguità non convertite:
+Per un nuovo testo o una modifica del testo, giorni e settimane non determinano un totale in minuti. Se il parser rileva una durata irrisolta, la conferma richiede chiarimenti prima dell’invio.
 
 2 giorni → amount null, unit null
 1 settimana → amount null, unit null
@@ -2782,13 +2798,13 @@ Il DB salva:
 
 1500.5
 
-La visualizzazione futura potrà mostrare:
+La Sintesi presenta il valore in formato italiano, per esempio
 
-1.500,50
+1500,50 €
 
 Questo appartiene al layer preview/output, non allo schema DB.
 
-Type Classification Base:
+Esempi di classificazione base anteriori al risolutore M06
 
 parsed.unit = minuti → type Tempo
 euro + keyword controllate di uscita → type Spesa
@@ -2989,8 +3005,8 @@ Input:
 
 Frontend:
 
-ui_state.parsed.amount = 150
-ui_state.parsed.unit = minuti
+input_analysis_result.value.m06.amount = "150"
+input_analysis_result.value.m06.unit = "minuti"
 
 DB:
 
@@ -3000,8 +3016,8 @@ raw_input = 2h30 rendering
 
 Preview:
 
-2 ore 30 minuti
-Normalizzato: 150 minuti
+150 minuti
+Il testo integrale rimane visibile.
 
 Nota:
 
@@ -3014,7 +3030,7 @@ Giorni e settimane:
 2 giorni rendering
 → amount null
 → unit null
-→ raw_input preservato
+Per un nuovo testo o una modifica del testo, giorni e settimane non determinano un totale in minuti. Se il parser rileva una durata irrisolta, la conferma richiede chiarimenti prima dell’invio.
 
 Motivo:
 
@@ -3048,12 +3064,12 @@ Valori attuali:
 
 Origine runtime:
 
-select1.value lato Retool
+La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 
 Catena:
 
 select1.value
-→ tipo catturato dal coordinatore
+→ tipo risolto da M06 e verificato dal coordinatore
 → ramo di salvataggio pertinente quando cambia il contenuto
 → events.type
 
@@ -3100,7 +3116,7 @@ Catena project:
 project_state
 → select_project.value
 → payload.project_id
-→ insert_event / update_event
+Storico prima di M06 → insert_event / update_event
 → events.project_id
 
 Catena entity:
@@ -3108,7 +3124,7 @@ Catena entity:
 entity_state
 → select_entity.value
 → payload.entity_id
-→ insert_event / update_event
+Storico prima di M06 → insert_event / update_event
 → events.entity_id
 
 Regole:
@@ -3184,7 +3200,7 @@ create_suggestion_state
 → projects_list refresh
 → select_project.value
 → payload.project_id
-→ insert_event / update_event
+Storico prima di M06 → insert_event / update_event
 → events.project_id
 
 Catena entity:
@@ -3196,7 +3212,7 @@ create_suggestion_state
 → entities_list refresh
 → select_entity.value
 → payload.entity_id
-→ insert_event / update_event
+Storico prima di M06 → insert_event / update_event
 → events.entity_id
 
 Regole:
@@ -3205,7 +3221,7 @@ Regole:
 - dismissed state non viene persistito
 - project/entity creati inline sono record reali
 - evento non viene salvato automaticamente dopo creazione project/entity
-- insert_event/update_event restano azioni separate
+Storico prima di M06 - insert_event/update_event restano azioni separate
 - project/entity mancanti non bloccano il salvataggio
 - project/entity ambigui bloccano il salvataggio lato frontend
 - nessuna creazione automatica lato DB
@@ -3384,7 +3400,7 @@ Risultato:
 INSERT
 ------------------------------------------------
 
-insert_event ora invia:
+Fotografia storica del payload insert_event anteriore a M06
 
 type: type
 
@@ -3466,7 +3482,7 @@ modifica evento
 UPDATE
 ------------------------------------------------
 
-update_event ora aggiorna anche:
+Percorso storico prima di M06. Campi aggiornati da update_event
 
 type
 
@@ -3707,9 +3723,9 @@ Valori attuali:
 Caratteristiche:
 
 - deciso lato Retool
-- derivato da select1.value
+- La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 - salvato in insert_event
-- aggiornato in update_event
+- aggiornato in t3_save_event
 - correggibile manualmente dall’utente
 
 Limiti:
@@ -3754,7 +3770,7 @@ payload.feedback_mode
 ASSENZA VERSIONING
 modifiche non tracciate storicamente
 perdita stato precedente evento
-update_event sovrascrive evento NEW
+t3_save_event aggiorna il NEW dopo il confronto della preimage
 
 DATI STORICI
 eventi inseriti prima del Normalization Layer Base possono avere qualità inferiore
@@ -4184,3 +4200,5 @@ v19 — 2026-12-15 — Documentate le partecipazioni R03, le tutele di stato, la
 v20 — 2026-12-16 — Integrato nel corpo il sorgente completo SQL R03 e il rimando al provisioning amministrativo.
 
 v21 — 2026-12-20 — Documentata la lettura temporale per coppia in M05/T4 e distinto il perimetro delle gerarchie T1.
+
+v22 — 2026-12-26 — Precisati i controlli R05, l’ambito del trigger, i privilegi e il riuso del contratto T3.

@@ -1,7 +1,7 @@
 # LOGOS — Event Operating System
-Versione: v1.1
+Version: v1.2
 
-Date: 2026-12-21
+Date: 2026-12-26
 
 ---
 
@@ -11,7 +11,7 @@ LOGOS is the event operating system within the AIOS metasystem.
 
 Its role is to transform unstructured inputs into structured data while maintaining:
 
-* full traceability
+* traceability of recorded facts
 * human control
 * progressive data evolution
 
@@ -43,14 +43,14 @@ It is designed to:
 
 The system is based on an:
 
-**Event Ledger (append-only, user-driven)**
+**Event Ledger with editable drafts and protected terminal states**
 
 ### Core principles:
 
-* events are immutable
-* data evolves through state, not modification
-* input is never blocked
-* the user remains in control of decisions
+* users can edit NEW drafts
+* WRITTEN and ERROR are terminal states
+* a draft can be incomplete, but ambiguous measures can block saving
+* users decide which measure to record
 
 LOGOS does not interpret reality automatically.
 
@@ -90,22 +90,14 @@ LOGOS is built on a strict separation of layers.
 
 * Frontend: Retool
 * Backend: Supabase (PostgreSQL)
-* Logic: client-side (JavaScript)
-* Server: passive
+* Retool JavaScript handles parsing, review and routing.
+* PostgreSQL enforces references, lifecycle rules and validation when a draft becomes WRITTEN.
 
 ---
 
 ### Architectural Principle
 
-**Passive database**
-
-The database:
-
-* does not enforce business logic
-* does not interpret data
-* does not control flows
-
-Logic is handled at the application layer.
+Retool proposes structured values and asks the user to resolve ambiguity. Supabase protects persisted data. The status RPC still targets an event by ID without an atomic comparison against the reviewed version.
 
 ---
 
@@ -144,11 +136,7 @@ Insert (status: NEW)
 User decision (WRITTEN / ERROR)
 ```
 
-The system is:
-
-* deterministic
-* non-blocking
-* user-driven
+Users can save incomplete drafts and review them later. An unresolved conflict requires a fresh read before another decision.
 
 ---
 
@@ -166,25 +154,13 @@ The data model is centered around events.
 
 ### Model characteristics
 
-**Append-only**
+**Drafts and terminal records**
 
-* events are immutable
-* no destructive updates
+A NEW event can be corrected. Once marked WRITTEN or ERROR, it is protected against further edits.
 
-**Raw-first**
+**Raw input and structured values**
 
-* raw_input is always stored
-* it represents the source of truth
-
-**Loose relationships**
-
-* project/entity are optional
-* minimal constraints
-
-**Non-intelligent database**
-
-* no embedded business logic
-* no automatic interpretation
+The parser keeps the source text separate from the selected measure. Project and entity links are optional and subject to reference checks. Each event can carry one measure. Record additional measures separately.
 
 ---
 
@@ -202,9 +178,9 @@ Data becomes reliable only through human validation.
 
 ## 6. Core Concepts
 
-### 1. Non-blocking input
+### 1. Draft capture
 
-Saving data is prioritized over correcting it.
+Missing details can wait in a draft. Ambiguous quantities require clarification.
 
 ---
 
@@ -217,14 +193,13 @@ The user decides.
 
 ### 3. Raw input as truth
 
-Original data is never altered.
+Normalization preserves the supplied text. Users can edit the text while the event is NEW.
 
 ---
 
-### 4. Append-only
+### 4. Terminal states
 
-No retroactive changes.
-Only state evolution.
+Closing a draft protects the record. A full correction workflow is still pending.
 
 ---
 
@@ -248,13 +223,17 @@ The UI:
 * builds previews
 * supports decisions
 
-The backend stores data.
+The backend stores the record and enforces integrity checks.
 
 ---
 
 ## 7. Current Status
 
-Core completion reached **52%** on baseline v1.0 (8 of 15 milestones passed). M04 documentation is published. M05 passed technical and functional acceptance for stable hierarchies, explicit operation links and role assignments. Retool remains in Draft. See the [current project state](00_FONDAMENTA_PROGETTO/00_PROJECT_State.md#accettazione-m05).
+**Core completion is 60/100 on baseline v1.0, with 9 of 15 milestones accepted.** M05 established stable hierarchies, explicit operation links and role assignments. M06 adds eight points for the economic and time requirements of CF-04. Retool remains in Draft.
+
+Expenses and receipts use positive euro amounts with up to four decimal places. The event type determines direction. Durations use whole positive minutes. The date describes the event itself. A new draft can suggest today in Europe/Rome. An edit preserves unchanged dates, including missing dates.
+
+See the [acceptance record](00_FONDAMENTA_PROGETTO/00_PROJECT_State.md#accettazione-m06), [milestone matrix](00_FONDAMENTA_PROGETTO/00_PROJECT_Roadmap.md#matrice-v10-risultati-pesi-e-prove) and [database checks](01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#guardia-m06).
 
 ---
 
@@ -279,7 +258,7 @@ Core completion reached **52%** on baseline v1.0 (8 of 15 milestones passed). M0
 * data not fully normalized
 * Project roles support the tested two-parent relationship and distinct counts per pair. Advanced genealogy and sector-specific validation on write remain outside this scope.
 * no processing engine
-* no analytics layer
+* Synthetic aggregation checks cover selected cases. Operational reporting, obligations, due dates and full draft review remain open.
 
 ---
 
@@ -356,3 +335,5 @@ feel free to reach out.
 v1.0 — 2026-11-27 — Prima versione dichiarata del README. Aggiornato lo stato M04/M05 e rettificato il limite storico sulla gerarchia.
 
 v1.1 — 2026-12-21 — Updated Core completion and the limits of M05 acceptance.
+
+v1.2 — 2026-12-26 — Updated M06 acceptance, draft editing, validation and reporting limits.

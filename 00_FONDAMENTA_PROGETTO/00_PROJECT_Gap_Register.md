@@ -1,7 +1,11 @@
 # 00_PROJECT_Gap_Register
-Versione: v40
+Versione: v41
 
-DATA: 2026-12-21
+DATA: 2026-12-26
+
+## Direzione economica e valori di base
+
+M06 porta il Core a **60/100**. G13 è soddisfatto per la sola direzione minima. P1-01 copre i valori verificati nella transizione NEW → WRITTEN, oltre alla precedente tranche referenziale. Restano fuori la bonifica dello storico, il controllo generale di ogni scrittura, la concorrenza M10 e i report M13. G11 resta INTEGRATO PARZIALE. Nessuna attivazione di G10A, G32/G34 o G08A. [Accettazione e limiti](00_PROJECT_State.md#accettazione-m06)
 
 ## G11 dopo M05/T3
 
@@ -15,7 +19,7 @@ Il primo scostamento Safari resta senza diagnosi. La rettifica finale verificata
 
 ## Raccordo corrente — G11 integrato parziale
 
-M04 è PASS qualificato per CF-02/VF-02, consolidato e pubblicato. Con il PASS di M05 il Core raggiunge 52/100 sulla baseline v1.0 invariata. G11 recepisce la tranche D-M05-01 di M05/T1, con le gerarchie stabili in Supabase e nella Draft Retool. Il dettaglio del residuo è nella voce G11 di questo registro. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+M04 è PASS qualificato per CF-02/VF-02, consolidato e pubblicato. Con il PASS di M05 il Core aveva raggiunto 52/100 sulla baseline v1.0 invariata. G11 recepisce la tranche D-M05-01 di M05/T1, con le gerarchie stabili in Supabase e nella Draft Retool. Il dettaglio del residuo è nella voce G11 di questo registro. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 M05/T2 copre D-M05-02/05/06 nel perimetro UAT della Draft ibrida R01/R02, con SQL R03 e provisioning PostgreSQL R01. PASS documentale assistito 12/12 e consolidamento pubblicato e verificato, con pulizia Workspace completata. T2 è concluso nel proprio perimetro. La [verifica complessiva](00_PROJECT_State.md#accettazione-m05) chiude P1-02 per CF-03. G11 resta **INTEGRATO PARZIALE**. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato)
 
@@ -844,23 +848,23 @@ NOME:
 Economic Direction Advanced
 
 STATO:
-IDENTIFICATO
+MINIMO QUALIFICATO IN M06 · PARTE AVANZATA APERTA
 
 DESCRIZIONE:
 
-Gestione avanzata della direzione economica.
+Spesa e Incasso determinano rispettivamente uscita ed entrata. Sommare gli importi esatti prima di formattarli. Separare Tempo ed escludere Evento informativo dai flussi.
 
 Attualmente:
 
 - type Spesa / Incasso è persistito
-- amount resta positivo
+- amount economico valido positivo in euro con al massimo quattro decimali significativi dopo la virgola
 - nessun direction field
 - nessun amount firmato
 - nessun report economico attivo
 
 Azione:
 
-da valutare dopo data quality/matching/data structure e prima di KPI economici.
+Qualificare rettifiche e trattamento dei movimenti prima dei KPI. Le [SELECT sintetiche](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m06) coprono solo VF-07 limitata.
 
 Fonte canonica:
 - 01_LOGOS_Input_System
@@ -1482,7 +1486,7 @@ Backlog non attivato:
 4. G17 — Preview Model / Hint State Consolidation
 5. G39 — Edit Mode Command-like Visual Residue, solo se il residuo UX diventa realmente problematico
 6. G10A — Match Engine Evolution Advanced / Partial Ambiguity, solo per evoluzione avanzata reale
-7. G13 — Economic Direction Advanced
+7. G13 — Economic Direction Advanced, residuo oltre il minimo M06
 8. G08A — Duration Advanced / Giorni-Settimane
 9. G32 / G34 — Cleanup Obsolete UI Guards / ui_visibility_state Decommission
 10. G23 — Azioni Rapide Operative
@@ -2318,3 +2322,5 @@ v38 — 2026-12-15 — Recepita D-M05-03 nel G11 parziale. Separati i limiti UAT
 v39 — 2026-12-20 — Aggiornati G11 e backlog dopo T4. Distinti lo scenario VF-06 coperto, i limiti di validazione e l’accettazione M05 ancora aperta.
 
 v40 — 2026-12-21 — Separata la copertura P1-02 dai residui G11 dopo il PASS M05. Precisati i limiti di D05.
+
+v41 — 2026-12-26 — Qualificati G13 minimo e P1-01 sui valori M06. Separati i residui avanzati.
