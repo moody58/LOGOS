@@ -1,7 +1,7 @@
 # 03_LOGOS_Event_Lifecycle
-Versione: v22
+Versione: v24
 
-DATA: 2026-12-26
+DATA: 2026-12-29
 
 ## Conferma M06
 
@@ -9,9 +9,11 @@ Salvare una bozza e approvarla sono decisioni distinte. Un NEW può essere incom
 
 In edit confrontare il valore esatto della misura, unità e data oltre a testo, tipo, riferimenti e ruoli. Una nota o una diversa associazione non autorizza il ricalcolo degli altri campi. Un no-op non scrive. In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
 
+**Percorso storico di approvazione M06 del 26 dicembre.** I tre passaggi seguenti documentano la precedente UI. Nella Draft M10 valgono [le decisioni sulla bozza vista](#rettifiche-m10). Il salvataggio del NEW descritto sopra resta distinto.
+
 1. Per approvare, controllare le partecipazioni pendenti e rileggere una sola riga per UUID con `t3_read_event_exact`. Se lo stato non è NEW o la chiave differisce dalla scheda, aggiornare la lista senza inviare. Completare prima testo, tipo e misura richiesti.
 2. Per Evento informativo o data assente la UI richiede un secondo clic su **Confermo** per la stessa chiave, da 700 ms dopo l’avviso ed entro 30 secondi. Il controllo è locale alla UI. La [guardia SQL](05_LOGOS_Database_Schema.md#guardia-m06) verifica i valori al passaggio NEW → WRITTEN.
-3. Dopo `update_written` rileggere anche se il trasporto segnala errore. WRITTEN con contenuto diverso richiede verifica. NEW con rifiuto LOGOS_M06 conserva la bozza. A esito incerto verificare senza reinviare. Il controllo per UUID non confronta atomicamente la versione approvata. Il timestamp updated_at non attesta l’ora della transizione. Resta M10.
+3. Dopo `update_written` rileggere anche se il trasporto segnala errore. WRITTEN con contenuto diverso richiede verifica. NEW con rifiuto LOGOS_M06 conserva la bozza. A esito incerto verificare senza reinviare. Il controllo per UUID non confronta atomicamente la versione approvata. Il timestamp updated_at non attesta l’ora della transizione. La Draft M10 usa il confronto dello snapshot.
 
 ## Salvataggio Event con partecipazioni
 
@@ -1016,7 +1018,7 @@ La migrazione `guard_events_lifecycle_p0_20261027`, versione registrata
 La RPC `public.update_event_status(text,text)` è rimasta invariata: la guardia
 opera sulla tabella anche quando l'UPDATE proviene dalla RPC. L'immutabilità
 vale per le operazioni soggette ai trigger, non costituisce una garanzia
-contro un amministratore capace di disabilitarli. Non sono introdotti
+contro un amministratore capace di disabilitarli. Il nodo 07 non introduce
 event_version, history table, rettifiche post-validazione o nuovi stati.
 
 Il nodo 07 ha superato 17 verifiche SQL transazionali concluse con ROLLBACK,
@@ -1340,7 +1342,7 @@ Gli eventi:
 - possono uscire dall’edit mode senza modifiche tramite Annulla
 - non vengono aggiornati se l’edit viene confermato senza cambiamenti reali
 - mantengono raw_input come memoria dell’input utente
-- non mantengono ancora storico revisioni
+- mantengono lo storico dei WRITTEN tramite M10, senza versioni generali delle bozze
 - usano helper edit_mode / editing_event ripuliti da linting Retool
 - possono essere arricchiti con project_id/entity_id creati inline prima della conferma evento
 - la creazione project/entity non salva automaticamente l’evento
@@ -1478,19 +1480,51 @@ Coordina solo la visibilità del flow input.
 WRITTEN
 
 - evento confermato
-- considerato valido dall’utente
-- utilizzabile nel perimetro di analisi pertinente, escluse le fixture
-- non modificabile nel lifecycle attuale
+- approvato sulla bozza esaminata. Per un rimborso guidato la conferma del comando comprende la transizione interna del nuovo fatto
+- ai fini dell’analisi usare una sola versione efficace per radice attiva, con i filtri di pertinenza e l’esclusione delle fixture
+- riga originale immutabile. Correzione, annullamento e ripristino aggiungono revisioni senza cambiare lo stato WRITTEN
 - non necessariamente perfetto dal punto di vista semantico
 
 ---
 
 ERROR
 
-- evento annullato
-- non valido
-- escluso dal flusso operativo
-- non modificabile nel lifecycle attuale
+- bozza scartata definitivamente. Non è un WRITTEN annullato
+- lo scarto non si ripristina. La riga resta consultabile tra gli Scartati
+- escluso dai conteggi dei fatti efficaci
+- stato terminale senza edit diretto
+
+## Rettifiche M10
+
+### Decidere sulla bozza vista
+
+Nella Draft Classic, Approva e Scarta aprono una scheda del NEW. La decisione riguarda il contenuto mostrato, comprese le partecipazioni. La conferma rinvia lo snapshot conservato all’apertura. Una nota cambiata, anche se non visibile, oppure una coppia diversa può invalidare la decisione. Chiudere e riesaminare i dati aggiornati. Non sostituire silenziosamente la versione vista con una nuova lettura. Resta il limite di un cambiamento seguito dal ritorno a uno snapshot identico.
+
+| Decisione | Effetto | Passo successivo |
+| --- | --- | --- |
+| Approvare | Da NEW a WRITTEN con i controlli M06. L’originale diventa la radice, versione 0. | Per correggere un dato usare una revisione. |
+| Scartare | Da NEW a ERROR. Scarto definitivo, senza effetto economico. | Consultabile fra gli scartati. Non si può ripristinare. |
+| Chiudere senza inviare | Nessuna decisione inviata dalla scheda. | Tornare all’elenco. |
+
+### Correggere senza perdere la storia
+
+Per ogni radice WRITTEN ammessa, leggere la versione di testa e il contenuto efficace. La prima avanza a ogni azione. Il secondo deriva dall’ultima correzione o, in sua assenza, dall’originale. La cronologia conserva azione, versione, cambiamenti, istante e motivazione facoltativa. Una rettifica può cambiare data, importo e partecipazioni senza alterare l’originale, gli intervalli storici di Project e Operation o il legame con Operation.
+
+- **Correggi** agisce sul fatto attivo e conserva i campi omessi. Una modifica di data sposta l’attribuzione temporale. Separare i minuti dagli euro e mantenere i valori esatti. Non contare versioni precedenti né moltiplicare il fatto per i ruoli.
+- **Annulla registrazione** esclude il fatto dai conteggi senza cambiare lo stato WRITTEN. Un duplicato annullato resta consultabile. I rimborsi collegati mantengono il proprio stato.
+- **Ripristina** riattiva l’ultimo contenuto, comprese le attribuzioni corrette. Anche tornando allo stesso valore cambia la versione. Una scheda precedente può quindi essere scaduta.
+
+### Registrare un rimborso
+
+Un rimborso totale o parziale è un nuovo fatto di segno economico opposto, con importo positivo, data propria e collegamento automatico all’origine e alla sua versione. Non usare una correzione per rappresentare denaro davvero restituito. Un Incasso rettificato da 40,1234 a 42,1234 euro e un rimborso di 12,1234 euro come Spesa lasciano 30,0000 euro disponibili. Non sottrarre il rimborso una seconda volta a un importo già netto.
+
+Una nuova richiesta oltre il residuo è respinta. Se una rettifica successiva genera un’eccedenza o un’incoerenza, conservare i fatti e sospendere i rimborsi guidati finché la famiglia non torna idonea. L’annullamento del rimborso libera disponibilità su una fonte idonea. Il ripristino la ricalcola. Il legame originario resta ricostruibile.
+
+### Rifiuto e incertezza
+
+Un rifiuto esplicito riconosciuto lascia la proposta visibile per il confronto. Una ricevuta assente, un timeout o una collisione di richiesta richiedono verifica. Ricaricare le vecchie schede, riaprire Eventi e usare **Verifica esito** prima di qualsiasi nuovo invio. La verifica consulta ricevuta e stato senza rieseguire la mutazione. Una nuova richiesta con UUID diverso può avere effetti propri.
+
+[Regole e dati R04](05_LOGOS_Database_Schema.md#schema-m10) · [Conferme e recupero](04_LOGOS_Retool_Architecture.md#eventi-m10) · [Sequenza reale R06](LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10)
 
 ------------------------------------------------
 FLUSSO EVENTI — FOTOGRAFIA DELL’INGRESSO E DEL ROUTING ORDINARI
@@ -2248,17 +2282,17 @@ Helper coinvolti:
 
 NEW → WRITTEN
 
-- azione: conferma / scrittura
-- eseguita da utente
-- stato approvato. Escludere fixture e fatti informativi dai flussi economici e temporali e dati senza data dai riepiloghi per periodo
+- azione ordinaria di approvazione della bozza vista, incluse le partecipazioni
+- la conferma di un rimborso guidato genera una distinta decisione interna sul nuovo movimento
+- applicare i filtri di efficacia ed escludere fixture e fatti informativi dai flussi economici e temporali e dati senza data dai riepiloghi per periodo
 
 ---
 
 NEW → ERROR
 
-- azione: annullamento / scarto
+- azione di scarto definitivo dopo riesame della bozza
 - eseguita da utente
-- evento escluso
+- conservare lo scarto fra gli ERROR. Per annullare una registrazione WRITTEN usare CANCEL sulla radice. RESTORE riattiva l’ultimo contenuto, senza ritorno a NEW
 
 ---
 
@@ -2289,12 +2323,12 @@ RESPONSABILITÀ UTENTE
 L’utente deve:
 
 - validare eventi
-- correggere tramite editing o selezione
+- correggere una bozza con Modifica e un fatto confermato con una revisione
 - annullare l’edit se non vuole salvare modifiche
 - selezionare project/entity quando necessario
 - risolvere ambiguità project/entity prima della conferma
 - correggere manualmente type se la classificazione base non è sufficiente
-- scartare errori
+- distinguere lo scarto della bozza dall’annullamento di una registrazione e dalla chiusura senza invio
 - confermare solo eventi ritenuti utilizzabili
 - confermare esplicitamente la creazione project/entity quando proposta
 - confermare esplicitamente la creazione project/entity quando richiesta da command intent
@@ -2311,10 +2345,10 @@ L’utente deve:
 
 Il sistema NON:
 
-- valida automaticamente
+- approva una bozza ordinaria senza una decisione esplicita
 - corregge automaticamente in modo semantico
-- modifica eventi validati WRITTEN / ERROR
-- decide definitivamente spesa/incasso
+- sovrascrive le righe terminali WRITTEN o ERROR
+- decide la direzione dell’input ordinario al posto dell’utente. Per il rimborso guidato deriva il tipo opposto dalla fonte
 - decide definitivamente project/entity in caso di ambiguità
 - decide qualità finale del dato
 - crea project/entity automaticamente
@@ -2374,8 +2408,8 @@ Dato in NEW dopo Normalization Layer Base:
 
 Dato in WRITTEN:
 
-- validato manualmente
-- utilizzabile dopo i filtri di pertinenza, data e fixture
+- la convalida riguarda la decisione originaria. Le rettifiche successive determinano il contenuto e l’efficacia
+- usare soltanto radici attive ammesse, dopo i filtri di pertinenza, data e fixture. Per un rimborso considerare la sua radice una sola volta
 - non necessariamente normalizzato semanticamente
 - non necessariamente pronto per KPI evoluti
 - type/matching base aiutano ma non sostituiscono validazione e qualità dati avanzata
@@ -2636,7 +2670,7 @@ Chiavi tecniche:
 
 Uso nel lifecycle:
 
-Gli [handler correnti](LOGOS_RETOOL_RUNTIME_REAL.md#handler-esistenti-modificati) controllano prima l’esito pendente. In lista `btn_written` e `btn_error` cercano la chiave per UUID dell’evento e fermano la transizione se il riscontro manca. La conferma di stato resta distinta dal salvataggio dell’evento.
+In lista `btn_written` e `btn_error` delegano a [m10_flow](LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10), che verifica la pendenza T3 dello specifico evento all’apertura e prima dell’invio. La decisione resta distinta dal salvataggio. Gli [handler T3](LOGOS_RETOOL_RUNTIME_REAL.md#handler-esistenti-modificati) documentano lo stadio precedente per questi due pulsanti.
 
 Ingresso con `btn_edit` dopo la guardia
 
@@ -2898,6 +2932,7 @@ Tabelle principali:
 - projects
 - entities
 - operations
+- `logos_m10.review_receipts`, `logos_m10.revisions`, `logos_m10.revision_pairs` e `logos_m10.refund_links` per decisioni e storico
 
 ---
 
@@ -2909,35 +2944,21 @@ Ruolo DB:
 - update status
 - aggiornamento dei NEW e applicazione dei vincoli lifecycle
 - identità persistente `operations` e garanzia del legame minimo a fine transazione
+- lettura della versione efficace, verifica della famiglia dei rimborsi e recupero della ricevuta per richiesta e destinatario
 
 ---
 
-Responsabilità esterne al database:
+Responsabilità dell’utente e di Retool
 
-- interpreta input
-- normalizza
-- valuta le scelte semantiche di input o anagrafica
-- decide autonomamente la transizione di business
-- gestisce semantica
-- mantiene storico revisioni
-- decide type
-- decide project/entity
-- risolve ambiguità
-- crea project/entity automaticamente
-- salva evento automaticamente dopo insert_project / insert_entity
-- salva feedback_summary
-- salva feedback_mode
-- interpreta command intent
-- crea eventi da comandi puri
-- riceve update_event da command riconosciuti bloccati durante edit mode
-- crea project/entity da command mentre edit mode è attivo
-- conosce ui_visibility_mode
-- conosce input_analysis_result
-- conosce ui_visibility_state
-- salva ui_visibility_mode
-- salva input_analysis_result
-- salva ui_visibility_state
-- modifica eventi in base alla visibilità UI
+- L’utente sceglie i riferimenti, risolve le ambiguità, controlla il significato dei dati e decide se approvare o scartare. Per un fatto definitivo esamina lo storico e conferma l’azione sulla versione vista.
+- Retool interpreta l’input e il Command Intent, normalizza i valori e propone tipo e associazioni per l’evento ordinario. La direzione del rimborso guidato deriva dalla fonte nel database.
+- `feedback_summary`, `feedback_mode`, `ui_visibility_mode`, `input_analysis_result` e `ui_visibility_state` appartengono alla UI. Non vengono persistiti come campi dell’evento.
+
+Azioni escluse dal flusso
+
+- Nessuna creazione automatica di Project o Entity. Dopo `insert_project` o `insert_entity` il salvataggio dell’evento richiede una decisione distinta.
+- Un comando puro non crea eventi. Durante l’edit un comando riconosciuto è bloccato prima dell’aggiornamento dell’evento o della creazione di anagrafiche.
+- Un cambio di visibilità non modifica i dati dell’evento. I metadati locali di recupero M10 servono alla verifica della richiesta e non sostituiscono le ricevute nel database.
 
 ---
 
@@ -3659,14 +3680,14 @@ events_new
 
 Query:
 
-events?select=*&status=eq.NEW&order=updated_at.desc.nullslast,created_at.desc
+events?select=*,t3_amount_exact:amount::text&status=eq.NEW&order=updated_at.desc.nullslast,created_at.desc
 
 ---
 
 Azioni:
 
-NEW → WRITTEN  
-NEW → ERROR  
+NEW → WRITTEN con Approva sulla scheda esaminata
+NEW → ERROR con Scarta definitivamente
 NEW → NEW (EDIT con modifica reale)  
 NEW → NEW (ANNULLA EDIT)  
 NEW → NEW (EDIT NO-OP)  
@@ -3676,6 +3697,8 @@ UI VISIBILITY CHANGE → nessun evento creato / nessun evento modificato
 EDIT INPUT COMMAND-LIKE → nessun update_event / nessuna creazione project/entity
 
 ---
+
+Per Approva e Scarta, `m10_flow` confronta l’importo testuale della lista con lo snapshot. Un esito incerto richiede **Verifica esito** prima di una nuova decisione. [Flusso Classic](04_LOGOS_Retool_Architecture.md#eventi-m10)
 
 Dopo un salvataggio riuscito, `confirm_event` completa il riscontro previsto per il ramo prima di azzerare il form, mostrare il feedback e aggiornare `events_new`. L’apertura da un NEW e le modifiche di correlazione mantengono il ritorno alla lista. La nuova acquisizione torna a Home.
 
@@ -3796,12 +3819,12 @@ LIMITI ATTUALI
 ------------------------------------------------
 
 - editing limitato a eventi NEW
-- nessuna correzione post-WRITTEN
+- correzioni dei WRITTEN solo tramite revisioni M10, senza edit diretto
 - nessuna correzione post-ERROR
-- nessun tracking storico modifiche
+- nessun tracking storico delle modifiche NEW
 - no-op edit guard evita update non necessari ma non crea storico revisioni
 - nessuna revisione batch
-- assenza versioning modifiche
+- versionamento M10 limitato ai fatti definitivi ammessi
 - update distruttivo su evento NEW solo quando avviene modifica reale
 - dati storici non retro-normalizzati
 - giorni/settimane non convertiti automaticamente
@@ -3846,7 +3869,7 @@ LIMITI ATTUALI
 PROBLEMA STRUTTURALE
 ------------------------------------------------
 
-La modifica eventi non è tracciata storicamente.
+La modifica di una bozza NEW non conserva lo storico delle versioni precedenti.
 
 Conseguenze:
 
@@ -3855,9 +3878,9 @@ Conseguenze:
 - updated_at non cambia su Annulla
 - updated_at non cambia su edit confermato senza modifiche reali
 - raw_input mostra ultima versione
-- non esiste audit trail revisioni
+- nessun audit generale delle revisioni della bozza
 - non esiste event_version
-- non esiste history table
+- per i WRITTEN lo storico separato segue [M10](#rettifiche-m10)
 
 ---
 
@@ -3872,7 +3895,7 @@ NEW contiene eventi:
 
 WRITTEN:
 
-- assume validità umana
+- attesta la registrazione. Da solo non dimostra l’efficacia attuale né identifica l’operatore
 - non garantisce qualità dati assoluta
 - non garantisce normalizzazione avanzata
 - non garantisce classificazione corretta
@@ -3951,7 +3974,7 @@ WRITTEN
 
 Nota:
 
-NON implementato attualmente.
+Il modello a stati aggiuntivi qui ipotizzato resta inattivo. Le [revisioni M10](#rettifiche-m10) sono già operative nella Draft con i tre stati originari.
 
 ------------------------------------------------
 INTERAZIONE CON ALTRI LAYER
@@ -4051,7 +4074,7 @@ UI READINESS / INPUT ANALYSIS RESULT
 
 DATABASE
 
-→ memorizza eventi  
+→ memorizza eventi, decisioni, versioni e collegamenti fra fonte e rimborsi
 → non viene aggiornato dal reset degli helper edit_mode / editing_event
 → non interpreta  
 → non salva feedback_summary
@@ -4079,7 +4102,7 @@ ENGINE FUTURO
 
 OUTPUT FUTURO
 
-→ utilizza dati affidabili  
+→ usa la lettura efficace dei WRITTEN ed esclude annullati, scarti e fixture
 → richiede normalizzazione sufficiente  
 
 ---
@@ -4137,8 +4160,8 @@ VINCOLI OPERATIVI
 - non modificare struttura stati senza nodo dedicato
 - non introdurre stati inutili
 - mantenere semplicità
-- non modificare eventi WRITTEN/ERROR
-- non introdurre versioning senza decisione architetturale
+- non sovrascrivere le righe terminali. Per correggere i WRITTEN seguire [M10](#rettifiche-m10)
+- mantenere separate le revisioni M10 dallo storico generale delle bozze, che non è implementato
 - non usare dati non affidabili per KPI evoluti
 - non confondere normalization base con validazione
 - non confondere command intent con lifecycle evento
@@ -4232,11 +4255,11 @@ Il lifecycle attuale è:
 
 Ma:
 
-⚠ non scalabile su revisioni  
+⚠ scalabilità delle revisioni M10 non qualificata
 ⚠ non controlla qualità dato in modo assoluto  
 ⚠ editing introduce violazione controllata del modello append-only  
 ⚠ accettata per migliorare qualità dati prima della validazione  
-⚠ non gestisce storico modifiche  
+⚠ nessuno storico generale degli edit NEW
 ✔ distingue Spesa/Incasso/Tempo/Evento a livello base  
 ✔ normalizza durate certe ore/minuti  
 ⚠ non gestisce direzione economica avanzata  
@@ -5448,3 +5471,7 @@ v20 — 2026-12-15 — Consolidati il ramo atomico T3, i riscontri indipendenti 
 v21 — 2026-12-16 — Precisati blocchi per esiti pendenti, annullamento, transizioni terminali e precedenza del coordinatore T3.
 
 v22 — 2026-12-26 — Raccordati modifica NEW, routing, conferma informativa e rilettura degli esiti R05–R08.
+
+v23 — 2026-12-29 — Consolidate decisione sul NEW, efficacia dei WRITTEN, rimborsi e verifica delle richieste T1.
+
+v24 — 2026-12-29 — Raccordati stati, transizioni, filtri e responsabilità. Distinti scarto, annullamento, ripristino e rimborso.

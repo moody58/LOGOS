@@ -1,20 +1,40 @@
 # LOGOS_RETOOL_RUNTIME_REAL
-Versione: v36
+Versione: v38
 
-DATA: 2026-12-26
+DATA: 2026-12-29
+
+## Draft M10
+
+**Logos Classic · page1 · Latest · production** · app `18ea4684-29de-11f1-b868-0b05f2d402b2`. Fotografia documentale della Draft basata sulle ricevute del 28–29 dicembre 2026. L’ambiente della risorsa non attesta un Publish. Nessuna pubblicazione Retool per T1. Il contenuto di un’eventuale versione pubblicata non è verificato da queste prove.
+
+[Query e sette condizioni R10](#postimage-r10) · [Click e query di trasporto R05](#collegamenti-introdotti-in-r05)
+
+| Passaggio | Riscontro acquisito | Confine |
+| --- | --- | --- |
+| R05 · 28 dicembre 19:22:36.656 UTC | Riletti i Click di Approva e Scarta, le sette query manuali su `supabase_pg_t2`, la GET ERROR separata e il flusso iniziale. La ricerca non trova più chiamate a `update_written.trigger` o `update_error.trigger`. | Le query storiche e la RPC restano. Nel percorso senza invio, 17 registrati, nessun annullato e 25 poi 45 scartati. Anteprima Tempo 50 → 51 senza conferma. |
+| R06 e R06.1 · 28 dicembre 20:37:30.555 UTC | Rettifica e rimborso positivi prima della correzione. Con nota cambiata, il rifiuto lasciava bloccata la UI. Dopo riscontro sul DB e riconciliazione mirata, R06.1 intercetta i callback. Nuovo conflitto respinto con proposta leggibile e chiudibile, poi scarto da una nuova scheda di revisione. | 12/12 risposte simulate sulle tre famiglie. [Effetti persistenti](LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10). |
+| R07 e R08 · 29 dicembre | Chrome 390 × 844 e 844 × 390, ritorno ai risultati e storico. In orizzontale una colonna a sinistra, posizione di scorrimento incerta. Safari iPhone 2/2 riferito da Maurizio, storico del rimborso e confronto incasso con rotazione e chiusura. | Consultazioni guidate prima di R10. [Tre osservazioni UX](../00_FONDAMENTA_PROGETTO/00_PROJECT_Gap_Register.md#ux-eventi-r08). |
+| R09 | Chiave unica R06.1, nessun recupero completo in 27 scenari concorrenti simulati. Controllare soltanto l’UUID prima della pulizia risolve verifiche tardive e sovrapposte, ma fallisce nei 9 casi di doppio invio. | Il server restituiva 9/9 ricevute note. La perdita del riferimento locale non prova una perdita di dati o una doppia contabilizzazione. |
+| R10 · 29 dicembre 12:50:30.694 UTC | Una chiave per UUID, lettura v1 e pulizia mirata. Invariati il Click di `m10_recover` con azione `check` e le query di persistenza. Dopo il timeout del controllo sul pulsante Run, nessun secondo salvataggio. Riletti query e 7/7 condizioni identiche al preparato. Query ancora identica al riavvio finale. | Conferma sul recupero in Chrome. Nessun nuovo Safari, nessun export completo successivo attestato. |
+
+### Recupero R10
+
+- **Simulazioni locali.** 27/27 combinazioni concorrenti, 3/3 compatibilità mista, 9/9 per ciascuno dei casi di blocco del terzo comando, sequenza ordinata ed errore parziale. Inoltre 18/18 a finestra singola e 12/12 su risposte ed errori. Le 504 valutazioni booleane riguardano sette condizioni, sei stati di memoria, sei del pannello e due di esecuzione.
+- **Chrome sulla Draft.** Predisposti riferimenti locali alle operazioni R06. Una verifica ha riconciliato ERROR v1, CORRECT e REFUND v2. Nella prova a due schede la vista meno recente vedeva solo A. Dopo la sua verifica e la riapertura, B restava disponibile e bloccava le azioni. Verificata B, Archivio disponibile, Approva e Scarta attivi senza pendenze visibili. Nessun reinvio economico. Script temporanei annullati.
+- **Limiti.** Ricaricare le schede precedenti. Nessuna sincronizzazione istantanea garantita, esclusione reciproca tra finestre o prova di due operatori scriventi. Nessuna interruzione deliberata della rete dopo commit. L’azzeramento a null può lasciare chiavi vuote. Accumulo non misurato.
 
 <a id="proprieta-m06"></a>
 
 ## Proprietà M06
 
-**Draft Classic Logos** `18ea4684-29de-11f1-b868-0b05f2d402b2`, page1, 26 dicembre 2026. Le proprietà sotto provengono dalle riletture riportate per R02–R08. Gli export 64 e 65 precedono le modifiche. I 278 plugin confrontati erano identici. Nessun export integrale successivo attestato, nessun Publish. I registri T3, T2, Q2 e N21 conservano le configurazioni delle rispettive date. Per le proprietà omonime prevalgono questi sorgenti.
+**Draft Classic Logos** `18ea4684-29de-11f1-b868-0b05f2d402b2`, page1, 26 dicembre 2026. Le proprietà sotto provengono dalle riletture riportate per R02–R08. Gli export 64 e 65 precedono le modifiche. I 278 plugin confrontati erano identici. Nessun export integrale successivo attestato, nessun Publish. I registri T3, T2, Q2 e N21 conservano le configurazioni delle rispettive date. Per le decisioni NEW prevale la [Draft M10](#draft-m10). I sorgenti M06 seguenti descrivono il 26 dicembre.
 
 | Funzione | Proprietà e configurazione |
 | --- | --- |
 | Analisi | Parser R08 rettificato, risolutore incorporato in preview_analysis_state, proiezione input_analysis_result e scelta select1. Nessuna dipendenza esterna da resolve.js. |
 | Bozze | events_new legge anche l’importo testuale. confirm_event usa le GET manuali senza cache verify_projects_m06 e verify_entities_m06 tramite supabase_api_secure_test. |
 | Presentazione | sintesi.value R06 mostra il testo completo e gli avvisi del risultato corrente. |
-| Approvazione | Stato temporaneo di pagina m06_review iniziale null. btn_written usa text, ariaLabel, disabled e click R05. Successo automatico di update_written disattivato. Body RPC e GET di riscontro conservati. |
+| Approvazione storica M06 | Stato temporaneo di pagina m06_review iniziale null. btn_written usa text, ariaLabel, disabled e click R05. Successo automatico di update_written disattivato. Body RPC e GET di riscontro conservati. |
 
 In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06) · [Esiti](03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
@@ -3452,7 +3472,7 @@ SHA-256 <code>3965313aae51c01634ff85807c1b7ca0db2b88d4c40108b00260542ebf164866</
 
 #### Handler esistenti modificati
 
-**Snapshot M05/T3.** Le 16 proprietà di evento modificate coprono input, edit, annullamento, navigazione, comandi, creazione inline, esiti terminali e selezione Project. Un esito ancora da verificare protegge la bozza. `btn_written` e `btn_error` controllano la chiave dello specifico evento prima di passare al terminale. La selezione di un Project diverso invalida il pannello precedente. Ogni blocco riporta proprietà, ID nativo, metodo, attesa e sorgente.
+**Snapshot M05/T3.** Le 16 proprietà di evento modificate coprono input, edit, annullamento, navigazione, comandi, creazione inline, esiti terminali e selezione Project. Un esito ancora da verificare protegge la bozza. `btn_written` e `btn_error` controllano la chiave dello specifico evento prima di passare al terminale. La selezione di un Project diverso invalida il pannello precedente. Ogni blocco riporta proprietà, ID nativo, metodo, attesa e sorgente. I Click di Approva e Scarta sono superati da M10.
 
 <details><summary>btn_cancel_edit.events.click.src / 0b517d3e / run / debounce 0 ms</summary>
 
@@ -4268,7 +4288,7 @@ return trigger_parse_debounced.trigger({additionalScope:{
 
 </details>
 
-<details><summary>btn_error.events.click.src / 52c719ce / run / debounce 0 ms</summary>
+<details><summary>Storico T3 precedente a M10 · btn_error.events.click.src / 52c719ce / run / debounce 0 ms</summary>
 
 SHA-256 <code>b1993201e24f4dcaf6a78aec6a069cbfc29486a1769f0f864906122db139a600</code> (UTF-8, senza LF finale).
 
@@ -14498,13 +14518,17 @@ events?select=*,t3_amount_exact:amount::text&status=eq.NEW&order=updated_at.desc
 
 Azioni:
 
-✔ WRITTEN
-✖ ERROR
+✔ Approva → WRITTEN con controllo della bozza vista
+✖ Scarta definitivamente → ERROR, distinto da un annullamento reversibile
 
 Trigger:
 
-update_written dopo la [conferma M06](03_LOGOS_Event_Lifecycle.md#conferma-m06)
-update_error
+`btn_written` e `btn_error` → [m10_flow](#draft-m10) → apertura della scheda e conferma esplicita
+`m10_finish_review` → ricevuta e rilettura dello stato
+
+Archivio eventi
+
+Registrati e Annullati leggono rispettivamente radici attive e inattive. Scartati legge gli ERROR tramite GET separata. Il percorso T3 Eventi conclusi resta distinto. La correzione e il ripristino agiscono sulle revisioni. Un rimborso ha una sua radice collegata. [Componenti e azioni](04_LOGOS_Retool_Architecture.md#eventi-m10)
 
 Editing:
 
@@ -14567,6 +14591,409 @@ Lista eventi:
 - ricerca su raw_input / type / status / project / entity
 - label creato/modificato basata su created_at / updated_at normalizzati
 - eventi modificati hanno marcatore leggero
+
+## Sorgenti del processing Eventi
+
+### Postimage R10
+
+Fonte `LOGOS_M10_T1_R10_RICEVUTA_20261229.json`, campi `m10_flow.post` e `proprieta.after`. Preimage R06.1 con SHA-256 `2a6ad75c93784773560a38d24b9687750e27de59d8c405a67cbd67b5bd0a52ba`. Le implementazioni R05 e R06.1 del flusso sono storiche. Per ogni blocco prendere la lunghezza dichiarata dall’inizio del contenuto in UTF-8/LF, esclusa la recinzione Markdown. [Mappa di comandi e verifiche](04_LOGOS_Retool_Architecture.md#eventi-m10).
+
+#### `m10_flow.query`
+
+15579 byte · SHA-256 `ae64fc2ff5d0b0c60518768657b2eed860609282fec5f75fb5ac7d98f69df2b8`
+
+````javascript
+// LOGOS M10/T1 R10 — Eventi
+const a=typeof m10_action_ui==="string"?m10_action_ui:"";
+if(!a || window.__logosM10Busy)return;
+window.__logosM10Busy=true;
+const S=m10_panel.value||{}, c=S.detail?.current, f=S.detail?.family;
+const tell=(title,description="",notificationType="warning")=>utils.showNotification({title,description,notificationType,duration:7});
+const show=async o=>{await m10_panel.setValue(o);try{await m10_box.scrollIntoView()}catch{}};
+const fail=m=>{throw new Error(m)};
+const call=async(q,s)=>{
+ const r=!s.m10_request||s.m10_kind ? await q.trigger({additionalScope:s}) : await new Promise((ok,fail)=>{
+   Promise.resolve(q.trigger({additionalScope:s,onSuccess:ok,onFailure:fail})).catch(fail);
+ });
+ const d=r?.data??r;
+ const col=Array.isArray(d)?d.map(x=>x.result):d?.result;
+ if(!Array.isArray(col)||col.length!==1||typeof col[0]!=="string")fail("Risposta assente o incompleta. Aggiorna la scheda.");
+ return JSON.parse(col[0]);
+};
+const J=JSON.stringify, uid=()=>typeof uuid!=="undefined"&&uuid.v4?uuid.v4():crypto.randomUUID(), key="logos.page1.m10.pending.v1";
+const date=x=>x?x.split("-").reverse().join("/"):"Senza data";
+const val=x=>x.amount==null&&x.amount_exact==null?"":String(x.amount??x.amount_exact).replace(".",",")+" "+(x.unit||"");
+const projects=projects_list.data||[],entities=entities_list.data||[];
+const name=(list,id)=>id?(list.find(x=>x.id===id)?.name||id):"—";
+const roles=x=>(x||[]).map(p=>name(entities,p.entity_id??p[0])+" · "+(p.role_code??p[1])).join(", ")||"—";
+const line=x=>[date(x.event_date),x.type,val(x),x.raw_input].filter(Boolean).join(" · ");
+const describe=x=>[line(x),"Progetto • "+name(projects,x.project_id),"Soggetto • "+name(entities,x.entity_id),"Ruoli • "+roles(x.pairs),x.reference_id?"Operazione • "+x.reference_id:""].filter(Boolean).join("\n");
+const unsafe=id=>{const t=window.__logosT3EventPending?.["event:"+id];return t&&t.verified!==true};
+const msg={CORRECT:"Correggi",CANCEL:"Annulla registrazione",RESTORE:"Ripristina",REFUND:"Registra rimborso",WRITTEN:"Approva",ERROR:"Scarta definitivamente"};
+const prefix="logos.page1.m10.pending.v2.";
+const pending=()=>{
+ const storage=localStorage.values||{}, list=[], seen=new Set();
+ const add=(p,k)=>{
+  if(p==null)return;
+  if(!p.req||!p.id||!["review","revision","refund"].includes(p.kind)||!msg[p.action]||
+     (k!==key&&k!==prefix+p.req))fail("Riferimento in sospeso non leggibile. Non ripetere l’invio.");
+  if(!seen.has(p.req)){seen.add(p.req);list.push(p)}
+ };
+ const own=window.__logosM10Pending;
+ if(own)add(own,prefix+own.req);
+ add(storage[key],key);
+ for(const k of Object.keys(storage))if(k.startsWith(prefix))add(storage[k],k);
+ return list;
+};
+const begin=async p=>{
+ await localStorage.setValue(prefix+p.req,p);
+ window.__logosM10Pending=p;
+};
+const clear=async p=>{
+ const k=prefix+p.req;
+ if(localStorage.values?.[k]?.req===p.req||window.__logosM10Pending?.req===p.req)
+  await localStorage.setValue(k,null);
+ if(localStorage.values?.[key]?.req===p.req)await localStorage.setValue(key,null);
+ if(window.__logosM10Pending?.req===p.req)window.__logosM10Pending=null;
+};
+const check=async p=>{
+ const r=await call(m10_command_result,{m10_kind:p.kind,m10_request:p.req,m10_target:p.id}), b=r.receipt;
+ if(!r.found||r.kind!==p.kind||r.request_id!==p.req||r.target!==p.id||b?.request_id!==p.req)return false;
+ if(p.kind==="review"){
+  if(b.event_id!==p.id||b.outcome!==p.action)return false;
+  const z=await t3_read_event_exact.trigger({additionalScope:{t2_event_id:p.id}});
+  const rows=Array.isArray(z)?z:z?.data;
+  if(rows?.length!==1||rows[0].id!==p.id||rows[0].status!==p.action)return false;
+  await events_new.trigger();
+ }else{
+  const fresh=await call(m10_fact_detail,{m10_id:p.id});
+  if(fresh.current?.root_id!==p.id)return false;
+  if(p.kind==="revision"&&(b.root_id!==p.id||b.action!==p.action||b.rev!==p.rev+1||fresh.current.head_rev<b.rev))return false;
+  if(p.kind==="refund"&&(b.source_id!==p.id||!b.refund_id||!fresh.family?.items?.some(x=>x.id===b.refund_id)))return false;
+ }
+ await clear(p);
+ if(!S.stage||S.token===p.req)await show(null);
+ tell("Operazione verificata",msg[p.action]+" · ricevuta confermata.","success");return true;
+};
+let sent=false;
+try{
+ if(a==="check"){
+  const all=pending();
+  if(!all.length){tell("Nessuna richiesta in sospeso");return}
+  const missing=[];
+  for(const p of all){
+   try{if(!await check(p))missing.push(p.req)}
+   catch{missing.push(p.req)}
+  }
+  if(missing.length)tell("Esito ancora da verificare","Non ripetere l’invio. In sospeso: "+missing.length+" · "+missing[0]);
+  return;
+ }
+ if(pending().length)fail("Prima di continuare premi Verifica esito. Se il pulsante manca, ricarica la pagina. Nessun nuovo invio.");
+ if(a==="close"){await show(null);return}
+ if(a==="WRITTEN"||a==="ERROR"){
+  const row=m10_item_ui;
+  if(S.stage)fail("Chiudi prima la scheda aperta sopra l’elenco.");
+  if(!row?.id||row.status!=="NEW"||unsafe(row.id))fail("Verifica il salvataggio prima di procedere.");
+  const x=await call(m10_open_review,{m10_id:row.id});
+  if(x?.status!=="NEW"||x.snapshot_format!==1||!x.aux_digest||!Array.isArray(x.pairs)||["id","raw_input","type","unit","event_date","project_id","entity_id","reference_id","updated_at"].some(k=>x[k]!==row[k])||x.amount_exact!==row.t3_amount_exact){
+   await events_new.trigger();fail("Evento cambiato. Rileggi la scheda aggiornata.");
+  }
+  if(a==="WRITTEN"&&(!x.type||!x.raw_input?.trim()||((x.type!=="Evento"||x.unit!==null||x.amount_exact!==null)&&(!x.unit||x.amount_exact===null))))fail("Usa Modifica per completare la bozza.");
+  const warning=a==="ERROR"?"Lo scarto è definitivo. Non potrai ripristinare questa bozza.":[x.type==="Evento"?"Solo informativo. Escluso da incassi, spese e tempo.":"",!x.event_date?"Senza data. Escluso dai riepiloghi per periodo.":""].filter(Boolean).join("\n");
+  await show({stage:"confirm",title:msg[a],text:describe(x)+"\n"+warning,action:a,seen:x,kind:"review",id:x.id,at:Date.now(),token:uid()});return
+ }
+ if(a==="browse"||a==="more"){
+  const mode=m10_filter.value||"active",term=(m10_searchbox.value||"").trim(),more=a==="more";
+  if(more&&(mode!==S.mode||term!==S.term))fail("Filtri cambiati. Premi Cerca.");
+  const old=more?S.rows:[], offset=more?S.offset:0;
+  let rows=[],next=false;
+  if(mode==="discard"){
+   const z=await m10_discarded.trigger({additionalScope:{m10_offset:offset}});
+   const d=Array.isArray(z)?z:z?.data;
+   if(!Array.isArray(d)||d.some(x=>x.status!=="ERROR"))fail("Elenco scarti non disponibile.");
+   rows=d.slice(0,25).map(x=>({...x,root_id:x.id}));next=d.length>25;
+  }else{
+   const ids=list=>J(term?list.filter(x=>String(x.name).toLowerCase().includes(term.toLowerCase())).map(x=>x.id):[]);
+   const d=await call(m10_list_facts,{m10_active:mode==="active",m10_after:old.at(-1)?.root_id??null,m10_search:term,m10_projects:ids(projects),m10_entities:ids(entities)});
+   if(!d.cursor_valid||!Array.isArray(d.rows))fail("Elenco cambiato. Premi Cerca per aggiornarlo.");
+   rows=d.rows;next=d.more;
+  }
+  const all=[...old,...rows].map(x=>({...x,label:(x.refund_of?"Rimborso · ":"")+line(x)}));
+  if(new Set(all.map(x=>x.root_id)).size!==all.length)fail("Elenco cambiato. Riparti da Cerca.");
+  if(!more)await m10_pick.clearValue();
+  await show({stage:"list",mode,term,rows:all,offset:offset+rows.length,more:next,title:({active:"Registrati",cancel:"Annullati",discard:"Scartati"})[mode],text:all.length?all.length+" eventi caricati"+(next?" · altri disponibili":""):"Nessun evento trovato."});return
+ }
+ if(a==="detail"||a==="refresh"){
+  const id=a==="refresh"?S.id:m10_pick.value;
+  const row=S.rows?.find(x=>x.root_id===id);
+  if(!row)fail("Seleziona un evento.");
+  if(S.mode==="discard"){await show({...S,stage:"detail",id,title:"Scarto definitivo",text:line(row)+"\nNon ripristinabile."});return}
+  const d=await call(m10_fact_detail,{m10_id:id});
+  if(d?.current?.root_id!==id||!d.family?.seen||!Array.isArray(d.history))fail("Dettaglio incompleto.");
+  const x=d.current,y=d.family;
+  const st={available:"disponibile",full:"completato",excess:"importo in eccesso",inconsistent:"dati incoerenti",cancelled:"origine annullata",ineligible:"non previsto"};
+  const notes=[describe(x),y.source_id!==id?"Rimborso collegato a "+y.source_id:"",y.state!=="ineligible"?"Rimborsi • "+st[y.state]+(y.remaining!=null?" · residuo "+y.remaining+" €":"")+(y.excess?" · eccedenza "+y.excess+" €":""):"",...(y.items||[]).map(h=>(h.active?"↳ ":"Annullato · ")+line({...h,event_date:h.date,unit:"euro"})+" · "+h.id.slice(0,8))].filter(Boolean).join("\n");
+  await show({...S,stage:"detail",id,detail:d,title:(x.active?"Registrato":"Annullato")+" · versione "+x.head_rev,text:notes,summary:notes});return
+ }
+ if(a==="history"&&c){
+  const hist=S.detail.history.map(h=>"v"+h.rev+" · "+msg[h.action]+" · "+new Date(h.recorded_at).toLocaleString("it-IT",{timeZone:"Europe/Rome"})+(h.reason?"\n"+h.reason:"")+"\n"+Object.entries(h.changes||{}).map(([k,v])=>({raw_input:"Testo",amount:"Valore",type:"Tipo",unit:"Unità",event_date:"Data",pairs:"Ruoli",project_id:"Progetto",entity_id:"Soggetto"}[k]||k)+" • "+(k==="pairs"?roles(v):k==="entity_id"?name(entities,v):k==="project_id"?name(projects,v):v??"—")).join("\n"));
+  await show({...S,stage:"history",title:"Originale e storico",text:[describe(S.detail.original),...hist].join("\n\n")});return
+ }
+ if(a==="back"){await show(S.previous||{...S,stage:"detail",title:"Dettaglio",text:S.summary});return}
+ if(["CORRECT","CANCEL","RESTORE","REFUND"].includes(a)&&c&&S.stage==="detail"){
+  if(c.active===(a==="RESTORE")||a==="REFUND"&&(f.source_id!==c.root_id||f.state!=="available"))fail("Azione non disponibile.");
+  const refund=a==="REFUND", edit=refund||a==="CORRECT";
+  let catalog=[];
+  if(edit){
+   const z=await t3_role_catalog.trigger({additionalScope:{t3_scope:"event"}});
+   const data=z?.data??z;
+   catalog=Array.isArray(data)?data:data.code.map((code,i)=>({code,label:data.label[i]}));
+   await Promise.all([m10_input.setValue(refund?"Rimborso · "+c.raw_input:c.raw_input),m10_type.setValue(refund?(c.type==="Incasso"?"Spesa":"Incasso"):c.type),m10_amount.setValue(refund?"":(c.amount??"")),m10_date.setValue(refund?"":date(c.event_date).replace("Senza data","")),m10_project.setValue(c.project_id||"none"),m10_entity.setValue(c.entity_id||"none")]);
+  }
+  await m10_reasonbox.setValue("");
+  await show({...S,stage:"edit",action:a,title:msg[a],text:S.summary,edit,refund,catalog,pairs:c.pairs||[]});return
+ }
+ if(["add","remove"].includes(a)&&S.stage==="edit"){
+  let pairs=[...S.pairs];
+  if(a==="add"){
+   const entity_id=m10_person.value,role_code=m10_role.value;
+   if(!entity_id||!role_code||pairs.some(p=>p.entity_id===entity_id&&p.role_code===role_code))fail("Seleziona un soggetto e un ruolo non ancora presenti.");
+   pairs.push({entity_id,role_code});
+  }else{
+   if(!m10_pair.value)fail("Scegli la partecipazione da togliere.");
+   pairs=pairs.filter(p=>p.entity_id+"|"+p.role_code!==m10_pair.value);
+  }
+  await show({...S,pairs});return
+ }
+ if(a==="preview"&&S.stage==="edit"&&c){
+  const reason=m10_reasonbox.value?.trim()||null,patch={};
+  if(S.edit){
+   const raw_input=m10_input.value,type=S.refund?(c.type==="Incasso"?"Spesa":"Incasso"):m10_type.value;
+   if(!raw_input?.trim()||!["Spesa","Incasso","Tempo","Evento"].includes(type))fail("Verifica descrizione e tipo.");
+   let amount=m10_amount.value?.trim().replace(",",".")||null;
+   const unit=type==="Evento"?null:type==="Tempo"?"minuti":"euro";
+   if(!unit&&amount)fail("Per un evento informativo svuota il valore.");
+   if(unit&&(!(unit==="minuti"?/^\d+$/:/^\d+(?:\.\d{1,4})?$/).test(amount||"")||!/[1-9]/.test(amount)))fail(unit==="minuti"?"Indica minuti interi positivi.":"Indica euro positivi fino a quattro decimali.");
+   const raw=m10_date.value?.trim(),event_date=raw?raw.split("/").reverse().join("-"):null;
+   if(raw&&(!/^\d{2}\/\d{2}\/\d{4}$/.test(raw)||!Number.isFinite(Date.parse(event_date))||new Date(event_date).toISOString().slice(0,10)!==event_date))fail("Data non valida. Usa gg/mm/aaaa.");
+   if(event_date&&event_date>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()))fail("La data è futura.");
+   const link=v=>v==="none"?null:v||fail("Conferma i collegamenti o scegli Nessuno.");
+   const fields={raw_input,amount,event_date,project_id:link(m10_project.value),entity_id:link(m10_entity.value),pairs:S.pairs};
+   if(S.refund){
+    const decimals=v=>BigInt(v.split(".")[0]+(v.split(".")[1]||"").padEnd(4,"0"));
+    if(decimals(amount)>decimals(f.remaining))fail("Il rimborso supera il residuo.");
+    if(event_date&&f.event_date&&event_date<f.event_date)fail("La data precede il fatto originale.");
+    Object.assign(patch,fields);
+   }else{
+    for(const [k,v] of Object.entries({...fields,type,unit}))if(J(v)!==J(c[k]))patch[k]=v;
+    if(!Object.keys(patch).length)fail("Nessuna variazione da confermare.");
+   }
+  }
+  const note=S.action==="CANCEL"?"Escludi questa registrazione dai conteggi. Lo storico rimane disponibile e potrai ripristinarla. I rimborsi collegati restano registrati.":S.action==="RESTORE"?"Riattiva l’ultima versione e il suo effetto sui conteggi.":(S.refund?"Rimborso collegato":"Dopo la correzione")+"\n"+describe({...c,...patch,...(S.refund?{type:c.type==="Incasso"?"Spesa":"Incasso",unit:"euro"}:{})});
+  await show({...S,previous:S,stage:"confirm",kind:S.refund?"refund":"revision",patch,reason,text:S.summary+"\n\n"+note+(reason?"\nMotivazione • "+reason:""),token:uid(),at:Date.now()});return
+ }
+ if(a==="send"&&S.stage==="confirm"&&S.token===m10_token_ui){
+  if(Date.now()-S.at<700||Date.now()-S.at>120000)fail("Riapri la conferma e rileggi i dati.");
+  if(unsafe(S.id))fail("Verifica il salvataggio prima di procedere.");
+  const p={req:S.token,id:S.id,kind:S.kind,action:S.action,rev:c?.head_rev};
+  let q,args;
+  if(p.kind==="review"&&S.seen?.id===S.id&&["WRITTEN","ERROR"].includes(S.action)){
+   q=m10_finish_review;args={m10_id:p.id,m10_status:S.action,m10_seen:J(S.seen)};
+  }else if(p.kind==="revision"&&c?.root_id===p.id){
+   q=m10_revise;args={m10_id:p.id,m10_action:S.action,m10_expected:p.rev,m10_patch:J(S.patch),m10_reason:S.reason,m10_family_seen:J(f.seen)};
+  }else if(p.kind==="refund"&&f?.source_id===p.id){
+   q=m10_record_refund;args={m10_source:p.id,m10_seen:J(f.seen),m10_input:J(S.patch)};
+  }else fail("Scheda non valida.");
+  if(window.__logosM10Sent===p.req)fail("Richiesta già inviata.");
+  await begin(p);window.__logosM10Sent=p.req;sent=true;
+  let error="";
+  try{const receipt=await call(q,{...args,m10_request:p.req});if(receipt?.request_id!==p.req)error="Riscontro mancante"}
+  catch(e){error=String(e)+" "+J(e)}
+  if(await check(p))return;
+  if(/LOGOS_M(?:06|10[ABCD]?):\s*[a-z_]+/.test(error)&&!error.includes("request_collision")){
+   await clear(p);sent=false;
+   const reason=/review_changed|family_changed/.test(error)?"I dati sono cambiati dopo la tua verifica. Chiudi e riapri la scheda prima di decidere.":/busy/.test(error)?"Operazione in corso su un’altra scheda. Verifica lo stato prima di proseguire.":"Verifica i dati della proposta prima di continuare.";
+   await show({...S,stage:"conflict",title:"Richiesta respinta",text:reason+"\n\nProposta non applicata\n"+S.text});
+   return;
+  }
+  fail("Ricevuta non disponibile.");
+ }
+}catch(e){
+ tell(sent?"Verifica esito":"Controlla la scheda",sent?"Invio da verificare. Non ripetere l’azione.":String(e?.message||e).slice(0,210));
+}finally{window.__logosM10Busy=false}
+````
+
+#### `btn_written.Disabled`
+
+223 byte · SHA-256 `0c54fab11448d843439393fd45e2b6778c07e4b1a0e0fca1eb4f99a6f860071d`
+
+````javascript
+{{ m10_flow.isFetching || !!m10_panel.value?.stage || !!(localStorage.values?.["logos.page1.m10.pending.v1"] || Object.entries(localStorage.values||{}).some(([k,v])=>k.startsWith("logos.page1.m10.pending.v2.")&&v!=null)) }}
+````
+
+#### `btn_error.Disabled`
+
+223 byte · SHA-256 `0c54fab11448d843439393fd45e2b6778c07e4b1a0e0fca1eb4f99a6f860071d`
+
+````javascript
+{{ m10_flow.isFetching || !!m10_panel.value?.stage || !!(localStorage.values?.["logos.page1.m10.pending.v1"] || Object.entries(localStorage.values||{}).some(([k,v])=>k.startsWith("logos.page1.m10.pending.v2.")&&v!=null)) }}
+````
+
+#### `m10_recover.Hidden`
+
+173 byte · SHA-256 `b59ac2356daf687d0844af2e52dafb5283544ac09ddb18c0e9a98b533851e0b4`
+
+````javascript
+{{ !((localStorage.values?.["logos.page1.m10.pending.v1"] || Object.entries(localStorage.values||{}).some(([k,v])=>k.startsWith("logos.page1.m10.pending.v2.")&&v!=null))) }}
+````
+
+#### `m10_open.Hidden`
+
+199 byte · SHA-256 `f8736129c13aafb2a433f9cc3497e5f3134a28a96676d93bc1fd1623fe4395d4`
+
+````javascript
+{{ !(!m10_panel.value?.stage&&!(localStorage.values?.["logos.page1.m10.pending.v1"] || Object.entries(localStorage.values||{}).some(([k,v])=>k.startsWith("logos.page1.m10.pending.v2.")&&v!=null))) }}
+````
+
+#### `m10_commit.Hidden`
+
+210 byte · SHA-256 `fd10862091198bafbd793f8fae3557552015274abdaf76bb1bbd2210ca35a1f1`
+
+````javascript
+{{ !(m10_panel.value?.stage==="confirm"&&!(localStorage.values?.["logos.page1.m10.pending.v1"] || Object.entries(localStorage.values||{}).some(([k,v])=>k.startsWith("logos.page1.m10.pending.v2.")&&v!=null))) }}
+````
+
+#### `m10_back.Hidden`
+
+312 byte · SHA-256 `b28278eb7c59b4fd6ecca28ff263097e209945e557f0544255167bf8634f541a`
+
+````javascript
+{{ !((m10_panel.value?.stage==="history"||m10_panel.value?.stage==="edit"||(m10_panel.value?.stage==="confirm"&&!!m10_panel.value?.previous))&&!(localStorage.values?.["logos.page1.m10.pending.v1"] || Object.entries(localStorage.values||{}).some(([k,v])=>k.startsWith("logos.page1.m10.pending.v2.")&&v!=null))) }}
+````
+
+#### `m10_close.Hidden`
+
+200 byte · SHA-256 `c41fa11b7eda4320fccfb3cc5ffa00b6f1c457cf88f72f363dea88c25baa49bf`
+
+````javascript
+{{ !(!!m10_panel.value?.stage&&!(localStorage.values?.["logos.page1.m10.pending.v1"] || Object.entries(localStorage.values||{}).some(([k,v])=>k.startsWith("logos.page1.m10.pending.v2.")&&v!=null))) }}
+````
+
+### Collegamenti introdotti in R05
+
+R05 è la fonte storica dei due Click riletti e delle query di trasporto. R06.1 e R10 intervengono su `m10_flow`, R10 cambia anche le sette condizioni sopra. I blocchi seguenti riportano i preparati R05 nei limiti del confronto dichiarato, senza dedurre una rilettura integrale di tutte queste proprietà in R10. Per la GET è riportato il percorso.
+
+#### `btn_written.click`
+
+103 byte · SHA-256 `72a9c2b93b83f913900aa6879a903be294c25ff292c85e6930bc656f8d42be61`
+
+````javascript
+await m10_flow.trigger({additionalScope:{m10_action_ui:"WRITTEN",m10_item_ui:item,m10_token_ui:null}});
+````
+
+#### `btn_error.click`
+
+101 byte · SHA-256 `b522462ac20b183d22a0888fb5f3a4afcbd848b81356a74a9804d45b4a3d1032`
+
+````javascript
+await m10_flow.trigger({additionalScope:{m10_action_ui:"ERROR",m10_item_ui:item,m10_token_ui:null}});
+````
+
+#### `m10_open_review`
+
+73 byte · SHA-256 `74dcfd42f5084c1460e24c206da23636069b458aa1297b3a1fa6baa8be724971`
+
+````sql
+SELECT logos_m10_api.open_review(
+  {{ m10_id }}::uuid
+)::text AS result;
+````
+
+#### `m10_list_facts`
+
+282 byte · SHA-256 `7bb08e15c0b34de5252564b3d68a4e1f6dc749f435bf38a27ede5955b024a1bf`
+
+````sql
+SELECT logos_m10_api.list_facts(
+  {{ m10_active }}::boolean,
+  {{ m10_after }}::uuid,
+  {{ m10_search }}::text,
+  ARRAY(SELECT jsonb_array_elements_text({{ m10_projects }}::jsonb)::uuid),
+  ARRAY(SELECT jsonb_array_elements_text({{ m10_entities }}::jsonb)::uuid)
+)::text AS result;
+````
+
+#### `m10_fact_detail`
+
+73 byte · SHA-256 `1509037d1658d9c8ccd90e9cafda0b164f153907074f9a55dee7d7a938ea3a82`
+
+````sql
+SELECT logos_m10_api.fact_detail(
+  {{ m10_id }}::uuid
+)::text AS result;
+````
+
+#### `m10_command_result`
+
+131 byte · SHA-256 `09898809a24a6ffe23eaca727006ceb30d136205c114783bbb8d2a9177716c3a`
+
+````sql
+SELECT logos_m10_api.command_result(
+  {{ m10_kind }}::text,
+  {{ m10_request }}::uuid,
+  {{ m10_target }}::uuid
+)::text AS result;
+````
+
+#### `m10_finish_review`
+
+153 byte · SHA-256 `4b12ef647da42937b07134c92074b12d732fe60e31867e745c1c69b516136ffc`
+
+````sql
+SELECT logos_m10_api.finish_review(
+  {{ m10_request }}::uuid,
+  {{ m10_id }}::uuid,
+  {{ m10_status }}::text,
+  {{ m10_seen }}::jsonb
+)::text AS result;
+````
+
+#### `m10_revise`
+
+236 byte · SHA-256 `6a5aeb41db681ec531b2cb3e70fa901d7026251c51beb14559053bd6486c11cd`
+
+````sql
+SELECT logos_m10_api.revise(
+  {{ m10_request }}::uuid,
+  {{ m10_id }}::uuid,
+  {{ m10_expected }}::integer,
+  {{ m10_action }}::text,
+  {{ m10_patch }}::jsonb,
+  {{ m10_reason }}::text,
+  {{ m10_family_seen }}::jsonb
+)::text AS result;
+````
+
+#### `m10_record_refund`
+
+157 byte · SHA-256 `9e68c132c9fb74f64bbb39f7a9399568f16fbd92ac41945025ff9ff48420c894`
+
+````sql
+SELECT logos_m10_api.record_refund(
+  {{ m10_request }}::uuid,
+  {{ m10_source }}::uuid,
+  {{ m10_seen }}::jsonb,
+  {{ m10_input }}::jsonb
+)::text AS result;
+````
+
+#### `m10_discarded`
+
+137 byte · SHA-256 `f73be8ed1619f4e62de6b55dd52c243a2f608696297a0f273c487150e260e83a`
+
+````text
+events?select=id,raw_input,type,event_date,status&status=eq.ERROR&order=created_at.desc.nullslast,id.asc&limit=26&offset={{ m10_offset }}
+````
 
 ------------------------------------------------
 NAVIGATION DOCK
@@ -14872,6 +15299,7 @@ entities_list
 verify_projects_m06 e verify_entities_m06 (GET manuali senza cache)
 
 events_new
+m10_discarded per gli ERROR
 
 POST / UPDATE:
 
@@ -14880,14 +15308,16 @@ t3_save_event, t2_start_operation e t2_set_event_reference. update_event e t2_pa
 insert_project
 insert_entity
 
-RPC / STATUS:
+DECISIONI M10 E RPC STORICA
 
-update_written
-update_error
+m10_flow coordina m10_open_review e m10_finish_review nella Draft, con m10_command_result per il riscontro
+m10_list_facts e m10_fact_detail leggono lo stato efficace e lo storico
+m10_revise e m10_record_refund registrano rispettivamente revisioni e rimborsi
+update_written e update_error nel percorso storico REST
 
 STATE / UI:
 
-m06_review (null alla partenza)
+m10_panel per Eventi. m06_review appartiene al percorso precedente.
 
 ui_state
 edit_mode
@@ -15076,7 +15506,7 @@ Ruolo:
 ✔ fetch liste
 ✔ insert eventi
 ✔ update eventi
-✔ update status
+✔ decisione sullo stato, storico delle revisioni, collegamento dei rimborsi e verifica degli esiti
 ✔ insert project controllato
 ✔ insert entity controllato
 
@@ -15085,7 +15515,7 @@ NON:
 parsing
 normalizzazione
 matching
-validazione business
+validazione semantica completa del testo libero
 type classification autonoma
 deduplicazione
 KPI
@@ -15097,8 +15527,8 @@ decide Dashboard/KPI
 
 Nota:
 
-Supabase riceve events.type già determinato lato Retool.
-Il DB non decide e non corregge il type.
+Nell’input ordinario Supabase riceve events.type già determinato lato Retool.
+Nel rimborso guidato M10 il database ricava il tipo opposto dalla fonte, usa euro e conserva il riferimento a Operation.
 insert_project / insert_entity vengono eseguiti solo da azione esplicita utente.
 La creazione project/entity non salva automaticamente l’evento.
 
@@ -20684,3 +21114,7 @@ v34 — 2026-12-15 — Consolidata la Draft Classic T3 da export 63. Registrati 
 v35 — 2026-12-16 — Integrati cablaggio, gestori e condizioni Disabled dell’export 63. Distinte le proprietà correnti dai sorgenti storici.
 
 v36 — 2026-12-26 — Registrate le quindici proprietà M06 e le configurazioni della Draft con provenienza e limiti.
+
+v37 — 2026-12-29 — Registrati query e sette condizioni R10, collegamenti R05, correzione R06.1, prove e limiti di R07–R10.
+
+v38 — 2026-12-29 — Collocati sorgenti R10 e trasporti R05 nel processing. Aggiornati inventario e confine fra Classic e Supabase.

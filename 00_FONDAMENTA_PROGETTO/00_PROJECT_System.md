@@ -1,7 +1,7 @@
 # 00_PROJECT_System
-Versione: v21
+Versione: v23
 
-DATA: 2026-12-26
+DATA: 2026-12-29
 
 ## Economia e tempo
 
@@ -15,7 +15,7 @@ M06 definisce un contratto comune alle istanze. Ogni Event conserva il testo di 
 | Persistenza | Spesa e Incasso usano euro positivi fino a quattro decimali, Tempo minuti interi positivi. Evento è informativo. Una bozza può essere incompleta. Il database controlla la transizione a WRITTEN. |
 | Presentazione | La Sintesi rende visibili data civile, anno, inferenze e arrotondamenti. Nei calcoli separare le unità, sommare prima di formattare e tenere fuori dai periodi le date assenti. |
 
-Il fatto ha una data distinta dai timestamp tecnici. La proposta di oggi in Europe/Rome vale solo in creazione. Il modello non introduce quote implicite per ruolo, un ledger di rettifiche o proiezioni operative. [Input](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md#misura-e-data) · [Ciclo di vita](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-m06)
+Il fatto ha una data distinta dai timestamp tecnici. La proposta di oggi in Europe/Rome vale solo in creazione. M06 non introduce quote implicite per ruolo o proiezioni operative. Le rettifiche seguono M10. [Input](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md#misura-e-data) · [Ciclo di vita](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
 ## Partecipazioni nel Core universale
 
@@ -214,7 +214,7 @@ Server / Database:
 - nessun parsing
 - nessuna normalizzazione
 - nessuna classificazione autonoma
-- nessuna decisione type lato DB
+- per l’input ordinario il tipo viene dalla UI. Nel rimborso guidato M10 il database ricava la direzione opposta
 - nessuna decisione project/entity lato DB
 - nessuna risoluzione ambiguità lato DB
 - nessuna creazione automatica project/entity lato DB
@@ -238,8 +238,8 @@ Il database:
 - non esegue parsing
 - non esegue normalizzazione
 - non decide project/entity
-- non decide type
-- riceve type già determinato lato UI
+- riceve dalla UI il tipo degli eventi ordinari
+- determina il tipo opposto per un rimborso guidato M10
 - riceve project_id/entity_id già determinati lato UI
 - non riceve match state
 - non salva matches / count / isAmbiguous / singleMatch
@@ -300,7 +300,7 @@ raw_input:
 
 4. DATI STRUTTURATI COME DERIVATI
 
-amount, unit, event_date, type, project_id, entity_id:
+Nella creazione ordinaria e in modifica del NEW, per amount, unit, event_date, type, project_id ed entity_id valgono queste regole.
 
 - il risolutore M06 combina parsing e valori persistiti per amount, unit ed event_date
 - La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
@@ -326,8 +326,8 @@ Eventi:
 
 - append-only dopo validazione
 - modificabili in fase NEW
-- evolvono tramite stato dopo validazione
-- non hanno ancora versioning storico
+- conservano lo stato terminale dopo la decisione
+- espongono le revisioni dei WRITTEN tramite M10. Le modifiche dei NEW restano senza storico generale
 
 Nota:
 
@@ -1230,8 +1230,9 @@ Gestione eventi inseriti.
 Componenti:
 
 events_new
-update_written
-update_error
+m10_flow → open_review e finish_review per Approva e Scarta nella Draft
+Archivio eventi → list_facts e fact_detail per efficacia e storico
+update_written e update_error nel percorso storico della RPC
 edit su eventi NEW
 
 Stati:
@@ -1248,15 +1249,23 @@ NEW → ERROR
 
 Caratteristiche:
 
-decisione manuale
-nessuna automazione
-editing solo su eventi NEW
+decisione manuale sulla bozza vista, con ricevuta e riscontro
+per un rimborso confermato il database genera e collega il movimento opposto
+edit diretto solo in NEW. Per i WRITTEN valgono le [rettifiche](#fatti-definitivi-m10)
 updated_at usato per ordinamento/modifica
+
+## Fatti definitivi M10
+
+Il Core distingue la riga originale, la versione che produce effetti e un eventuale rimborso. L’approvazione fissa l’originale WRITTEN. Le rettifiche aggiungono versioni alla stessa radice senza sovrascriverla. Un annullamento sospende gli effetti e il ripristino recupera l’ultimo contenuto. Lo scarto ERROR della bozza è definitivo.
+
+Un rimborso reale ha una radice propria, direzione opposta e legame esplicito con la versione di origine. `reference_id` continua a identificare Operation. Contare una volta ciascun fatto efficace, senza moltiplicarlo per ruolo o sommare insieme originale e revisioni. L’archivio della Draft Classic applica questa distinzione. Le proiezioni operative e le garanzie generali sui flussi composti restano da qualificare.
+
+[Lifecycle](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#rettifiche-m10) · [Schema](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#schema-m10) · [Classic](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#eventi-m10)
 
 Limiti:
 
-lifecycle limitato
-no versioning storico
+nessun nuovo stato fisico per annullamenti e ripristini
+nessuno storico generale degli edit NEW
 no stati intermedi
 no revisione batch
 
@@ -1626,6 +1635,8 @@ operations (opzionale per l’evento, con almeno un evento associato per operazi
 
 Per i ruoli, il catalogo `logos_t3.participation_roles` è comune. Le partecipazioni dirette in `logos_t3.project_entity_roles` sono indipendenti da `events.entity_id` e da `events.reference_id`. Vedi [relazioni nello schema logos_t3](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#relazioni-nello-schema-logos_t3).
 
+Lo schema `logos_m10` conserva la decisione, le versioni con le attribuzioni e il legame dei rimborsi. Per determinare gli effetti considerare lo stato della revisione oltre a `events.status`.
+
 Tabelle non operative:
 
 system_logs
@@ -1731,7 +1742,7 @@ direction field non implementato
 giorni/settimane non convertiti automaticamente
 multi-unit avanzato non supportato
 dati storici non retro-normalizzati
-lifecycle senza versioning
+versioni dei fatti WRITTEN in M10, senza versionamento generale delle bozze
 output non attivo
 micro-flash feedback project/entity ancora presente
 Linting Retool: lo zero dopo il Linting / Retool Query Safety Pass è un risultato storico pre-N18. L’ultima verifica N18 registrava 11 segnalazioni residue qualificate.
@@ -2053,3 +2064,7 @@ v19 — 2026-12-20 — Precisate le relazioni Project–Entity con ruolo, la res
 v20 — 2026-12-21 — Raccordati il PASS M05 e la separazione fra ruolo Operation e attribuzione Event. Distinti i residui G11.
 
 v21 — 2026-12-26 — Distinte le cinque fasi del contratto M06 e il controllo della transizione in Supabase.
+
+v22 — 2026-12-29 — Distinte radice, efficacia e rimborso nel processing. Raccordato il percorso M10 della Draft.
+
+v23 — 2026-12-29 — Integrati efficacia e rimborsi nel processing e nel modello dati.

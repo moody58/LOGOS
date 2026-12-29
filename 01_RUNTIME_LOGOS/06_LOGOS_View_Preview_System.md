@@ -1,7 +1,15 @@
 # 06_LOGOS_View_Preview_System
-Versione: v24
+Versione: v25
 
-DATA: 2026-12-26
+DATA: 2026-12-29
+
+## Conferma in Eventi
+
+Nella Draft M10 la scheda di Approva o Scarta mostra il fatto, la misura, le associazioni e i ruoli. Leggere gli avvisi per Evento informativo e data assente. **Scarta definitivamente** esclude la possibilità di ripristino. **Annulla registrazione** riguarda invece un fatto già approvato e permette di ripristinarlo.
+
+Per una correzione confrontare situazione attuale e proposta. Per il rimborso controllare origine e residuo. Nello storico distinguere versione originale, sequenza delle azioni e motivazione quando presente. La conferma usa il token della scheda e la finestra da 700 ms a 120 secondi. Se scade, riaprire e rileggere. In caso di rifiuto la proposta resta consultabile. Se manca un esito certo, riaprire Eventi e scegliere **Verifica esito** senza ripetere l’invio.
+
+[Flusso Classic](04_LOGOS_Retool_Architecture.md#eventi-m10) · [Consultazione Safari e revisione finale](../00_FONDAMENTA_PROGETTO/00_PROJECT_Gap_Register.md#ux-eventi-r08)
 
 ## Sintesi M06
 
@@ -9,7 +17,7 @@ La Sintesi della Draft mostra il testo integrale con escape e ritorno a capo. Le
 
 - Se compaiono euro e tempo scegliere una misura tramite Tipo e registrare l’altra separatamente. Per testo nuovo o cambiato chiarire le quantità parziali riconosciute. Verificare anche la compatibilità del tipo scelto. `2h 30 rendering` è ambiguo, `2h30 rendering` vale 150 minuti.
 - Una variazione esterna richiede una nuova lettura. Il feedback di salvataggio dipende dal riscontro. Un esito incerto non autorizza un secondo invio.
-- Per approvare un Evento informativo o una riga senza data leggere l’avviso e premere **Confermo** entro 30 secondi. Il primo resta fuori dai flussi, la seconda fuori dai periodi. **Bozza conservata** indica il rifiuto riconosciuto. Le notifiche possono sovrapporsi. La lista NEW completa resta M12.
+- Nella UI M06 del 26 dicembre, prima di M10, **Confermo** richiedeva il secondo clic entro 30 secondi e **Bozza conservata** segnalava il rifiuto riconosciuto. Nella [scheda attuale](#conferma-in-eventi) restano valide le esclusioni degli Eventi informativi dai flussi e dei fatti senza data dai periodi. La revisione completa della lista NEW resta M12.
 
 R06 ha verificato in Chrome desktop una colonna da 375 px con parola da 120 caratteri. Il testo da 5.000 caratteri è simulato. Le sei anteprime R08 precedono la rettifica sui minuti, le tre mirate la seguono. Nessun invio R08 e nessuna prova equivalente in Safari nativo per M06. [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) · [Controlli di approvazione](03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
@@ -5703,3 +5711,5 @@ v22 — 2026-12-15 — Registrati layout condiviso, gestione di più coppie e di
 v23 — 2026-12-16 — Corretti il contenitore della Sintesi e i rimandi ai controlli attuali di input e conferma.
 
 v24 — 2026-12-26 — Allineati Sintesi, avvisi sulle misure, conferma e limiti delle prove desktop.
+
+v25 — 2026-12-29 — Distinta la conferma M10 dalla precedente UI M06 e chiariti i riscontri di scarto, annullamento e incertezza.

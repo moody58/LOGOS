@@ -1,7 +1,21 @@
 # 00_PROJECT_State
-Versione: v56
+Versione: v57
 
-DATA: 2026-12-26
+DATA: 2026-12-29
+
+## Esito M10/T1
+
+**PASS tecnico-funzionale nel perimetro qualificato.** Il 29 dicembre 2026 il coordinatore ha valutato la tranche 06/14 della fase B, Regia R03, nodo `CP-LOGOS-M10-RETTIFICHE-DEFINITIVE-20261227-T1`. Maurizio ha confermato le due consultazioni guidate su Safari iPhone e autorizzato R10. L’accettazione personale complessiva resta da confermare.
+
+**Core 60/100 → 60/100, 9 milestone su 15.** Sulla baseline v1.0 la copertura di CF-05 e VF-08 è parziale. T1 vale zero punti aggiuntivi. M10 resta aperta per le garanzie di idempotenza e atomicità. Restano anche M07, M12, M13, M14 e M15.
+
+| Ambito | Evidenza acquisita | Limite |
+| --- | --- | --- |
+| [Decisioni e rettifiche](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#rettifiche-m10) | R04-A–D, 196 casi sintetici con rollback. R06 conserva originale, rettifica con ruolo, rimborso collegato, annullamenti e scarto definitivo. | Le tre fixture R06 restano nel database. Escludere il tag `M10R06E5AD` dalle letture operative dei dati grezzi. |
+| [Classic](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10) | R05–R06.1 nella Draft. R07 Chrome e R08 Safari 2/2 prima di R10. R10 supera il rischio di perdita del riferimento R09 nei casi provati in Chrome. | La Draft non è stata pubblicata. Una scheda già aperta può essere arretrata. Riaprire Eventi e verificare ogni esito incerto prima di un nuovo invio. |
+| [Verifica degli effetti](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10) | Nove UUID riconciliati. Due WRITTEN annullati nel modello efficace e un ERROR. | Il ruolo tecnico condiviso non identifica la persona. Restano la [revisione UX](00_PROJECT_Gap_Register.md#ux-eventi-r08) e le garanzie generali del ledger. |
+
+Fonte del delta sulla base `f28cfc422c5c6fa04afc793bf6113aa4efd2e7f8` pubblicata per M06, checkpoint tecnico T1 del 29 dicembre e ricevute allegate. Nessuna nuova verifica live nel consolidamento. [M10/T2 inattiva e condizioni di apertura](00_PROJECT_Roadmap.md#tranche-m10).
 
 ## Accettazione M06
 
@@ -12,7 +26,7 @@ DATA: 2026-12-26
 | VF-01 limitata | In Draft, registrazione e approvazione R07 di un Incasso di 12,3456 euro del 04/04/2026. Testo conservato e riscontro indipendente in Supabase. | R08 ha verificato sorgenti e anteprime senza invio. Conservazione mista e riapertura 2026 → 2027 simulate. Nessuna certificazione Safari M06. |
 | VF-07 limitata | Le SELECT sintetiche separano entrate, uscite e minuti per progetto, senza moltiplicare gli eventi per ruolo. | Nessun report operativo qualificato. Escludere le fixture, compresa la riga WRITTEN `9ca4c09f-0056-495e-920a-ee17e2b4f020` rimasta nello storico. |
 
-Al pin `b4382473cb405cf2af91774c0d36c4c3038fb81b` State v55 e Roadmap v45 riportano 52/100 (8/15). M06 aggiunge una sola volta 8 punti. I lotti R02–R08 sono prove della stessa milestone. L’accettazione porta a **60/100 (9/15)**. Restano M07, M10, M12, M13, M14 e M15. Il consolidamento richiede approvazione, copia personale, verifica e pubblicazione documentale prima del rebind e del recap alla Regia. Nessun Publish Retool.
+Al pin `b4382473cb405cf2af91774c0d36c4c3038fb81b` State v55 e Roadmap v45 riportano 52/100 (8/15). M06 aggiunge una sola volta 8 punti. I lotti R02–R08 sono prove della stessa milestone. L’accettazione porta a **60/100 (9/15)**. Restano M07, M10, M12, M13, M14 e M15. Il consolidamento M06 risulta pubblicato alla base di T1. Nessun Publish Retool attestato.
 
 **Rettifica dello storico v12.** Le equivalenze riportate il 30 aprile sono conservate come trascrizione. I valori corretti sono 84 minuti per 1,4 ore e 150 minuti per 2h30 o 2 ore 30 a fine testo. La presenza di parole dopo i minuti può richiedere una precisazione. [Esempi R08](../01_RUNTIME_LOGOS/01_LOGOS_Input_System.md#misura-e-data)
 
@@ -62,13 +76,15 @@ Prima delle istanze servono il Core qualificato e la scelta, integrazione e prov
 
 <a id="stato-corrente--m05-accettata"></a>
 
-## Stato corrente — M06 accettata
+<a id="stato-corrente--m06-accettata"></a>
+
+## Stato corrente — M10 aperta
 
 **Core 60/100 (60%) · baseline v1.0 · 9 PASS su 15 · 40 punti residui. PASS per M01–M06, M08, M09 e M11.** M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02 e il consolidamento Q4 è pubblicato. I suoi 7 punti hanno portato il Core dal 35% al 42%. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
 **P1-02 soddisfatta nel perimetro minimo di M05.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. In T2, D-M05-02, D-M05-05 e D-M05-06 hanno PASS funzionale nel perimetro UAT della Draft ibrida R01/R02 e consolidamento documentale pubblicato e verificato. T3 copre D-M05-03 e T4 soddisfa D-M05-04 nei limiti indicati sopra. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
-La Regia ha accettato il rinvio della resa grafica mobile. Restano circoscritti i limiti delle prove concorrenti e il mancato confronto integrale con le impronte storiche. Evidenze nel checkpoint e nelle madri tecniche. Il consolidamento documentale R02 della tranche T1 è pubblicato su main. La Regia riferisce verifica documentale assistita PASS su 9/9 file. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3) [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
+La Regia ha accettato il rinvio della resa grafica mobile. Restano circoscritti i limiti delle prove concorrenti e il mancato confronto integrale con le impronte storiche. Evidenze nel checkpoint e nelle madri tecniche. Il consolidamento documentale R02 della tranche M05/T1 è pubblicato su main. La Regia riferisce verifica documentale assistita PASS su 9/9 file. [Commit M05/T1 R02](https://github.com/moody58/LOGOS/commit/ab1ffdf2e341d59023d00e95dac21e6354bb64f3) [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
 Q4 ha recepito CF-02/VF-02 con i limiti R-A2-01 e GET→write non atomica. A2-C resta fuori dall'autorizzazione. L08 conserva il successivo PASS manuale riportato dall'utente. La decisione Q3 è trasferita dalla Regia. G35, R2 Dirty, N22, UX-A/B/C/D, lint e residui P1-01 esterni alla tranche M04 restano distinti.
 
@@ -3071,3 +3087,5 @@ v54 — 2026-12-20 — Registrati pubblicazione T3 e PASS tecnico-funzionale T4.
 v55 — 2026-12-21 — Registrato il PASS complessivo CF-03 e VF-03/04/06 con la prova integrativa D05. Core da 42 a 52 punti, G11 parziale.
 
 v56 — 2026-12-26 — Accettata M06 per economia e tempo. Distinte le verifiche VF-01 e VF-07 e aggiornato il Core a 60/100.
+
+v57 — 2026-12-29 — Recepito il PASS circoscritto M10/T1. Distinte valutazione, conferma personale, pubblicazione e avanzamento invariato.

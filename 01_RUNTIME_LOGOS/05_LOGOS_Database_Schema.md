@@ -1,7 +1,7 @@
 # 05_LOGOS_Database_Schema
-Versione: v22
+Versione: v24
 
-DATA: 2026-12-26
+DATA: 2026-12-29
 
 ## Guardia M06
 
@@ -74,7 +74,7 @@ Migrazione `20261130211923 / logos_m05_t2_operation_identity_r03` su `logos_temp
 - `events.reference_id` UUID nullable senza default. FK `events_reference_id_fkey` verso `operations.id` con ON UPDATE e ON DELETE RESTRICT. Indice `events_reference_id_idx` sui soli riferimenti non NULL.
 - `events_operation_lock` presidia le variazioni di correlazione in READ COMMITTED con lock advisory transazionali. I tre constraint trigger differiti `operations_has_event_on_create`, `events_operation_has_event_on_delete` e `events_operation_has_event_on_update` controllano la cardinalità a fine transazione. Lo spostamento o la rimozione dell'ultimo legame falliscono.
 - `logos_t2_start_operation` crea atomicamente la nuova operazione con il primo NEW, anche a partire da un NEW esistente. `logos_t2_set_event_reference` cambia o rimuove esplicitamente il legame di un NEW. I percorsi su NEW esistente confrontano il riferimento atteso. Le RPC usano SECURITY INVOKER, con EXECUTE per `service_role` dalla migrazione e revoca a PUBLIC, anon e authenticated. Il provisioning R01 concede EXECUTE anche al ruolo dedicato `logos_retool_t2`. [RLS e ACL effettive](LOGOS_SUPABASE_RUNTIME_REAL.md#provisioning-postgresql-r01)
-- L’edit T3 include `reference_id` e preserva il legame salvo modifica esplicita. Lifecycle e `update_event_status` restano applicabili. Gli eventi terminali conservano l'immutabilità. La concorrenza sul solo contenuto e l'idempotenza globale restano fuori dalla copertura qualificata.
+- L’edit T3 include `reference_id` e preserva il legame salvo modifica esplicita. La RPC storica `update_event_status` resta nel catalogo. La Draft M10 usa `finish_review`. Gli eventi terminali conservano l'immutabilità. La concorrenza sul solo contenuto e l'idempotenza globale restano fuori dalla copertura qualificata.
 
 Il Verify strutturale riguarda il catalogo PostgreSQL. Il percorso ibrido ha superato il perimetro UAT nella Draft salvata. [Evidenza e catalogo](LOGOS_SUPABASE_RUNTIME_REAL.md#inventario-postgresql-r03) · [Runtime Retool](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2)
 
@@ -468,6 +468,7 @@ Il database:
 - garantisce persistenza
 - espone dati a Retool
 - conserva lo stato corrente dell’evento
+- distingue la riga originale dalla [versione efficace](#schema-m10) e conserva le decisioni e i legami di rimborso
 
 ---
 
@@ -482,7 +483,7 @@ Supabase riceve già:
 - unit testuale normalizzata
 - raw_input preservato
 - durate certe ore/minuti normalizzate in minuti
-- type determinato lato Retool
+- type determinato lato Retool per l’input ordinario
 
 Nota Duration Normalization:
 
@@ -496,9 +497,9 @@ Riceve solo il payload già normalizzato dal frontend.
 
 Nota Type Classification Base:
 
-La classificazione type avviene lato Retool.
+La classificazione type dell’input ordinario avviene lato Retool. Nel rimborso guidato M10 il database determina il tipo opposto a quello della fonte.
 
-Il database NON decide type,
+Per l’input ordinario il database NON decide type,
 NON corregge type,
 NON distingue autonomamente Spesa/Incasso/Tempo/Evento.
 
@@ -1447,6 +1448,12 @@ Tabelle principali:
 - entities
 - operations (installata con R03 per la correlazione facoltativa degli eventi)
 
+Relazioni del ledger M10
+
+- `logos_m10.review_receipts` per l’esito di una decisione sulla bozza
+- `logos_m10.revisions` e `logos_m10.revision_pairs` per azioni e attribuzioni per versione
+- `logos_m10.refund_links` per il collegamento fra origine, sua versione e radice del rimborso
+
 ---
 
 Tabelle accessorie:
@@ -1468,8 +1475,8 @@ Caratteristiche:
 - append-only controllato
 - ogni riga = evento
 - modificabile in stato NEW. In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato.
-- nessuna modifica applicativa prevista su eventi WRITTEN / ERROR
-- nessuno storico revisioni
+- WRITTEN ed ERROR restano immutabili in `public.events`. Il primo può avere revisioni M10, il secondo è uno scarto definitivo
+- lo storico dei WRITTEN è separato dalla riga events in [logos_m10](#schema-m10). Gli edit NEW non sono versionati
 - updated_at usato per tracking ultima modifica
 
 ---
@@ -1543,7 +1550,7 @@ UTILIZZO REALE:
 ✔ status sempre NEW in insert  
 ✔ updated_at valorizzato in insert/update  
 ✔ contenuto dei NEW modificabile con t3_save_event
-✔ nessuna modifica applicativa su WRITTEN / ERROR  
+✔ nessuna sovrascrittura della riga WRITTEN o ERROR. Le revisioni si aggiungono separatamente
 
 ---
 
@@ -2054,6 +2061,46 @@ Regole runtime:
 Esempi validati:
 
 Command Final Entity 2
+
+## Schema M10
+
+Le quattro migrazioni R04 mantengono i tre stati di `public.events`. Il sottoschema privato `logos_m10` conserva decisioni, versioni e collegamenti. `logos_m10_api` espone alla risorsa PostgreSQL della Draft soltanto le funzioni dedicate. [Migrazioni, ruoli e riscontri](LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10) · [Conseguenze sui conteggi](03_LOGOS_Event_Lifecycle.md#rettifiche-m10)
+
+### R04-A · Decisione
+
+`review_snapshot` restituisce formato 1, ID, stato, contenuto, importo esatto come testo, FK, timestamp, campi ausiliari e coppie Event ordinate. `review_transition` richiede READ COMMITTED, UUID di richiesta e NEW osservato. Acquisisce il lock della richiesta e della riga, confronta lo snapshot, modifica solo lo stato e verifica la postimage. La transizione e l’inserimento in `review_receipts` appartengono alla stessa transazione. A parità di richiesta, decisione e contenuto riscontrato restituisce la ricevuta esistente. `review_result` la legge per UUID. Il confronto non rileva necessariamente un ritorno allo stesso identico contenuto.
+
+### R04-B · Revisioni
+
+- `revisions` identifica la versione con `root_id` e `rev`. Conserva richiesta, azione, istante, motivazione facoltativa e patch. Per CORRECT persiste anche il contenuto risultante con le coppie della versione in `revision_pairs`. Trigger di protezione contro modifiche del tracciato. La guardia M06 è riutilizzata. La radice WRITTEN e le sue attribuzioni originarie rimangono intatte.
+- `fact_state` legge al massimo una riga per radice WRITTEN e scarta esplicitamente la fixture M06 `9ca4c09f-0056-495e-920a-ee17e2b4f020`. `head_rev` identifica l’ultima azione, `content_rev` l’ultima CORRECT. In assenza si usa 0. L’ultima azione CANCEL rende il fatto inattivo, visibile solo includendo gli annullati. `contribution` distingue money, duration, informational, unclassified e cancelled. `fact_history` ordina i cambiamenti per revisione e restituisce l’importo modificato in testo.
+- `revise` confronta la versione di testa. Su radice attiva CORRECT richiede una variazione effettiva fra raw_input, type, amount, unit, event_date, project_id, entity_id e pairs. Omissione conserva il valore, NULL esplicito lo azzera dove ammesso. `reference_id` resta vincolato a Operation. Importo non nullo trasmesso come stringa decimale, euro positivi a quattro decimali al massimo, minuti interi positivi. Si conservano i ruoli storici, si controllano le aggiunte e si rifiutano i doppioni. CANCEL su attivo e RESTORE su annullato richiedono patch vuota. `revision_result` consente di rileggere l’esito storico.
+
+### R04-C · Famiglia di rimborso
+
+`refund_links` conserva request_id, source_id, source_rev, refund_id, comando e istante. `refund_state` risale alla fonte, legge le versioni di tutti i figli e restituisce `seen` con formato, fonte, versione e coppie ID/versione dei figli. Usa i figli attivi coerenti per il totale rimborsato. Per la coerenza servono movimenti monetari contrapposti, stessa Operation anche se assente e cronologia compatibile. La cronologia è incompleta se manca la data della fonte o di un figlio attivo. Il totale `refunded` è esposto per available, full ed excess. Il residuo `remaining` è esposto solo per available e full.
+
+| Stato della famiglia | Effetto |
+| --- | --- |
+| cancelled / ineligible | Origine annullata o non monetaria. Nessun nuovo rimborso guidato. |
+| inconsistent / excess | Figlio mancante o movimento attivo incoerente, oppure totale superiore al valore rettificato. Conservare legami e fatti. Segnalare l’eventuale eccedenza. |
+| full / available | Disponibilità rispettivamente zero o positiva. Solo available ammette un ulteriore rimborso fino al residuo. |
+
+`record_refund` verifica richiesta, origine e figli, esclude un rimborso di rimborso e confronta la famiglia vista. Richiede raw_input, amount testuale, event_date, project_id, entity_id e pairs. Deriva tipo opposto, euro e Operation. Se entrambe note, la data del rimborso non può precedere la fonte. Crea un NEW tramite `refund_insert_new` e T3, ne verifica il contenuto, lo approva con un UUID interno distinto, registra il legame e controlla residuo e ricevuta nello stesso comando. `refund_result` associa il comando esterno alla decisione interna.
+
+### R04-D · Contratto PostgreSQL per Classic
+
+| Funzione di logos_m10_api | Ingresso e risultato JSONB |
+| --- | --- |
+| `open_review` | UUID del NEW. Nasconde payload_text, source, payment_method e notes e consegna `aux_digest` sul loro insieme. |
+| `fact_detail` | UUID della radice. Restituisce original senza i quattro campi riservati, current, history e family. |
+| `list_facts` | Stato attivo, cursore UUID, ricerca e array UUID Project ed Entity. Ricerca anche fra partecipanti. Ordine created_at decrescente con NULL in coda, poi UUID decrescente. Fino a 25 righe, more e cursor_valid. |
+| `command_result` | Famiglia review, revision o refund, UUID richiesta e destinatario. Una ricevuta per altro destinatario provoca collisione. |
+| `finish_review` | UUID richiesta, ID, WRITTEN o ERROR e snapshot visto. Rifiuta i campi riservati, verifica il digest e ricompone lo snapshot per R04-A. |
+| `revise` | UUID richiesta, radice, testa attesa, azione, patch, motivo e famiglia vista. Per una nuova richiesta protegge fonte e figli e confronta la famiglia prima di R04-B. |
+| `record_refund` | UUID richiesta, fonte, famiglia vista e input di R04-C. Restituisce il collegamento riscontrato. |
+
+Le ultime tre funzioni mutano dati anche se invocate con SELECT. I lock advisory transazionali presidiano le chiavi pertinenti in READ COMMITTED. La contesa provata restituisce 55P03. Il recupero per famiglia, richiesta e destinatario e i controlli sul riuso degli UUID coprono i casi qualificati. Restano da verificare le garanzie generali di M10/T2.
 
 ## TABELLA: operations
 
@@ -2719,7 +2766,7 @@ non interpreta dati
 non esegue validazione semantica completa; verifica i riferimenti project/entity tramite FK
 non corregge dati
 non normalizza dati
-non decide type
+non decide il tipo dell’input ordinario. Deriva il tipo del rimborso guidato M10
 non decide project/entity
 non risolve ambiguità project/entity
 non crea project/entity automaticamente
@@ -2738,9 +2785,9 @@ non salva canShowConfirm / canConfirm
 non crea record events da command intent
 non esegue update_event da “modifica evento”
 non collega automaticamente project/entity creati agli eventi
-non mantiene storico revisioni
+mantiene le revisioni M10 dei WRITTEN, senza storico generale degli edit NEW
 
-Il database riceve type già determinato lato frontend.
+Per l’input ordinario il database riceve type già determinato lato frontend.
 
 Il database riceve project_id/entity_id già determinati lato frontend
 tramite select_project.value / select_entity.value.
@@ -3722,16 +3769,16 @@ Valori attuali:
 
 Caratteristiche:
 
-- deciso lato Retool
+- scelto in Retool per l’input ordinario
 - La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
 - salvato in insert_event
 - aggiornato in t3_save_event
-- correggibile manualmente dall’utente
+- modificabile direttamente nel NEW. Sul WRITTEN la correzione riguarda la versione efficace
 
 Limiti:
 
-- non è calcolato dal DB
-- non è vincolato da constraint DB
+- per il rimborso guidato il database determina il tipo opposto a quello della fonte
+- nessun CHECK globale su type. La guardia M06 controlla il passaggio a WRITTEN e la correzione deve rispettare il contratto di misura
 - non è retro-normalizzato sugli eventi storici
 - non è ancora sufficiente da solo per KPI avanzati
 - non gestisce amount firmato
@@ -3767,9 +3814,9 @@ payload.command_type
 payload.command_action
 payload.feedback_mode
 
-ASSENZA VERSIONING
-modifiche non tracciate storicamente
-perdita stato precedente evento
+BOZZE NEW SENZA VERSIONAMENTO GENERALE
+le modifiche alla bozza non sono tracciate storicamente
+lo stato precedente del NEW viene sovrascritto. Per i WRITTEN vale [M10](#schema-m10)
 t3_save_event aggiorna il NEW dopo il confronto della preimage
 
 DATI STORICI
@@ -3900,7 +3947,7 @@ eventuale input_analysis_result persistente solo se validato da nodo dedicato
 eventuale preview_analysis_state persistente solo se validato da nodo dedicato
 eventuale readiness model persistente solo se validato da nodo dedicato
 
-VERSIONING:
+VERSIONING FUTURO DELLE BOZZE NEW (distinto dalle revisioni M10 dei WRITTEN)
 
 event_revisions
 audit trail modifiche
@@ -4202,3 +4249,7 @@ v20 — 2026-12-16 — Integrato nel corpo il sorgente completo SQL R03 e il rim
 v21 — 2026-12-20 — Documentata la lettura temporale per coppia in M05/T4 e distinto il perimetro delle gerarchie T1.
 
 v22 — 2026-12-26 — Precisati i controlli R05, l’ambito del trigger, i privilegi e il riuso del contratto T3.
+
+v23 — 2026-12-29 — Integrati R04-A–D, oggetti privati, semantica delle versioni, rimborsi e contratto delle sette funzioni.
+
+v24 — 2026-12-29 — Inseriti gli oggetti M10 nel modello dati e precisata la derivazione del tipo nei rimborsi.

@@ -1,7 +1,25 @@
 # 00_PROJECT_Gap_Register
-Versione: v41
+Versione: v42
 
-DATA: 2026-12-26
+DATA: 2026-12-29
+
+## Residui M10
+
+**P1-03 coperta nel perimetro T1, P1-04 aperta.** Lo storico ricostruisce le rettifiche. In R09 nove ricevute server non bastavano a ritrovare una richiesta il cui riferimento era stato perso. [R10](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10) conserva ciascun UUID e supera i casi provati. Una vista aperta può richiedere un ricaricamento. Accumulo di chiavi vuote non misurato.
+
+Resta da qualificare la concorrenza reale, compresi due invii scriventi da operatori distinti e una perdita di rete dopo il commit. Per esempio, un altro rimborso parziale con un nuovo UUID può essere legittimo oppure involontario. Riaprire Eventi e verificare prima di ripetere qualsiasi azione incerta. Nessuna garanzia generale di idempotenza o atomicità. [M10 rimane aperta e T2 inattiva](00_PROJECT_Roadmap.md#tranche-m10).
+
+## UX Eventi R08
+
+**Revisione finale · priorità alta proposta.** Maurizio ha superato le due prove guidate su Safari iPhone prima di R10. Conosceva percorso e termine di ricerca. Verificare anche la scoperta autonoma su desktop e Safari, separando gli impedimenti d’uso dalla rifinitura grafica secondo AL-05.
+
+| Osservazione | Proposta da valutare | Criterio di verifica |
+| --- | --- | --- |
+| Dopo Cerca i risultati restano nascosti nel selettore. Le descrizioni lunghe si abbreviano. | Elenco subito sfogliabile anche senza testo, con data, descrizione su più righe, tipo, misura, stato, apertura al tocco e prosecuzione visibile. | Senza parole suggerite, trovare un rimborso annullato e distinguerlo dall’incasso. Se la ricerca è vuota di risultati, spiegare l’esito e permettere di azzerare il filtro. |
+| Sotto Archivio eventi o Eventi conclusi restano ricerca, elenco e azioni delle bozze. | Mostrare una sola sezione con titolo e comandi propri. Conservare filtro, testo, risultati e posizione al ritorno. | Scorrere entrambe le sezioni fino in fondo senza incontrare la seconda ricerca o Approva e Scarta. Tornare alla verifica nello stesso punto. |
+| Archivio eventi ed Eventi conclusi hanno nomi simili e pulsanti poco coerenti. | Confrontare prima dati e azioni di entrambi. Valutare accesso unico con filtri solo a copertura preservata, altrimenti nomi distinti, stile coerente e sezione attiva riconoscibile. | Scegliere al primo tentativo il percorso per un annullato, riconoscere la sezione e tornare alle bozze. |
+
+La struttura dei due accessi resta da decidere. [Funzioni dei percorsi attuali](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#eventi-m10).
 
 ## Direzione economica e valori di base
 
@@ -864,7 +882,7 @@ Attualmente:
 
 Azione:
 
-Qualificare rettifiche e trattamento dei movimenti prima dei KPI. Le [SELECT sintetiche](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m06) coprono solo VF-07 limitata.
+Usare la [versione efficace](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#rettifiche-m10) e distinguere i rimborsi collegati. I KPI richiedono ancora P1-05. Le [SELECT sintetiche](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m06) coprono solo VF-07 limitata.
 
 Fonte canonica:
 - 01_LOGOS_Input_System
@@ -1441,6 +1459,8 @@ Fonte canonica: 04_LOGOS_Retool_Architecture
 G18 — UX Mobile Coherence Pass
 STATO: INTEGRATO BASE
 Fonte canonica: 04_LOGOS_Retool_Architecture, 06_LOGOS_View_Preview_System
+
+Per la revisione finale di Eventi vedere [UX Eventi R08](#ux-eventi-r08).
 
 G19 — Command Intent — Create Project / Entity
 STATO: INTEGRATO BASE
@@ -2324,3 +2344,5 @@ v39 — 2026-12-20 — Aggiornati G11 e backlog dopo T4. Distinti lo scenario VF
 v40 — 2026-12-21 — Separata la copertura P1-02 dai residui G11 dopo il PASS M05. Precisati i limiti di D05.
 
 v41 — 2026-12-26 — Qualificati G13 minimo e P1-01 sui valori M06. Separati i residui avanzati.
+
+v42 — 2026-12-29 — Registrati il residuo P1-04, i limiti di R10 e i tre criteri UX di R08 per la revisione finale.

@@ -1,13 +1,21 @@
 # 00_PROJECT_Roadmap
-Versione: v46
+Versione: v47
 
-DATA: 2026-12-26
+DATA: 2026-12-29
+
+## Tranche M10
+
+**Fase B · 06/14 · 29 dicembre 2026.** [M10/T1](00_PROJECT_State.md#esito-m10t1) ha superato la valutazione tecnico-funzionale del coordinatore per P1-03. La ricostruzione delle revisioni, i rimborsi collegati e il recupero degli esiti qualificati coprono parte di CF-05/VF-08. M10 resta **PARZIALE**. Il peso di 9 punti si assegna solo alla milestone completa. Core 60/100, 9 PASS, 40 punti residui. Traguardo B 78%. Consuntivo orario T1 non acquisito.
+
+**M10/T2 inattiva.** Dopo consenso sul lotto, copia e verifica, pubblicazione documentale verificata, rebind al nuovo SHA e conferma di Maurizio, valutare un mandato separato per la tranche 07/14. P1-04 deve qualificare ripetizioni, concorrenza ed effetti delle transazioni composte nei flussi necessari al ledger. Conservare le prove T1, distinguendo il recupero di una richiesta nota da un secondo comando con UUID diverso.
+
+Seguono nel piano M07, M12, M13, M13/BI, M14/T1, M14/T2 e M15. Prima di M07 restano le garanzie M10 pertinenti. Portare i [tre riscontri R08](00_PROJECT_Gap_Register.md#ux-eventi-r08) alla revisione finale di Eventi secondo AL-05. Per M13 usare i fatti efficaci e distinguere i rimborsi. Nessuna attivazione implicita.
 
 ## Avanzamento della fase B al 26 dicembre 2026
 
 **Tranche 05/14 · M06 PASS tecnico-funzionale.** L’[accettazione M06](00_PROJECT_State.md#accettazione-m06) copre CF-04 per economia e tempo, con VF-01 e VF-07 limitate. Sulla baseline v1.0 il Core passa da 52/100 a **60/100** (+8 punti, 9/15, 40 residui). Il traguardo della fase B resta 78%.
 
-Restano in sequenza M10/T1, M10/T2, M07, M12, M13, M13/BI, M14/T1, M14/T2 e M15. Nessuna attivazione. M10 deve qualificare rettifiche, versioni, lineage e idempotenza prima delle obbligazioni e scadenze M07. M12 completa la revisione NEW. M13 e il gate BI precedono le installazioni.
+Alla chiusura M06 la tranche successiva prevista era M10/T1. Per l’avanzamento successivo vale [Tranche M10](#tranche-m10).
 
 <a id="avanzamento-della-fase-a-al-15-dicembre-2026"></a>
 
@@ -34,8 +42,8 @@ La Regia R02 ha approvato il completamento del Core universale prima delle insta
 | 3 | A | M05/T4 · Relazioni stabili multiple · PASS tecnico-funzionale | Due posizioni genitoriali rappresentabili nel Core con ruoli distinti, recuperabilità e conteggio univoco | 4–7 |
 | 4 | A | M05 · Accettazione CF-03 · PASS tecnico-funzionale | VF-03, VF-04 e VF-06 verificati riusando le prove valide e integrando il residuo | 2–4 |
 | 5 | B | M06 · Economia e tempo · PASS nel perimetro M06 | Importi, unità, date, durata e classificazione interrogabili, con spese e incassi distinguibili | 5–9 |
-| 6 | B | M10/T1 · Rettifiche | Correzione dei fatti definitivi con originale, lineage ed efficacia coerente | 5–9 |
-| 7 | B | M10/T2 · Idempotenza e atomicità | Garanzie nei flussi necessari al ledger, con verifica degli effetti duplicati | 4–7 |
+| 6 | B | M10/T1 · Rettifiche · PASS tecnico-funzionale nel perimetro T1 | Correzione dei fatti definitivi con originale, lineage ed efficacia coerente | 5–9 |
+| 7 | B | M10/T2 · Idempotenza e atomicità · inattiva | Garanzie nei flussi necessari al ledger, con verifica degli effetti duplicati | 4–7 |
 | 8 | B | M07 · Obbligazioni, versamenti e scadenze | Rapporto rappresentabile anche senza pagamento, con prezzo, acconti, saldo e scadenze coerenti | 8–14 |
 | 9 | C | M12 · Revisione NEW e UX funzionale | Revisione del dato destinato a persistenza, leggibilità e operatività su mobile | 5–8 |
 | 10 | C | M13 · Proiezioni e aggregazioni | Dati efficaci affidabili per progetto, entità, periodo, correlazioni e rettifiche | 6–10 |
@@ -57,7 +65,7 @@ La Regia R02 ha approvato il completamento del Core universale prima delle insta
 
 - Acquisire la fonte applicativa autorevole P0-01 prima di ogni modifica Retool pertinente. Preservare le garanzie P0-02 di lifecycle e sicurezza. Trattare i residui P1-01 nei mandati che ne dipendono.
 - P1-02/M05 soddisfa il prerequisito di correlazione per i flussi che usano identità di operazione e partecipazioni. In T2 il contratto D-M05-02, D-M05-05 e D-M05-06 è qualificato. Autorità persistente per installazione, distinta da Event, Project e rettifiche, utilizzabile prima degli incassi. Cardinalità 0..1 operazioni per evento e 1..N eventi per operazione. SQL R03 installato e Draft ibrida R01/R02 verificata nel perimetro UAT. Consolidamento documentale pubblicato e verificato. Publish Retool conserva il proprio gate. Partecipazioni T3 verificate nel perimetro R01. T4 riusa queste relazioni per il caso rappresentativo VF-06. Genealogia avanzata, saldi e rettifiche hanno mandati propri.
-- M06 precede le aggregazioni e i flussi che ne usano la classificazione. Qualificare semantica delle rettifiche e garanzie ledger P1-03/P1-04 prima dei flussi economici dipendenti. M10 prima di M07 è l'ordine proposto per ridurre rilavorazioni. Adeguarlo alle dipendenze concrete.
+- M06 precede le aggregazioni e i flussi che ne usano la classificazione. T1 qualifica le rettifiche nel proprio perimetro. P1-04 resta una dipendenza per i flussi economici interessati prima di M07.
 - M13/P1-05 usa le semantiche economiche, le obbligazioni e le rettifiche pertinenti. Il collaudo BI segue le proiezioni affidabili e precede la release per le istanze. M14/P2 copre rilascio, compatibilità, separazione dei binding, replica e backup/ripristino. M15 integra le verifiche rappresentative usando le prove riutilizzabili.
 - Accorpare collaudi solo se il mandato copre requisiti e prove di entrambe le uscite. Segmentare per rischio, dipendenze o limiti di contesto. Il passaggio operativo ad ASPRI richiede **Core al 100% secondo baseline**, capacità universali obbligatorie verificate, impedimenti bloccanti chiusi, release/replica C1/C2 qualificata e gate BI superato. Ogni installazione richiede un mandato proprio.
 
@@ -82,7 +90,7 @@ Looker Studio è il candidato preferenziale. In P4 è riportata la connettività
 
 | Trattamento candidato | Residui |
 |---|---|
-| Necessari | Residuo autonomo G11, G13 per il residuo avanzato, P1-03/P1-04, P1-05, P2, G24 per la qualificazione BI e requisiti obbligatori del contratto |
+| Necessari | Residuo autonomo G11, G13 per il residuo avanzato, P1-04 con conservazione delle garanzie P1-03 qualificate in T1, P1-05, P2, G24 per la qualificazione BI e requisiti obbligatori del contratto |
 | Condizionati all'impatto sul Core | P1-01 residuo, G08A, G17/G35/G38, UX-A/B/C/D, N22/G25, lint/R2, G32/G34 |
 | Rinviabili se estranei ai criteri di uscita | G10A, G28, G23, G05/G06, dashboard avanzate o verticali e refactor migliorativi. G29/G39 si riesaminano su nuovo impatto pertinente. |
 
@@ -122,7 +130,9 @@ AL-10 distingue la qualificazione delle superfici esistenti dalla verifica dei n
 
 <a id="raccordo-corrente--m05-accettata"></a>
 
-## Raccordo corrente — M06 accettata
+<a id="raccordo-corrente--m06-accettata"></a>
+
+## Raccordo corrente — M10 parziale
 
 **Core 60%**, baseline v1.0 invariata. M04 PASS per CF-02/VF-02 e pubblicazione Q4 verificata. La matrice sottostante mantiene 15 milestone, 100 punti, 9 PASS e 6 non-PASS. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
@@ -257,7 +267,7 @@ La presente baseline definisce 15 milestone verificabili per 100 punti percentua
 | M07 | Prezzo concordato, più versamenti, saldo residuo, stati delle obbligazioni e scadenze future rappresentabili e collegati agli oggetti giusti | CF-04; VF-05; scenari CF §7–8 | 9% | MANCANTE come funzione qualificata | Requisiti definiti nel contratto funzionale, non un modello persistente verificato | Relazioni M05, struttura obbligazioni/tempi, casi ASPRI |
 | M08 | Guardie verificabili per INSERT NEW, update NEW, stati terminali e protezione delle transizioni previste dal ledger | CF-05; VF-08 limitata | 8% | PASS storico | Nodo 07: 17 prove SQL transazionali con ROLLBACK e migrazione guardie; DELETE NEW consentito ai ruoli idonei, TRUNCATE non provato | Rettifiche definitive e idempotenza separatamente in M10 |
 | M09 | RLS/ACL ed EXECUTE nel perimetro Core controllato secondo il modello di fiducia approvato, senza attribuire a RLS un isolamento non posseduto | CF-05 e CF-08, sottoinsieme sicurezza | 5% | PASS tecnico storico | Nodo 08 PASS: RLS/ACL su quattro tabelle e RPC nel perimetro attestato; service_role BYPASSRLS, Security Advisor non ripetuto dopo ultimo delta | Isolamento dei binding per istanza e release in M14 |
-| M10 | Rettifiche definitive riconducibili agli originali, retry idempotenti ove necessari e garanzie transazionali sui flussi composti effettivamente richiesti | CF-05; VF-08 residua | 9% | MANCANTE come funzione qualificata | Guardie M08 non equivalgono a rettifiche/atomicità | P1-03, P1-04, contratto dati e casi reali |
+| M10 | Rettifiche definitive riconducibili agli originali, retry idempotenti ove necessari e garanzie transazionali sui flussi composti effettivamente richiesti | CF-05; VF-08 residua | 9% | PARZIALE | T1 PASS per P1-03 nel perimetro R04–R10. Recupero verificato con UUID conservati | P1-04 e VF-08 residua. T2 inattiva, 0 punti acquisiti su 9 |
 | M11 | Home e consultazione dell'elenco NEW con navigazione e selettori di base operativi | CF-06, sottoinsieme consultazione | 3% | PASS storico | Smoke test manuale READ-ONLY dopo ultimo hardening: Home, NEW, projects/entities; non certifica WRITTEN o revisione strutturata | M12 per dettaglio persistito, M13 per proiezioni |
 | M12 | Revisione NEW capace di mostrare dati strutturati effettivamente persistibili, lacune e associazioni, con controllo umano coerente | CF-06 | 3% | PARZIALE | UI di conferma presente; corrispondenza completa preview/persistenza ancora da qualificare | Contratti dati M04/M06 e revisione NEW |
 | M13 | Proiezioni e aggregazioni corrette degli eventi validi per progetto, entità e periodo, con trattamento coerente dei movimenti e delle rettifiche | CF-07; VF-05, VF-07 | 8% | MANCANTE come funzione qualificata | Contratto analitico e query/report affidabili non attestati | P1-05, M06/M07/M10, definizione inclusione dei ledger state |
@@ -393,7 +403,7 @@ Nessuna release definitiva o istanza verticale è creata da questo allineamento.
 | P0-02 | Guardie lifecycle: nodo 07 PASS nel perimetro collaudato; nodo 08 PASS tecnico RLS/ACL | Riutilizzare le prove; nessuna riapertura automatica. Scritture dopo l'ultimo hardening non nuovamente collaudate |
 | P1-01 | FK minime qualificate e valori M06 controllati al passaggio NEW → WRITTEN. Residui da qualificare per flusso | Prima dei flussi che richiedono integrità referenziale o modificano/eliminano riferimenti; verificare dati esistenti e mantenere associazioni opzionali ove consentite |
 | P1-02 | Correlazione universale: candidato del contratto dati nodo 03 | Prima delle funzionalità multi-evento/multi-soggetto; decisione sul contratto e cardinalità necessarie |
-| P1-03 | Rettifiche definitive: candidato, non implementato | Prima di rettifiche post-conferma e relativa contabilità; dipende dal lifecycle e dal contratto approvato |
+| P1-03 | Rettifiche definitive qualificate nel perimetro M10/T1 | Conservare originale, versioni e movimenti collegati. Per i flussi dipendenti restano P1-04 e la verifica delle proiezioni P1-05 |
 | P1-04 | Idempotenza, concorrenza e atomicità non attestate come capacità universali | Prima dell'uso dei flussi reali/composti interessati; per rettifiche composte dipende da P1-03 |
 | P1-05 | Proiezione affidabile degli eventi effettivi da qualificare | Prima dei report/KPI dipendenti; richiede semantica del ledger e trattamento delle rettifiche |
 | P2 | Binding e compatibilità per installazione, release, replica, aggiornamenti, backup e ripristino | Dopo il completamento necessario del Core e prima della distribuzione definitiva; C1/C2 e compatibilità schema sono requisiti, non prove di implementazione |
@@ -2870,3 +2880,5 @@ v44 — 2026-12-20 — Recepiti pubblicazione T3 e PASS T4 nella fase A, nelle d
 v45 — 2026-12-21 — Accettata M05 per CF-03. Aggiornati tranche 04/14, dipendenze e matrice a 52/100 con 8 PASS su 15. Pesi invariati.
 
 v46 — 2026-12-26 — Registrata la tranche 05/14 e aggiornata la matrice a 9 PASS, 60 punti e 40 residui. Pesi e obiettivi invariati.
+
+v47 — 2026-12-29 — Aggiornate sequenza, matrice e dipendenze per T1. Conservati pesi e gate di M10/T2.

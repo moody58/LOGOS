@@ -1,11 +1,54 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v18
+Versione: v20
 
-DATA: 2026-12-26
+DATA: 2026-12-29
+
+## Prove M10
+
+**Supabase logos_template · `utvwefciuxtwoqvvcwel`.** Riscontri documentati nelle ricevute del 27–29 dicembre 2026. Nessuna nuova interrogazione per il consolidamento. [Contratti R04](05_LOGOS_Database_Schema.md#schema-m10) · [Flusso Classic](LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10)
+
+[Definizioni delle 13 funzioni interne e delle sette API](#definizioni-dal-catalogo-r04-d)
+
+| Lotto applicato una volta | Migrazione | Casi sintetici | Riscontro |
+| --- | --- | ---: | --- |
+| R04-A | `20261227200805 logos_m10_review_r04a` | 28/28 | Snapshot, decisione e ricevuta. Rifiuti su variazione di importo o sole coppie e rollback forzato dopo la transizione. |
+| R04-B | `20261227202323 logos_m10_revisions_r04b` | 53/53 | Versioni, cambi di periodo e ruolo, importi esatti, minuti, duplicati, cancellazione e ripristino dell’ultimo contenuto. |
+| R04-C | `20261227204042 logos_m10_refunds_r04c` | 60/60 | Parziali e totali, direzione, fonte e versione, eccedenze e incoerenze. Prova 59 con errore FK indotto fra approvazione e legame. |
+| R04-D | `20261228135915 logos_m10_retool_api_r04d` | 55/55 | Sette funzioni con ruolo applicativo, campi riservati, concorrenza logica e paginazione 25 + 3. Prova 10 fermata e corretta nella sola attesa da 22023 a P0001 per invalid_snapshot. Nessuna seconda applicazione. |
+
+**196/196 con rollback.** Nessun residuo delle fixture sintetiche nei controlli conclusivi. Restano le migrazioni. In R04-A la prima prova seriale e il percorso senza lock visibile non dimostravano sovrapposizione. A parte, le contese verificate per A/B/C/D hanno dato rispettivamente 1/2/3/3 risposte 55P03 senza effetti. Non sommare queste prove, simulazioni e UI ai 196 casi. Nessun collaudo scrivente simultaneo con due operatori.
+
+### Accessi osservati
+
+- R04-A limita il ruolo interno sulla tabella eventi alla lettura di 16 colonne e all’aggiornamento di status con due policy. `review_receipts` è privata tramite ACL, RLS disattivata. R04-B e C attestano RLS e policy SELECT/INSERT per `logos_m10_owner` su revisions, revision_pairs e refund_links. L’inserimento guidato passa da una funzione dedicata di proprietà T3. Nessun INSERT diretto su events per il ruolo M10.
+- R04-D documenta sette funzioni SECURITY DEFINER con search_path vuoto e owner `logos_m10_owner` NOLOGIN NOBYPASSRLS. USAGE API e sette EXECUTE senza delega per `logos_retool_t2`. Nessun accesso diretto agli interni M10 o UPDATE status per tale ruolo. BYPASSRLS preesistente del ruolo condiviso invariato. Nessuna identificazione univoca dell’operatore. Nessun accesso API per anon, authenticated o service_role. Il privilegio di service_role sulla precedente RPC resta distinto.
+- Il 28 dicembre alle 14:00:11 UTC la risorsa PostgreSQL `supabase_pg_t2` (`5f30c0db-ffe3-404c-b5ea-1ca6cbea3802`, production) ha verificato in lettura ruolo, READ COMMITTED, apertura mascherata, 17 attivi, zero annullati, dettaglio, pagina e richiesta ignota. Nessuna scrittura Retool in R04-D.
+
+### Dati persistenti R06
+
+**Escludere `M10R06E5AD` dalle analisi operative dei dati grezzi.** Nessuna pulizia autorizzata. Tra le 20:24 e le 20:39 UTC del 28 dicembre gli eventi sono passati da 285 a 288. Impronte invariate per eventi precedenti, anagrafiche e Operation. Due NEW dedicate e un rimborso generato. Inserimento diretto di partecipazione negato senza modifica ACL.
+
+- Incasso `e5adf624-320e-4079-8dff-2f2358a5ff28` WRITTEN originale 40,1234 €. CORRECT v1 a 42,1234 € con una partecipazione aggiunta e motivo nullo. CANCEL v2 finale.
+- Spesa `839de442-2be1-46df-9b71-846e6f42705e` WRITTEN di 12,1234 €, legata alla v1 dell’Incasso con ruolo ereditato. Il client aveva fermato 42,1235 € prima dell’invio. Residuo 30,0000 €, poi 42,1234 € dopo CANCEL, 30,0000 € dopo RESTORE, infine CANCEL v3 prima dell’annullamento della fonte. Zero attivi e due annullati per il tag.
+- Evento `d1747a81-40d9-4dfa-a615-e5087080230c` ERROR. Il primo conflitto sulla nota ha lasciato NEW senza ricevuta. Il riferimento `2343a98e-9ea9-442d-9d07-838a5bb0feb0` è stato riconciliato separatamente. R06.1 ha gestito il conflitto inverso e lo scarto definitivo da una nuova revisione.
+
+**Otto azioni UI riuscite, nove UUID distinti.** Tre ricevute di decisione inclusa quella interna al rimborso, cinque revisioni e un legame. Rilettura del 29 dicembre alle 05:43:35 UTC. In R09 il ruolo del connettore SQL non aveva EXECUTE su command_result. La risorsa dell’app ha ritrovato 9/9 richieste alle 12:15:12 UTC. R10 alle 12:57:45 UTC ha riscontrato per il solo tag gli stessi tre eventi e gli stessi nove UUID, senza attestare il resto del database.
+
+| Richiesta | Famiglia | Effetto | Destinatario |
+| --- | --- | --- | --- |
+| `2319002b-cef2-48c4-8fd5-7302f7679270` | review | WRITTEN | `e5adf624-320e-4079-8dff-2f2358a5ff28` |
+| `7621ae6d-1b61-4708-adb0-633c96aa74b5` | revision | CORRECT v1 | `e5adf624-320e-4079-8dff-2f2358a5ff28` |
+| `300fc24e-4c86-4eaf-8981-0a4b99f2fb7c` | review | WRITTEN | `839de442-2be1-46df-9b71-846e6f42705e` |
+| `b438010a-e2a2-4889-b996-e0b5459e9472` | refund | REFUND da v1 | `e5adf624-320e-4079-8dff-2f2358a5ff28` |
+| `cc7d3d36-a1c8-4e59-98bb-12bf6a33c023` | revision | CANCEL v1 | `839de442-2be1-46df-9b71-846e6f42705e` |
+| `e23ff6d5-54be-4608-baeb-720f6495fd91` | revision | RESTORE v2 | `839de442-2be1-46df-9b71-846e6f42705e` |
+| `8284a666-7754-4bea-a04c-7f840f194273` | revision | CANCEL v3 | `839de442-2be1-46df-9b71-846e6f42705e` |
+| `2010b4fe-cb2f-41fd-b41b-35da0c5a3f84` | revision | CANCEL v2 | `e5adf624-320e-4079-8dff-2f2358a5ff28` |
+| `e2e78444-60ff-498c-9e6e-7c7bc7c10cf9` | review | ERROR | `d1747a81-40d9-4dfa-a615-e5087080230c` |
 
 ## Prove M06
 
-**Supabase logos_template** `utvwefciuxtwoqvvcwel`. Evidenze trasferite al 26 dicembre 2026. Migrazione R05 già applicata. Il [contratto della guardia](05_LOGOS_Database_Schema.md#guardia-m06) riguarda solo NEW → WRITTEN. La RPC di stato resta per UUID. Non protegge atomicamente la versione revisionata.
+**Supabase logos_template** `utvwefciuxtwoqvvcwel`. Evidenze trasferite al 26 dicembre 2026. Migrazione R05 già applicata. Il [contratto della guardia](05_LOGOS_Database_Schema.md#guardia-m06) riguarda solo NEW → WRITTEN. La RPC storica di stato opera per UUID. Non protegge atomicamente la versione revisionata.
 
 | Prova | Riscontro | Persistenza |
 | --- | --- | --- |
@@ -660,7 +703,7 @@ Questo documento è fonte canonica per:
 - runtime Supabase reale LOGOS as-is
 - comportamento Supabase effettivo
 - ruolo di Supabase come persistenza con protezioni lifecycle e accesso
-- schema public per le relazioni di base e schema privato logos_t3 per le partecipazioni
+- schemi public per le relazioni di base, logos_t3 per le partecipazioni, logos_m10 per il ledger e logos_m10_api per Classic
 - tabelle realmente presenti:
   - events
   - projects
@@ -668,10 +711,11 @@ Questo documento è fonte canonica per:
   - system_logs
   - operations
 - logos_t3 con catalogo, tre relazioni di partecipazione, vista interna e funzioni dedicate
+- logos_m10 per decisioni, revisioni e rimborsi e logos_m10_api per Classic
 - struttura reale delle tabelle Supabase
 - vincoli realmente presenti / assenti
 - RPC realmente presenti
-- update_event_status come RPC di status
+- update_event_status come RPC storica e finish_review nel percorso M10 della Draft
 - assenza di parsing/matching DB; protezioni lifecycle e accesso attive
 - assenza di parsing lato Supabase
 - assenza di normalization lato Supabase
@@ -720,7 +764,7 @@ PostgreSQL / Supabase
 
 Schema:
 
-public per le relazioni di base, logos_t3 per le partecipazioni
+`public` per le relazioni di base, `logos_t3` per le partecipazioni, `logos_m10` per le decisioni, le revisioni e i rimborsi. La Draft accede a M10 mediante le sette funzioni di `logos_m10_api`.
 
 Ruolo:
 
@@ -729,9 +773,9 @@ Ruolo:
 - update eventi
 - update status
 - validazione lifecycle tramite trigger, senza interpretazione semantica completa
-- RPC di status e guardie lifecycle, con ACL/RLS
+- guardie lifecycle con ACL e RLS secondo l’oggetto. La RPC storica resta separata dalle decisioni M10
 
-Pattern architetturale:
+Percorso ordinario di salvataggio del NEW
 
 INPUT  
 → Retool JS  
@@ -747,6 +791,8 @@ INPUT
 → `button_input_confirm` delega `begin` a `confirm_event`  
 → scrittura REST ordinaria o query PostgreSQL T2/T3 secondo il ramo
 → Supabase  
+
+Per la decisione sul NEW e le operazioni sui definitivi, Classic usa PostgreSQL tramite `supabase_pg_t2`. Per lo storico degli scarti la Draft usa una GET REST distinta. [Contratto M10](05_LOGOS_Database_Schema.md#schema-m10)
 
 ---
 
@@ -769,8 +815,8 @@ Supabase NON esegue:
 - feedback_summary
 - creazione automatica project/entity
 - distinzione autonoma tra evento ordinario e comando puro
-- direction/economic logic
-- decisioni spesa/incasso
+- interpretazione della direzione economica dal testo libero
+- scelta autonoma tra spesa e incasso per l’input ordinario. La direzione opposta del rimborso guidato deriva invece dalla fonte
 - deduplicazione
 - KPI
 
@@ -785,6 +831,9 @@ CORE:
 - entities
 - operations (installata con R03, esposizione REST bloccata nell'ultima verifica storica)
 - partecipazioni T3 via funzioni PostgreSQL dedicate, fuori dal catalogo REST ordinario
+- `logos_m10.review_receipts` per le decisioni sulle bozze
+- `logos_m10.revisions` e `logos_m10.revision_pairs` per le versioni e le coppie per versione
+- `logos_m10.refund_links` per origine, versione di origine e movimento collegato
 
 SUPPORT:
 
@@ -988,7 +1037,7 @@ Campi non utilizzati o non consolidati:
 
 Nota:
 
-amount/unit/date/type/project_id/entity_id sono determinati lato Retool.
+Nell’input ordinario amount/unit/date/type/project_id/entity_id sono determinati lato Retool. Per il rimborso M10 il database determina tipo opposto e unità euro.
 
 Supabase non normalizza,
 non classifica,
@@ -1172,7 +1221,7 @@ type
 Vincoli applicativi:
 
 editing consentito solo su eventi NEW
-eventi WRITTEN / ERROR non modificabili da UI
+nessun edit diretto della riga WRITTEN o ERROR. Nella Draft i WRITTEN si rettificano tramite revisioni. Lo scarto ERROR rimane definitivo
 
 Nota:
 
@@ -1579,7 +1628,7 @@ nessun inserimento operativo rilevante
 nessuna integrazione con Retool
 non usata per versioning modifiche
 non usata per audit trail update_event
-RPC: update_event_status
+RPC STORICA · update_event_status
 
 ⚠ NOTA
 
@@ -1657,8 +1706,8 @@ evento NEW
 Flusso processing:
 
 NEW
-→ update_written / update_error
-→ WRITTEN / ERROR
+→ open_review e finish_review nella Draft M10 con verifica tramite command_result e rilettura
+→ WRITTEN oppure ERROR definitivo. L’annullamento di un WRITTEN cambia l’efficacia mediante una revisione, senza convertirlo in ERROR
 
 Il database:
 
@@ -1666,9 +1715,9 @@ non interpreta dati
 non interpreta semanticamente i dati; verifica i riferimenti project/entity tramite FK e valida il lifecycle tramite trigger
 non corregge dati
 non normalizza dati
-non gestisce lifecycle avanzato
-non versiona modifiche
-non decide type
+gestisce le decisioni, lo storico e i legami dei rimborsi M10
+versiona i WRITTEN tramite revisioni separate, senza storico generale dei NEW
+riceve il tipo ordinario e determina quello opposto per il rimborso guidato
 non decide project/entity
 non risolve ambiguità
 non propone project/entity
@@ -1696,7 +1745,7 @@ riceve il tipo risolto dal risultato m06 dopo la scelta contestuale
 riceve project_id/entity_id risolti dal coordinatore Retool
 può correlarsi a operations.id tramite reference_id nullable
 modificabile in stato NEW, con guardia database oltre al frontend
-privo di storico revisioni
+originali conservati in events, revisioni separate in logos_m10
 
 projects:
 
@@ -1734,8 +1783,650 @@ inattivo
 
 RPC NEL CATALOGO POSTGRESQL E VISIBILITÀ DATA API
 
-- `update_event_status` resta la RPC di stato. Per il contenuto del NEW si usa T3.
+- `update_event_status` resta nel catalogo. Per la decisione sui NEW la Draft usa PostgreSQL e `logos_m10_api.finish_review`. Per modifiche di contenuto resta T3.
 - `logos_t2_start_operation` e `logos_t2_set_event_reference` risultano installate con R03. Entrambe erano assenti dall'ultima discovery qualificata della Data API del 1° dicembre. Sono poi state invocate via PostgreSQL attraverso il ruolo dedicato nella Draft e verificate nell’UAT desktop. [Firme e privilegi](#inventario-postgresql-r03) · [Esito REST storico](#impedimento-storico-della-data-api)
+
+## Funzioni PostgreSQL M10
+
+### Definizioni dal catalogo R04-D
+
+Trascrizione documentale delle 13 funzioni interne e delle sette API dal campo `catalogo.dopo.preimage` della ricevuta R04-D. La fonte registra le definizioni PostgreSQL. I blocchi non ricostruiscono gli script di migrazione con DDL, ACL e controlli e non sono una procedura da eseguire.
+
+<details><summary><code>logos_m10.review_snapshot</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.review_snapshot(p_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+ SET "DateStyle" TO 'ISO, YMD'
+AS $function$
+SELECT jsonb_build_object(
+ 'snapshot_format',1,'id',e.id,'status',e.status,'raw_input',e.raw_input,'type',e.type,
+ 'amount_exact',e.amount::text,'unit',e.unit,'event_date',e.event_date,
+ 'project_id',e.project_id,'entity_id',e.entity_id,'reference_id',e.reference_id,
+ 'notes',e.notes,'source',e.source,'payment_method',e.payment_method,
+ 'payload_text',e.payload::text,'updated_at',e.updated_at,'created_at',e.created_at,
+ 'pairs',(SELECT coalesce(jsonb_agg(jsonb_build_array(r.entity_id,r.role_code)
+         ORDER BY r.entity_id,r.role_code COLLATE pg_catalog."C"),'[]'::jsonb)
+         FROM logos_t3.read_roles('event',e.id) r))
+FROM public.events e WHERE e.id=p_id
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.review_transition</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.review_transition(p_request uuid, p_id uuid, p_status text, p_seen jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET lock_timeout TO '3s'
+ SET "TimeZone" TO 'UTC'
+AS $function$
+DECLARE
+ v_changed uuid; v_now jsonb; v_log logos_m10.review_receipts%ROWTYPE;
+BEGIN
+ IF current_setting('transaction_isolation') <> 'read committed'
+ OR p_request IS NULL OR p_id IS NULL OR p_status IS NULL
+ OR p_status NOT IN ('WRITTEN','ERROR') OR jsonb_typeof(p_seen) IS DISTINCT FROM 'object'
+ OR p_seen->'snapshot_format' IS DISTINCT FROM '1'::jsonb OR p_seen->>'status' IS DISTINCT FROM 'NEW' OR p_seen->>'id' IS DISTINCT FROM p_id::text
+ THEN RAISE EXCEPTION 'LOGOS_M10: invalid_request' USING ERRCODE='22023'; END IF;
+ IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:req:'||p_request::text,0))
+ THEN RAISE EXCEPTION 'LOGOS_M10: busy' USING ERRCODE='55P03'; END IF;
+ PERFORM 1 FROM public.events WHERE id=p_id FOR NO KEY UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'LOGOS_M10: missing'; END IF;
+ v_now:=logos_m10.review_snapshot(p_id);
+ IF v_now IS NULL THEN RAISE EXCEPTION 'LOGOS_M10: missing_snapshot'; END IF;
+ SELECT * INTO v_log FROM logos_m10.review_receipts WHERE request_id=p_request;
+ IF FOUND THEN
+   IF v_log.snapshot_format<>1 OR v_log.event_id IS DISTINCT FROM p_id OR v_log.outcome IS DISTINCT FROM p_status
+      OR v_now IS DISTINCT FROM (p_seen||jsonb_build_object('status',p_status))
+   THEN RAISE EXCEPTION 'LOGOS_M10: request_collision'; END IF;
+   RETURN to_jsonb(v_log);
+ END IF;
+ IF v_now IS DISTINCT FROM p_seen THEN RAISE EXCEPTION 'LOGOS_M10: review_changed'; END IF;
+ UPDATE public.events SET status=p_status WHERE id=p_id AND status='NEW' RETURNING id INTO STRICT v_changed;
+ v_now:=logos_m10.review_snapshot(p_id);
+ IF v_changed IS DISTINCT FROM p_id OR v_now IS DISTINCT FROM (p_seen||jsonb_build_object('status',p_status))
+ THEN RAISE EXCEPTION 'LOGOS_M10: transition_mismatch'; END IF;
+ INSERT INTO logos_m10.review_receipts(request_id,event_id,outcome)
+ VALUES (p_request,p_id,p_status) RETURNING * INTO v_log;
+ RETURN to_jsonb(v_log);
+END
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.review_result</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.review_result(p_request uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+AS $function$ SELECT to_jsonb(r) FROM logos_m10.review_receipts r WHERE r.request_id=p_request $function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.reject_edit</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.reject_edit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN RAISE EXCEPTION 'LOGOS_M10B: immutable' USING ERRCODE='23514'; END
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.check_event_additions</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.check_event_additions(p_delta jsonb)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$ SELECT logos_t3.check_roles('event',p_delta) $function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.fact_state</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.fact_state(p_root uuid, p_include_cancelled boolean DEFAULT false)
+ RETURNS TABLE(root_id uuid, head_rev integer, content_rev integer, active boolean, recorded_at timestamp with time zone, reference_id uuid, original_input text, raw_input text, type text, amount numeric, unit text, event_date date, project_id uuid, entity_id uuid, pairs jsonb, contribution text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+WITH chosen AS (
+ SELECT e.id AS root_id,coalesce(h.rev,0) AS head_rev,coalesce(c.rev,0) AS content_rev,
+        (h.action IS DISTINCT FROM 'CANCEL') AS active,h.recorded_at,
+        e.reference_id,e.raw_input AS original_input,
+        CASE WHEN c.rev IS NULL THEN e.raw_input ELSE c.raw_input END AS raw_input,
+        CASE WHEN c.rev IS NULL THEN e.type ELSE c.type END AS type,
+        CASE WHEN c.rev IS NULL THEN e.amount ELSE c.amount END AS amount,
+        CASE WHEN c.rev IS NULL THEN e.unit ELSE c.unit END AS unit,
+        CASE WHEN c.rev IS NULL THEN e.event_date ELSE c.event_date END AS event_date,
+        CASE WHEN c.rev IS NULL THEN e.project_id ELSE c.project_id END AS project_id,
+        CASE WHEN c.rev IS NULL THEN e.entity_id ELSE c.entity_id END AS entity_id,
+        CASE WHEN c.rev IS NULL THEN
+         (SELECT jsonb_agg(jsonb_build_object('entity_id',r.entity_id,'role_code',r.role_code)
+            ORDER BY r.entity_id,r.role_code COLLATE pg_catalog."C") FROM logos_t3.read_roles('event',e.id) r)
+        ELSE
+         (SELECT jsonb_agg(jsonb_build_object('entity_id',r.entity_id,'role_code',r.role_code)
+            ORDER BY r.entity_id,r.role_code COLLATE pg_catalog."C") FROM logos_m10.revision_pairs r WHERE r.root_id=e.id AND r.rev=c.rev)
+        END AS role_pairs
+ FROM public.events e
+ LEFT JOIN LATERAL (SELECT r.rev,r.action,r.recorded_at FROM logos_m10.revisions r WHERE r.root_id=e.id ORDER BY r.rev DESC LIMIT 1) h ON true
+ LEFT JOIN LATERAL (SELECT r.* FROM logos_m10.revisions r WHERE r.root_id=e.id AND r.action='CORRECT' ORDER BY r.rev DESC LIMIT 1) c ON true
+ WHERE e.status='WRITTEN' AND (p_root IS NULL OR e.id=p_root)
+   AND e.id<>'9ca4c09f-0056-495e-920a-ee17e2b4f020'::uuid
+)
+SELECT s.root_id,s.head_rev,s.content_rev,s.active,s.recorded_at,s.reference_id,s.original_input,
+ s.raw_input,s.type,s.amount,s.unit,s.event_date,s.project_id,s.entity_id,coalesce(s.role_pairs,'[]'::jsonb),
+ CASE WHEN NOT s.active THEN 'cancelled'
+      WHEN s.type='Evento' THEN 'informational'
+      WHEN s.amount>0 AND s.amount<'Infinity'::numeric AND s.type IN ('Incasso','Spesa') AND s.unit='euro' AND s.amount=trunc(s.amount,4) THEN 'money'
+      WHEN s.amount>0 AND s.amount<'Infinity'::numeric AND s.type='Tempo' AND s.unit='minuti' AND s.amount=trunc(s.amount) THEN 'duration'
+      ELSE 'unclassified' END
+FROM chosen s WHERE s.active OR p_include_cancelled IS TRUE
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.revision_result</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.revision_result(p_request uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+AS $function$
+ SELECT jsonb_build_object('request_id',r.request_id,'root_id',r.root_id,'rev',r.rev,'action',r.action,'recorded_at',r.recorded_at)
+ FROM logos_m10.revisions r WHERE r.request_id=p_request
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.revise</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.revise(p_request uuid, p_root uuid, p_expected integer, p_action text, p_patch jsonb, p_reason text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET lock_timeout TO '3s'
+ SET "TimeZone" TO 'UTC'
+ SET "DateStyle" TO 'ISO, YMD'
+AS $function$
+DECLARE
+ v_old logos_m10.revisions%ROWTYPE;
+ v_curr record; v_next record; v_fields record;
+ v_reason text:=nullif(btrim(p_reason),'');
+ v_patch jsonb:=p_patch;
+ v_data jsonb; v_pairs jsonb; v_added jsonb; v_rev int;
+BEGIN
+ IF current_setting('transaction_isolation')<>'read committed' OR p_request IS NULL OR p_root IS NULL
+ OR p_expected IS NULL OR p_expected<0 OR p_action IS NULL OR p_action NOT IN ('CORRECT','CANCEL','RESTORE')
+ OR jsonb_typeof(v_patch) IS DISTINCT FROM 'object'
+ OR (p_action='CORRECT')<>(v_patch<>'{}'::jsonb)
+ OR v_patch-ARRAY['raw_input','type','amount','unit','event_date','project_id','entity_id','pairs']<>'{}'::jsonb
+ THEN RAISE EXCEPTION 'LOGOS_M10B: invalid_request' USING ERRCODE='22023'; END IF;
+ IF v_patch ? 'pairs' THEN
+  v_patch:=jsonb_set(v_patch,'{pairs}',logos_t3.pairs(v_patch->'pairs'));
+ END IF;
+ IF v_patch ? 'amount' AND v_patch->'amount'<>'null'::jsonb THEN
+  IF jsonb_typeof(v_patch->'amount')<>'string' OR (v_patch->>'amount') COLLATE pg_catalog."C" !~ '^[0-9]+([.][0-9]+)?$'
+  THEN RAISE EXCEPTION 'LOGOS_M10B: exact_decimal_required' USING ERRCODE='22023'; END IF;
+  v_patch:=jsonb_set(v_patch,'{amount}',to_jsonb((v_patch->>'amount')::numeric));
+ END IF;
+ IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:req:'||p_request::text,0))
+ THEN RAISE EXCEPTION 'LOGOS_M10B: busy' USING ERRCODE='55P03'; END IF;
+ SELECT * INTO v_old FROM logos_m10.revisions WHERE request_id=p_request;
+ IF FOUND THEN
+  IF v_old.root_id<>p_root OR v_old.rev-1<>p_expected OR v_old.action<>p_action OR v_old.patch<>v_patch
+   OR v_old.reason IS DISTINCT FROM v_reason
+  THEN RAISE EXCEPTION 'LOGOS_M10B: request_collision'; END IF;
+  RETURN logos_m10.revision_result(p_request);
+ END IF;
+ IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:root:'||p_root::text,0))
+ THEN RAISE EXCEPTION 'LOGOS_M10B: busy' USING ERRCODE='55P03'; END IF;
+ SELECT * INTO v_curr FROM logos_m10.fact_state(p_root,true);
+ IF NOT FOUND THEN RAISE EXCEPTION 'LOGOS_M10B: ineligible'; END IF;
+ IF v_curr.head_rev<>p_expected THEN RAISE EXCEPTION 'LOGOS_M10B: review_changed'; END IF;
+ IF v_curr.active=(p_action='RESTORE') THEN RAISE EXCEPTION 'LOGOS_M10B: wrong_action'; END IF;
+ v_rev:=p_expected+1;
+ IF p_action='CORRECT' THEN
+  v_pairs:=coalesce(v_patch->'pairs',v_curr.pairs);
+  v_data:=jsonb_build_object('raw_input',v_curr.raw_input,'type',v_curr.type,'amount',v_curr.amount,'unit',v_curr.unit,
+    'event_date',v_curr.event_date,'project_id',v_curr.project_id,'entity_id',v_curr.entity_id,'reference_id',v_curr.reference_id)
+    || (v_patch-'pairs');
+  SELECT f.* INTO STRICT v_fields FROM logos_t3.parse_event(v_data) f;
+  IF ROW(v_fields.raw_input,v_fields.type,v_fields.amount,v_fields.unit,v_fields.event_date,v_fields.project_id,v_fields.entity_id,v_pairs)
+   IS NOT DISTINCT FROM ROW(v_curr.raw_input,v_curr.type,v_curr.amount,v_curr.unit,v_curr.event_date,v_curr.project_id,v_curr.entity_id,v_curr.pairs)
+   THEN RAISE EXCEPTION 'LOGOS_M10B: unchanged'; END IF;
+  SELECT coalesce(jsonb_agg(x.item),'[]'::jsonb) INTO v_added FROM jsonb_array_elements(v_pairs) x(item)
+    WHERE NOT (v_curr.pairs @> jsonb_build_array(x.item));
+  PERFORM logos_m10.check_event_additions(v_added);
+  INSERT INTO logos_m10.revisions(root_id,rev,request_id,action,reason,patch,raw_input,type,amount,unit,event_date,project_id,entity_id)
+   VALUES(p_root,v_rev,p_request,p_action,v_reason,v_patch,v_fields.raw_input,v_fields.type,v_fields.amount,v_fields.unit,
+     v_fields.event_date,v_fields.project_id,v_fields.entity_id);
+  INSERT INTO logos_m10.revision_pairs(root_id,rev,entity_id,role_code)
+   SELECT p_root,v_rev,d.entity_id,d.role_code FROM jsonb_to_recordset(v_pairs) d(entity_id uuid,role_code text);
+ ELSE
+  INSERT INTO logos_m10.revisions(root_id,rev,request_id,action,reason,patch)
+   VALUES(p_root,v_rev,p_request,p_action,v_reason,v_patch);
+ END IF;
+ SELECT * INTO STRICT v_next FROM logos_m10.fact_state(p_root,true);
+ IF v_next.head_rev<>v_rev OR v_next.active<>(p_action<>'CANCEL')
+ OR v_next.reference_id IS DISTINCT FROM v_curr.reference_id
+ OR v_next.content_rev<>(CASE WHEN p_action='CORRECT' THEN v_rev ELSE v_curr.content_rev END)
+ OR v_next.pairs IS DISTINCT FROM coalesce(v_pairs,v_curr.pairs)
+ THEN RAISE EXCEPTION 'LOGOS_M10B: mismatch'; END IF;
+ IF p_action='CORRECT' THEN
+  IF ROW(v_next.raw_input,v_next.type,v_next.amount,v_next.unit,v_next.event_date,v_next.project_id,v_next.entity_id)
+    IS DISTINCT FROM ROW(v_fields.raw_input,v_fields.type,v_fields.amount,v_fields.unit,v_fields.event_date,v_fields.project_id,v_fields.entity_id)
+  THEN RAISE EXCEPTION 'LOGOS_M10B: content_mismatch'; END IF;
+ ELSE
+  IF ROW(v_next.raw_input,v_next.type,v_next.amount,v_next.unit,v_next.event_date,v_next.project_id,v_next.entity_id)
+    IS DISTINCT FROM ROW(v_curr.raw_input,v_curr.type,v_curr.amount,v_curr.unit,v_curr.event_date,v_curr.project_id,v_curr.entity_id)
+  THEN RAISE EXCEPTION 'LOGOS_M10B: restore_mismatch'; END IF;
+ END IF;
+ RETURN logos_m10.revision_result(p_request);
+END
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.fact_history</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.fact_history(p_root uuid)
+ RETURNS TABLE(rev integer, request_id uuid, action text, recorded_at timestamp with time zone, reason text, changes jsonb)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+ SELECT r.rev,r.request_id,r.action,r.recorded_at,r.reason,
+ CASE WHEN jsonb_typeof(r.patch->'amount')='number' THEN jsonb_set(r.patch,'{amount}',to_jsonb(r.patch->>'amount')) ELSE r.patch END
+ FROM logos_m10.revisions r WHERE r.root_id=p_root ORDER BY r.rev
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.refund_insert_new</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.refund_insert_new(p_event jsonb, p_pairs jsonb)
+ RETURNS uuid
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+ SELECT s.event_id FROM logos_t3.save_event(NULL,NULL,p_event,false,'[]'::jsonb,p_pairs,NULL) s
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.refund_result</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.refund_result(p_request uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+AS $function$
+ SELECT jsonb_build_object('request_id',l.request_id,'source_id',l.source_id,'source_rev',l.source_rev,
+    'refund_id',l.refund_id,'review_request_id',a.request_id,'recorded_at',l.recorded_at)
+ FROM logos_m10.refund_links l JOIN logos_m10.review_receipts a ON a.event_id=l.refund_id
+ WHERE l.request_id=p_request AND a.outcome='WRITTEN'
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.refund_state</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.refund_state(p_event uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET "DateStyle" TO 'ISO, YMD'
+AS $function$
+WITH target AS (
+ SELECT coalesce((SELECT r.source_id FROM logos_m10.refund_links r WHERE r.refund_id=p_event),p_event) AS id
+), src AS (
+ SELECT e.* FROM target t CROSS JOIN LATERAL logos_m10.fact_state(t.id,true) e WHERE t.id IS NOT NULL AND e.root_id=t.id
+), children AS (
+ SELECT l.refund_id,l.source_rev,c.head_rev,c.active,c.event_date,c.type,c.amount,
+  (s.active AND s.contribution='money' AND c.contribution='money' AND ((s.type='Incasso' AND c.type='Spesa') OR (s.type='Spesa' AND c.type='Incasso'))
+   AND c.reference_id IS NOT DISTINCT FROM s.reference_id
+   AND (s.event_date IS NULL OR c.event_date IS NULL OR c.event_date>=s.event_date)) IS TRUE AS valid
+ FROM src s JOIN logos_m10.refund_links l ON l.source_id=s.root_id
+ LEFT JOIN LATERAL logos_m10.fact_state(l.refund_id,true) c ON true
+), totals AS (
+ SELECT coalesce(sum(amount) FILTER (WHERE active AND valid),0) AS used,
+  coalesce(bool_or(head_rev IS NULL OR (active AND NOT valid)),false) AS conflict,
+  coalesce(bool_or(active AND event_date IS NULL),false) AS undated,
+  coalesce(jsonb_agg(jsonb_build_array(refund_id,head_rev) ORDER BY refund_id),'[]'::jsonb) AS versions,
+  coalesce(jsonb_agg(jsonb_build_object('id',refund_id,'source_rev',source_rev,'rev',head_rev,'active',active,
+    'amount',amount::text,'type',type,'date',event_date,'consistent',CASE WHEN active THEN valid END) ORDER BY refund_id),'[]'::jsonb) AS items
+ FROM children
+), context AS (
+ SELECT s.*,t.*,
+  CASE WHEN NOT s.active THEN 'cancelled'
+       WHEN s.contribution<>'money' THEN 'ineligible'
+       WHEN t.conflict THEN 'inconsistent'
+       WHEN t.used>s.amount THEN 'excess'
+       WHEN t.used=s.amount THEN 'full'
+       ELSE 'available' END AS state
+ FROM src s CROSS JOIN totals t
+)
+SELECT jsonb_build_object(
+ 'seen',jsonb_build_object('format',1,'source_id',x.root_id,'source_rev',x.head_rev,'children',x.versions),
+ 'source_id',x.root_id,'source_rev',x.head_rev,'type',x.type,'amount',x.amount::text,'event_date',x.event_date,
+ 'project_id',x.project_id,'entity_id',x.entity_id,'operation_id',x.reference_id,'pairs',x.pairs,
+ 'state',x.state,'refunded',CASE WHEN x.state IN ('available','full','excess') THEN x.used::text END,
+ 'remaining',CASE WHEN x.state IN ('available','full') THEN (x.amount-x.used)::text END,
+ 'excess',CASE WHEN x.state='excess' THEN (x.used-x.amount)::text END,
+ 'chronology_incomplete',x.undated OR x.event_date IS NULL,'items',x.items)
+FROM context x
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10.record_refund</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10.record_refund(p_request uuid, p_source uuid, p_seen jsonb, p_input jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET lock_timeout TO '3s'
+ SET "TimeZone" TO 'UTC'
+ SET "DateStyle" TO 'ISO, YMD'
+AS $function$
+DECLARE
+ v_keys text[]:=ARRAY['raw_input','amount','event_date','project_id','entity_id','pairs'];
+ v_command jsonb; v_pairs jsonb; v_prev logos_m10.refund_links%ROWTYPE;
+ v_state jsonb; v_amount numeric; v_type text; v_event jsonb; v_fields record;
+ v_id uuid; v_child uuid; v_seen jsonb; v_review uuid; v_ack jsonb; v_after jsonb; v_result jsonb;
+BEGIN
+ IF current_setting('transaction_isolation')<>'read committed' OR p_request IS NULL OR p_source IS NULL
+ OR jsonb_typeof(p_seen) IS DISTINCT FROM 'object' OR jsonb_typeof(p_input) IS DISTINCT FROM 'object'
+ OR NOT (p_input ?& v_keys) OR p_input-v_keys<>'{}'::jsonb
+ OR jsonb_typeof(p_input->'amount') IS DISTINCT FROM 'string'
+ OR (p_input->>'amount') COLLATE pg_catalog."C" !~ '^[0-9]+([.][0-9]+)?$'
+ THEN RAISE EXCEPTION 'LOGOS_M10C: invalid_request' USING ERRCODE='22023'; END IF;
+ v_amount:=(p_input->>'amount')::numeric;
+ v_pairs:=logos_t3.pairs(p_input->'pairs');
+ v_command:=jsonb_build_object('seen',p_seen,'input',jsonb_set(p_input,'{pairs}',v_pairs));
+ IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:req:'||p_request::text,0))
+ THEN RAISE EXCEPTION 'LOGOS_M10C: busy' USING ERRCODE='55P03'; END IF;
+ SELECT * INTO v_prev FROM logos_m10.refund_links WHERE request_id=p_request;
+ IF FOUND THEN
+  IF v_prev.source_id<>p_source OR v_prev.command<>v_command THEN RAISE EXCEPTION 'LOGOS_M10C: request_collision'; END IF;
+  v_result:=logos_m10.refund_result(p_request);
+  IF v_result IS NULL THEN RAISE EXCEPTION 'LOGOS_M10C: missing_receipt'; END IF;
+  RETURN v_result;
+ END IF;
+ IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:root:'||p_source::text,0))
+ THEN RAISE EXCEPTION 'LOGOS_M10C: busy' USING ERRCODE='55P03'; END IF;
+ IF EXISTS(SELECT FROM logos_m10.refund_links WHERE refund_id=p_source)
+ THEN RAISE EXCEPTION 'LOGOS_M10C: nested'; END IF;
+ FOR v_child IN SELECT refund_id FROM logos_m10.refund_links WHERE source_id=p_source ORDER BY refund_id LOOP
+  IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:root:'||v_child::text,0))
+  THEN RAISE EXCEPTION 'LOGOS_M10C: busy' USING ERRCODE='55P03'; END IF;
+ END LOOP;
+ v_state:=logos_m10.refund_state(p_source);
+ IF v_state IS NULL OR (v_state->>'source_id')::uuid IS DISTINCT FROM p_source
+ THEN RAISE EXCEPTION 'LOGOS_M10C: ineligible'; END IF;
+ IF v_state->'seen' IS DISTINCT FROM p_seen THEN RAISE EXCEPTION 'LOGOS_M10C: review_changed'; END IF;
+ IF v_state->>'state' IS DISTINCT FROM 'available' THEN RAISE EXCEPTION 'LOGOS_M10C: unavailable'; END IF;
+ IF v_amount>(v_state->>'remaining')::numeric THEN RAISE EXCEPTION 'LOGOS_M10C: exceeds_remaining'; END IF;
+ v_type:=CASE v_state->>'type' WHEN 'Incasso' THEN 'Spesa' WHEN 'Spesa' THEN 'Incasso' END;
+ v_event:=(p_input-'pairs') || jsonb_build_object('type',v_type,'unit','euro','amount',v_amount,'reference_id',v_state->'operation_id');
+ SELECT f.* INTO STRICT v_fields FROM logos_t3.parse_event(v_event) f;
+ IF v_fields.event_date<(v_state->>'event_date')::date THEN RAISE EXCEPTION 'LOGOS_M10C: before_source'; END IF;
+ v_id:=logos_m10.refund_insert_new(v_event,v_pairs);
+ v_seen:=logos_m10.review_snapshot(v_id);
+ IF v_id IS NULL OR v_seen IS NULL OR v_seen->>'status' IS DISTINCT FROM 'NEW'
+ OR (v_seen->>'id')::uuid IS DISTINCT FROM v_id
+ OR ROW(v_seen->>'raw_input',v_seen->>'type',(v_seen->>'amount_exact')::numeric,v_seen->>'unit',
+    (v_seen->>'event_date')::date,(v_seen->>'project_id')::uuid,(v_seen->>'entity_id')::uuid,(v_seen->>'reference_id')::uuid)
+ IS DISTINCT FROM ROW(v_fields.raw_input,v_type,v_amount,'euro'::text,v_fields.event_date,v_fields.project_id,v_fields.entity_id,v_fields.reference_id)
+ OR v_seen->'pairs' IS DISTINCT FROM (SELECT coalesce(jsonb_agg(jsonb_build_array(j->'entity_id',j->'role_code') ORDER BY i),'[]'::jsonb)
+    FROM jsonb_array_elements(v_pairs) WITH ORDINALITY t(j,i))
+ THEN RAISE EXCEPTION 'LOGOS_M10C: draft_mismatch'; END IF;
+ v_review:=gen_random_uuid();
+ v_ack:=logos_m10.review_transition(v_review,v_id,'WRITTEN',v_seen);
+ IF (v_ack->>'event_id')::uuid IS DISTINCT FROM v_id OR (v_ack->>'request_id')::uuid IS DISTINCT FROM v_review
+ OR v_ack->>'outcome' IS DISTINCT FROM 'WRITTEN'
+ THEN RAISE EXCEPTION 'LOGOS_M10C: review_mismatch'; END IF;
+ INSERT INTO logos_m10.refund_links(request_id,source_id,source_rev,refund_id,command)
+ VALUES(p_request,p_source,(v_state->>'source_rev')::integer,v_id,v_command);
+ v_after:=logos_m10.refund_state(v_id);
+ v_result:=logos_m10.refund_result(p_request);
+ IF v_after IS NULL OR (v_after->>'source_id')::uuid IS DISTINCT FROM p_source
+ OR (v_after->>'remaining')::numeric IS DISTINCT FROM (v_state->>'remaining')::numeric-v_amount
+ OR v_result IS NULL OR (v_result->>'refund_id')::uuid IS DISTINCT FROM v_id
+ OR (v_result->>'review_request_id')::uuid IS DISTINCT FROM v_review
+ THEN RAISE EXCEPTION 'LOGOS_M10C: result_mismatch'; END IF;
+ RETURN v_result;
+END
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10_api.open_review</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10_api.open_review(p_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+ SELECT (s-ARRAY['payload_text','source','payment_method','notes']) || jsonb_build_object('aux_digest',encode(sha256(convert_to((jsonb_build_object('payload_text',s->'payload_text','source',s->'source','payment_method',s->'payment_method','notes',s->'notes'))::text,'UTF8')),'hex'))
+ FROM (SELECT logos_m10.review_snapshot(p_id) AS s OFFSET 0) r WHERE s->>'status'='NEW'
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10_api.fact_detail</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10_api.fact_detail(p_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+ SET "DateStyle" TO 'ISO, YMD'
+AS $function$
+ SELECT jsonb_build_object(
+ 'current',to_jsonb(f)||jsonb_build_object('amount',f.amount::text),
+ 'original',logos_m10.review_snapshot(f.root_id)-ARRAY['payload_text','source','payment_method','notes'],
+ 'history',(SELECT coalesce(jsonb_agg(to_jsonb(h) ORDER BY h.rev),'[]'::jsonb) FROM logos_m10.fact_history(f.root_id) h),
+ 'family',logos_m10.refund_state(f.root_id))
+ FROM logos_m10.fact_state(p_id,true) f WHERE p_id IS NOT NULL AND f.root_id=p_id
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10_api.list_facts</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10_api.list_facts(p_active boolean, p_after uuid, p_search text, p_projects uuid[], p_entities uuid[])
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+ SET "DateStyle" TO 'ISO, YMD'
+AS $function$
+WITH cursor_row AS (
+ SELECT e.id,e.created_at FROM public.events e JOIN logos_m10.fact_state(p_after,true) a ON a.root_id=e.id WHERE e.id=p_after AND a.active=p_active
+), page AS (
+ SELECT f.root_id,f.head_rev,f.active,f.raw_input,f.type,f.amount::text AS amount,f.unit,f.event_date,
+        f.project_id,f.entity_id,f.reference_id,f.contribution,l.source_id AS refund_of,e.created_at
+ FROM logos_m10.fact_state(NULL,true) f
+ JOIN public.events e ON e.id=f.root_id
+ LEFT JOIN logos_m10.refund_links l ON l.refund_id=f.root_id
+ LEFT JOIN cursor_row c ON true
+ WHERE f.active=p_active AND (p_after IS NULL OR (c.id IS NOT NULL AND
+       ((c.created_at IS NOT NULL AND (e.created_at IS NULL OR e.created_at<c.created_at))
+        OR (e.created_at IS NOT DISTINCT FROM c.created_at AND e.id<c.id))))
+ AND (nullif(btrim(p_search),'') IS NULL OR
+      strpos(lower(concat_ws(' ',f.raw_input,f.type,f.amount::text,replace(f.amount::text,'.',','),f.unit,f.event_date::text,
+          to_char(f.event_date,'DD/MM/YYYY'),CASE WHEN l.refund_id IS NOT NULL THEN 'rimborso' END)),lower(btrim(p_search)))>0
+      OR f.project_id=ANY(p_projects) OR f.entity_id=ANY(p_entities)
+      OR EXISTS(SELECT FROM jsonb_array_elements(f.pairs) x WHERE (x->>'entity_id')::uuid=ANY(p_entities)))
+ ORDER BY e.created_at DESC NULLS LAST,e.id DESC LIMIT 26
+), ranked AS (
+ SELECT p.*,row_number() OVER (ORDER BY p.created_at DESC NULLS LAST,p.root_id DESC) AS ix FROM page p
+)
+SELECT jsonb_build_object('rows',coalesce(jsonb_agg(to_jsonb(r)-'ix' ORDER BY r.ix) FILTER(WHERE r.ix<=25),'[]'::jsonb),
+ 'more',count(*)>25,'cursor_valid',p_after IS NULL OR EXISTS(SELECT FROM cursor_row))
+FROM ranked r
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10_api.command_result</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10_api.command_result(p_kind text, p_request uuid, p_target uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+AS $function$
+DECLARE v jsonb; k text;
+BEGIN
+ IF p_request IS NULL OR p_target IS NULL THEN RAISE EXCEPTION 'LOGOS_M10D: missing_id'; END IF;
+ CASE p_kind
+ WHEN 'review' THEN v:=logos_m10.review_result(p_request); k:='event_id';
+ WHEN 'revision' THEN v:=logos_m10.revision_result(p_request); k:='root_id';
+ WHEN 'refund' THEN v:=logos_m10.refund_result(p_request); k:='source_id';
+ ELSE RAISE EXCEPTION 'LOGOS_M10D: unknown_command';
+ END CASE;
+ IF v IS NOT NULL AND (v->>k)::uuid IS DISTINCT FROM p_target THEN RAISE EXCEPTION 'LOGOS_M10D: request_collision'; END IF;
+ RETURN jsonb_build_object('found',v IS NOT NULL,'kind',p_kind,'target',p_target,'request_id',p_request,'receipt',v);
+END
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10_api.finish_review</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10_api.finish_review(p_request uuid, p_id uuid, p_status text, p_seen jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE s jsonb; aux jsonb;
+BEGIN
+ IF jsonb_typeof(p_seen) IS DISTINCT FROM 'object' OR p_seen ?| ARRAY['payload_text','source','payment_method','notes']
+ THEN RAISE EXCEPTION 'LOGOS_M10D: invalid_snapshot'; END IF;
+ s:=logos_m10.review_snapshot(p_id);
+ aux:=jsonb_build_object('payload_text',s->'payload_text','source',s->'source','payment_method',s->'payment_method','notes',s->'notes');
+ IF s IS NULL OR p_seen->>'aux_digest' IS DISTINCT FROM encode(sha256(convert_to((aux)::text,'UTF8')),'hex')
+ THEN RAISE EXCEPTION 'LOGOS_M10D: review_changed'; END IF;
+ RETURN logos_m10.review_transition(p_request,p_id,p_status,(p_seen-'aux_digest')||aux);
+END
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10_api.record_refund</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10_api.record_refund(p_request uuid, p_source uuid, p_seen jsonb, p_input jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+ SELECT logos_m10.record_refund(p_request,p_source,p_seen,p_input)
+$function$
+````
+
+</details>
+
+<details><summary><code>logos_m10_api.revise</code></summary>
+
+````sql
+CREATE OR REPLACE FUNCTION logos_m10_api.revise(p_request uuid, p_id uuid, p_expected integer, p_action text, p_patch jsonb, p_reason text, p_family_seen jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET lock_timeout TO '3s'
+AS $function$
+DECLARE src uuid; child uuid; v jsonb;
+BEGIN
+ IF current_setting('transaction_isolation')<>'read committed' OR p_id IS NULL OR p_request IS NULL
+ OR jsonb_typeof(p_family_seen) IS DISTINCT FROM 'object'
+ THEN RAISE EXCEPTION 'LOGOS_M10D: invalid_request' USING ERRCODE='22023'; END IF;
+ IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:req:'||p_request::text,0))
+ THEN RAISE EXCEPTION 'LOGOS_M10D: busy' USING ERRCODE='55P03'; END IF;
+ IF logos_m10.revision_result(p_request) IS NULL THEN
+  SELECT coalesce((SELECT l.source_id FROM logos_m10.refund_links l WHERE l.refund_id=p_id),p_id) INTO src;
+  IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:root:'||src::text,0))
+  THEN RAISE EXCEPTION 'LOGOS_M10D: busy' USING ERRCODE='55P03'; END IF;
+  FOR child IN SELECT l.refund_id FROM logos_m10.refund_links l WHERE l.source_id=src ORDER BY l.refund_id LOOP
+   IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:root:'||child::text,0))
+   THEN RAISE EXCEPTION 'LOGOS_M10D: busy' USING ERRCODE='55P03'; END IF;
+  END LOOP;
+  v:=logos_m10.refund_state(p_id);
+  IF v IS NULL OR v->'seen' IS DISTINCT FROM p_family_seen THEN RAISE EXCEPTION 'LOGOS_M10D: family_changed'; END IF;
+ END IF;
+ RETURN logos_m10.revise(p_request,p_id,p_expected,p_action,p_patch,p_reason);
+END
+$function$
+````
+
+</details>
 
 LIMITI SUPABASE ATTUALI
 DB CON PROTEZIONI LIFECYCLE E ACCESSO
@@ -1746,7 +2437,7 @@ VALIDAZIONE REFERENZIALE DISTINTA DALLA SEMANTICA
 project_id/entity_id nullable, protetti dalle FK validate del nodo 14
 la pertinenza semantica di un riferimento esistente resta responsabilità del frontend/utente
 status governato dai trigger lifecycle; non si aggiunge qui un CHECK
-type non validato
+type può mancare sul NEW. La guardia M06 controlla il passaggio a WRITTEN.
 
 MATCH STATE NON PERSISTITO
 matches non salvati
@@ -1756,14 +2447,14 @@ singleMatch non salvato
 moreSpecificMatches non salvato
 confirm guard gestita solo lato Retool
 
-NESSUN VERSIONING
+BOZZE NEW SENZA VERSIONAMENTO GENERALE
 t3_save_event aggiorna il contenuto del NEW con verifica della preimage
-nessun audit trail modifiche
+lo storico M10 riguarda le revisioni successive alla conferma
 system_logs non utilizzata
 
 TYPE UTILIZZATO A LIVELLO BASE
 Spesa / Incasso / Tempo / Evento salvati in events.type
-type deciso lato Retool
+type ordinario deciso lato Retool. Direzione del rimborso guidato derivata lato SQL.
 non sufficiente da solo per output/KPI avanzati
 nessun amount firmato
 nessun direction field
@@ -1798,6 +2489,7 @@ applica le FK parent e le guardie di ciclo R02 alle gerarchie stabili M05/T1
 applica registro, FK e guardie R03 alla correlazione degli eventi M05/T2, verificata nel perimetro UAT della Draft ibrida sul percorso PostgreSQL qualificato
 
 Gestisce le partecipazioni esplicite T3 per Event, Operation e Project attraverso le cinque funzioni autorizzate.
+Le sette funzioni di `logos_m10_api` espongono a Classic decisioni, revisioni, consultazione, rimborsi e recupero delle ricevute nel perimetro documentato.
 delega interpretazione, matching e scelta semantica a Retool
 applica anche protezioni lifecycle e accesso
 riceve dati più coerenti dopo Normalization Layer Base
@@ -2018,3 +2710,7 @@ v16 — 2026-12-20 — Registrati i riscontri M05/T4, il limite della simulazion
 v17 — 2026-12-21 — Registrata la prova integrativa D-M05-05 con identificativi, riscontri indipendenti trasferiti, impronte, conteggi e limiti.
 
 v18 — 2026-12-26 — Registrati migrazione R05, rollback, fixture terminale R07 e aggregazioni sintetiche.
+
+v19 — 2026-12-29 — Acquisiti i quattro lotti M10, il catalogo R04-D, le fixture R06 e la riconciliazione fino a R10.
+
+v20 — 2026-12-29 — Integrati schemi, controllo dei rimborsi e definizioni del catalogo nelle sezioni su database, RPC e funzioni.
