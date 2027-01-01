@@ -1,7 +1,7 @@
 # 05_LOGOS_Database_Schema
-Versione: v24
+Versione: v26
 
-DATA: 2026-12-29
+DATA: 2027-01-01
 
 ## Guardia M06
 
@@ -74,7 +74,7 @@ Migrazione `20261130211923 / logos_m05_t2_operation_identity_r03` su `logos_temp
 - `events.reference_id` UUID nullable senza default. FK `events_reference_id_fkey` verso `operations.id` con ON UPDATE e ON DELETE RESTRICT. Indice `events_reference_id_idx` sui soli riferimenti non NULL.
 - `events_operation_lock` presidia le variazioni di correlazione in READ COMMITTED con lock advisory transazionali. I tre constraint trigger differiti `operations_has_event_on_create`, `events_operation_has_event_on_delete` e `events_operation_has_event_on_update` controllano la cardinalità a fine transazione. Lo spostamento o la rimozione dell'ultimo legame falliscono.
 - `logos_t2_start_operation` crea atomicamente la nuova operazione con il primo NEW, anche a partire da un NEW esistente. `logos_t2_set_event_reference` cambia o rimuove esplicitamente il legame di un NEW. I percorsi su NEW esistente confrontano il riferimento atteso. Le RPC usano SECURITY INVOKER, con EXECUTE per `service_role` dalla migrazione e revoca a PUBLIC, anon e authenticated. Il provisioning R01 concede EXECUTE anche al ruolo dedicato `logos_retool_t2`. [RLS e ACL effettive](LOGOS_SUPABASE_RUNTIME_REAL.md#provisioning-postgresql-r01)
-- L’edit T3 include `reference_id` e preserva il legame salvo modifica esplicita. La RPC storica `update_event_status` resta nel catalogo. La Draft M10 usa `finish_review`. Gli eventi terminali conservano l'immutabilità. La concorrenza sul solo contenuto e l'idempotenza globale restano fuori dalla copertura qualificata.
+- Il NEW conserva `reference_id` salvo modifica esplicita. Per decidere sullo stato, il comando T2 `review` invoca `finish_review` sul server. La RPC `update_event_status` è storica. Gli eventi terminali restano immutabili. Vedere [Schema M10](#schema-m10) per i limiti della protezione per richiesta.
 
 Il Verify strutturale riguarda il catalogo PostgreSQL. Il percorso ibrido ha superato il perimetro UAT nella Draft salvata. [Evidenza e catalogo](LOGOS_SUPABASE_RUNTIME_REAL.md#inventario-postgresql-r03) · [Runtime Retool](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2)
 
@@ -1474,7 +1474,7 @@ Caratteristiche:
 
 - append-only controllato
 - ogni riga = evento
-- modificabile in stato NEW. In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato.
+- modificabile in stato NEW attraverso il comando `save` descritto in [Schema M10](#schema-m10).
 - WRITTEN ed ERROR restano immutabili in `public.events`. Il primo può avere revisioni M10, il secondo è uno scarto definitivo
 - lo storico dei WRITTEN è separato dalla riga events in [logos_m10](#schema-m10). Gli edit NEW non sono versionati
 - updated_at usato per tracking ultima modifica
@@ -1529,7 +1529,7 @@ UTILIZZO REALE:
 ✔ type valorizzato da payload.type  
 ✔ type risolto da M06 tenendo conto di select1.value
 ✔ valori type attuali: Evento, Tempo, Spesa, Incasso  
-✔ type aggiornabile tramite t3_save_event su eventi NEW
+✔ type aggiornabile tramite logos_t3.save_event su eventi NEW
 ✔ event_date civile conservata per campo in modifica, oggi proposto solo in creazione se manca
 ✔ project_id opzionale  
 ✔ project_id derivato da select_project.value lato Retool  
@@ -1549,7 +1549,7 @@ UTILIZZO REALE:
 ✔ suggestion ignorata consente salvataggio con project_id/entity_id null  
 ✔ status sempre NEW in insert  
 ✔ updated_at valorizzato in insert/update  
-✔ contenuto dei NEW modificabile con t3_save_event
+✔ contenuto dei NEW modificabile con logos_t3.save_event
 ✔ nessuna sovrascrittura della riga WRITTEN o ERROR. Le revisioni si aggiungono separatamente
 
 ---
@@ -2100,7 +2100,19 @@ Le quattro migrazioni R04 mantengono i tre stati di `public.events`. Il sottosch
 | `revise` | UUID richiesta, radice, testa attesa, azione, patch, motivo e famiglia vista. Per una nuova richiesta protegge fonte e figli e confronta la famiglia prima di R04-B. |
 | `record_refund` | UUID richiesta, fonte, famiglia vista e input di R04-C. Restituisce il collegamento riscontrato. |
 
-Le ultime tre funzioni mutano dati anche se invocate con SELECT. I lock advisory transazionali presidiano le chiavi pertinenti in READ COMMITTED. La contesa provata restituisce 55P03. Il recupero per famiglia, richiesta e destinatario e i controlli sul riuso degli UUID coprono i casi qualificati. Restano da verificare le garanzie generali di M10/T2.
+Le ultime tre funzioni mutano dati anche se invocate con SELECT. I lock advisory transazionali presidiano le chiavi pertinenti in READ COMMITTED. La contesa provata restituisce 55P03. Il recupero per famiglia, richiesta e destinatario e i controlli sul riuso degli UUID coprono i casi qualificati. Il codice 55P03 qui riguarda le contese specifiche T1. Il coordinamento T2 aggiunge il seguente livello per UUID.
+
+### Ricevute T2 e confini transazionali
+
+`logos_m10.t2_outcomes` ha chiave primaria `req` UUID, `digest` testuale, `state`, `result` JSONB e `recorded_at`. La tabella privata ha RLS attiva. Le policy consentono al ruolo proprietario della logica di leggere e inserire. La risorsa Retool non dispone di accesso diretto. Per `done` il risultato contiene lo stesso request_id. Per `closed` il risultato è nullo.
+
+| API in `logos_m10_api` | Contratto |
+| --- | --- |
+| `t2_digest(r,c)` | Calcola l’impronta del JSONB con UUID e versione e il legame con l’istanza. L’impronta non autentica la persona. |
+| `t2_lookup(r,h)` | Controlla l’identità e distingue `unknown`, `legacy`, `collision`, `closed` e `done`. |
+| `t2_act(m,r,h,c)` | In READ COMMITTED, controlla modalità e contenuto. Se la chiave transazionale è occupata restituisce `busy` prima di mutare. Rilegge l’esito sotto lock. Solo per richiesta assente esegue `execute` o registra `close`. |
+
+Il comando `save` invoca `logos_t3.save_event`. `review`, `revision` e `refund` riusano rispettivamente `finish_review`, `revise` e `record_refund`, inclusi i controlli sulla versione o famiglia vista. Effetto e ricevuta T2 sono nella stessa transazione. Una chiusura non annulla un fatto registrato. Un [riscontro indipendente](LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10) distingue contesa e invio tardivo.
 
 ## TABELLA: operations
 
@@ -2707,7 +2719,7 @@ input
 → select_project / select_entity
 → preview / suggestion container
 → conferma manuale delegata a `confirm_event`
-→ T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive.
+→ comando `save` tramite `m10_t2_act`, con riferimento, coppie ed eventuale apertura della Operation
 → status NEW dopo la scrittura
 
 Flusso command strutturale:
@@ -2754,8 +2766,8 @@ evento NEW
 → select_project / select_entity
 → preview / suggestion container
 → conferma manuale delegata a `confirm_event`
-→ T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive.
-→ sui rami di scrittura stato invariato NEW. Tipo e FK anagrafiche si modificano nei rami che scrivono contenuto
+→ solo in presenza di variazioni o apertura, comando `save` con i dati attesi del NEW
+→ il NEW mantiene il proprio stato. Il comando può modificare anche tipo e chiavi esterne anagrafiche
 → `updated_at` può cambiare anche a seguito di una modifica della correlazione. Il no-op non scrive
 
 [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
@@ -3286,7 +3298,7 @@ Step DB:
 1. insert_entity
 → entities.name = Referente Kappa
 
-1. insert_event manuale
+1. Conferma manuale dell’evento tramite `confirm_event` e comando `save`
 → events.project_id = Villa Sierri 15
 → events.entity_id = Referente Kappa
 → events.raw_input = villa sierri 15 sopralluogo referente kappa
@@ -3771,8 +3783,7 @@ Caratteristiche:
 
 - scelto in Retool per l’input ordinario
 - La scelta in select1 viene verificata e riportata nel tipo risolto da M06.
-- salvato in insert_event
-- aggiornato in t3_save_event
+- in creazione ed edit del NEW il comando `save` passa il tipo a `logos_t3.save_event`
 - modificabile direttamente nel NEW. Sul WRITTEN la correzione riguarda la versione efficace
 
 Limiti:
@@ -3817,7 +3828,7 @@ payload.feedback_mode
 BOZZE NEW SENZA VERSIONAMENTO GENERALE
 le modifiche alla bozza non sono tracciate storicamente
 lo stato precedente del NEW viene sovrascritto. Per i WRITTEN vale [M10](#schema-m10)
-t3_save_event aggiorna il NEW dopo il confronto della preimage
+logos_t3.save_event aggiorna il NEW dopo il confronto della preimage
 
 DATI STORICI
 eventi inseriti prima del Normalization Layer Base possono avere qualità inferiore
@@ -4253,3 +4264,7 @@ v22 — 2026-12-26 — Precisati i controlli R05, l’ambito del trigger, i priv
 v23 — 2026-12-29 — Integrati R04-A–D, oggetti privati, semantica delle versioni, rimborsi e contratto delle sette funzioni.
 
 v24 — 2026-12-29 — Inseriti gli oggetti M10 nel modello dati e precisata la derivazione del tipo nei rimborsi.
+
+v25 — 2027-01-01 — Integrati ricevute, ruoli e API T2. Distinta la contesa per richiesta da quella interna T1.
+
+v26 — 2027-01-01 — Allineati tipo, esempi di creazione, modifica del NEW e invocazione della decisione sul server.

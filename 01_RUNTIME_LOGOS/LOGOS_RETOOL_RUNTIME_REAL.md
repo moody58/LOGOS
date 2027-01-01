@@ -1,13 +1,26 @@
 # LOGOS_RETOOL_RUNTIME_REAL
-Versione: v38
+Versione: v40
 
-DATA: 2026-12-29
+DATA: 2027-01-01
 
 ## Draft M10
 
+### T2 · salvataggio e recupero
+
+La Draft di Logos Classic, page1, usa [due coordinatori e quattro query T2](#sorgenti-t2). La risorsa è `supabase_pg_t2`. R07-B e C hanno verificato prima il trasporto in lettura e poi il riferimento locale dopo ricaricamento. R08 ha integrato i due coordinatori. In Chrome i quattro comandi di recupero osservati misuravano 311 × 46 px. Senza pendenze il pulsante di verifica scompare.
+
+| Passaggio | Verifica e limite |
+| --- | --- |
+| T2 R09 | Codice copiato e recuperato tramite Archivio in Chrome con memoria locale vuota. Nessun reinvio sul dispositivo di destinazione. La query di prova con rollback è stata sostituita dal testo SQL originale. |
+| T2 R10 | Il 1° gennaio 2027 un clic in Preview ha salvato la bozza informativa R10, riletta nei NEW e su Supabase. |
+| T2 R11 | Rilettura integrale di `m10_flow` dopo salvataggio e ricaricamento. Ultimo riscontro del connettore il 1° gennaio alle 10:04:14.096 UTC. Cinque prove locali con dipendenze simulate. Il controllo dello stato successivo interviene soltanto durante il recupero. |
+| T2 R12 | Maurizio riferisce PASS su PC per il doppio clic finale di approvazione e PASS su iPhone Safari per Cerca con il riferimento predisposto della stessa bozza. [Riscontro SQL](LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10) su evento e ricevute. Nessun Publish e nessuna sincronizzazione automatica presunta. |
+
+### T1 · fotografia precedente
+
 **Logos Classic · page1 · Latest · production** · app `18ea4684-29de-11f1-b868-0b05f2d402b2`. Fotografia documentale della Draft basata sulle ricevute del 28–29 dicembre 2026. L’ambiente della risorsa non attesta un Publish. Nessuna pubblicazione Retool per T1. Il contenuto di un’eventuale versione pubblicata non è verificato da queste prove.
 
-[Query e sette condizioni R10](#postimage-r10) · [Click e query di trasporto R05](#collegamenti-introdotti-in-r05)
+[Storico T1, query e sette condizioni R10](#postimage-r10) · [Click e query di trasporto R05](#collegamenti-introdotti-in-r05)
 
 | Passaggio | Riscontro acquisito | Confine |
 | --- | --- | --- |
@@ -36,7 +49,7 @@ DATA: 2026-12-29
 | Presentazione | sintesi.value R06 mostra il testo completo e gli avvisi del risultato corrente. |
 | Approvazione storica M06 | Stato temporaneo di pagina m06_review iniziale null. btn_written usa text, ariaLabel, disabled e click R05. Successo automatico di update_written disattivato. Body RPC e GET di riscontro conservati. |
 
-In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06) · [Esiti](03_LOGOS_Event_Lifecycle.md#conferma-m06)
+Per il salvataggio attuale vedere i [sorgenti M10/T2](#sorgenti-t2). La copia di `confirm_event.query` in questa sezione documenta la revisione M06.
 
 **Prove trasferite.** R02 ha mostrato 12,34565 → 12,3457 e una modifica Tempo 150 → 90 con ruolo e data NULL. R04 ha isolato le GET dopo la perdita di selezione. Nei cambi distinti di progetto ed entità sono rimasti 7,1234 e il 04/04/2025 nel 2026. Nel conflitto su 7,9876 sono rimasti contenuto esterno e timestamp. Notifica non acquisita. R05 ha preservato la bozza negativa. In Chrome R07 una nuova riga Incasso è passata a WRITTEN con feedback e storico verificati.
 
@@ -44,7 +57,7 @@ In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo r
 
 Indice dei sorgenti riletti. Le impronte si riferiscono ai byte UTF-8/LF, prendendo esattamente la lunghezza indicata dall’inizio del blocco.
 
-[btn_written.ariaLabel](#m06-1) · [btn_written.click.js](#m06-2) · [btn_written.disabled](#m06-3) · [btn_written.text](#m06-4) · [confirm_event.query](#m06-5) · [events_new.query](#m06-6) · [input_analysis_result.funcBody](#m06-7) · [parse_input_controlled.query](#m06-8) · [preview_analysis_state.funcBody](#m06-9) · [select1.value](#m06-10) · [sintesi.value](#m06-11) · [update_written.body](#m06-12) · [update_written.query](#m06-13) · [verify_entities_m06.query](#m06-14) · [verify_projects_m06.query](#m06-15)
+[btn_written.ariaLabel](#m06-1) · [btn_written.click.js](#m06-2) · [btn_written.disabled](#m06-3) · [btn_written.text](#m06-4) · [confirm_event.query · storico M06](#m06-5) · [events_new.query](#m06-6) · [input_analysis_result.funcBody](#m06-7) · [parse_input_controlled.query](#m06-8) · [preview_analysis_state.funcBody](#m06-9) · [select1.value](#m06-10) · [sintesi.value](#m06-11) · [update_written.body](#m06-12) · [update_written.query](#m06-13) · [verify_entities_m06.query](#m06-14) · [verify_projects_m06.query](#m06-15)
 
 <a id="m06-1"></a>
 
@@ -156,7 +169,7 @@ finally{busy.delete(id)}
 
 <a id="m06-5"></a>
 
-### `confirm_event.query`
+### `confirm_event.query` · storico M06
 
 41497 byte · SHA-256 `2bb8dcaed514abb1875a62ba10bc5173b7a7a6a826a9790cb090d1d809f5aad7`
 
@@ -11057,7 +11070,7 @@ input_home → input_raw e invalidazione della revisione/consenso
 → decisioni INACTIVE contestuali nelle Select inline, se richieste
 → button_input_confirm delega confirm_event(begin)
 → guardie/lock, no-op e command guard → preflight e verifica fingerprint/consume-once
-→ T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive.
+→ Nella Draft M10/T2 il comando `save` di `m10_t2_act` copre anche apertura di Operation, riferimento e ruoli tramite `logos_t3.save_event`. Un edit invariato non scrive.
 → dopo successo: reset, refresh e feedback/routing contestuale.
 La creazione Project/Entity resta un’azione separata già esistente, non un secondo salvataggio evento.
 
@@ -11992,7 +12005,7 @@ edit_mode:
 
 - distingue create flow da edit flow
 - abilita btn_cancel_edit
-- delega a confirm_event la scelta di un solo ramo di scrittura
+- delega a `confirm_event` il salvataggio del NEW mediante il comando `save`
 
 editing_event:
 
@@ -12171,8 +12184,7 @@ pubblicazione correlata del trigger; il vecchio success handler indipendente è 
 analysis_snapshot.parsed (mirror compatibile ui_state.parsed)
 preview
 confirm_event (invocato dal solo Click normale)
-insert_event
-update_event
+m10_t2_act per la mutazione Event, con riscontro T2
 
 Non più duplicato in:
 
@@ -12575,7 +12587,7 @@ match presente + suggestion extension:
 → G22 gestisce l’override esplicito della proposta, separato dal salvataggio dell’evento
 → il `singleMatch` alimenta la preselezione soltanto secondo le regole ordinarie sopra. Il warning mirato e l’azione di creazione restano nel flusso suggestion.
 
-Il Click di `button_input_confirm` delega a `confirm_event`. Il coordinatore verifica contesto, scelte correnti e guardie, inclusa quella dei comandi in edit, prima di scegliere il ramo ordinario, T2 o T3. [Event Lifecycle](03_LOGOS_Event_Lifecycle.md)
+Il Click di `button_input_confirm` delega a `confirm_event`. Il coordinatore verifica contesto, scelte correnti e guardie, inclusa quella dei comandi in edit, prima di preparare la richiesta. [Ciclo di salvataggio](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni)
 
 ---
 
@@ -13972,8 +13984,7 @@ INSERT / UPDATE EVENT
 
 Nota canonica:
 
-Questo manifest documenta il runtime reale di button_input_confirm,
-insert_event, update_event, feedback/routing e no-op edit guard.
+Per il comportamento in uso, il Click di `button_input_confirm` e i [sorgenti T2](#sorgenti-t2) definiscono la conferma, il controllo dell’edit invariato e il ritorno alla lista. Gli estratti di `insert_event` e `update_event` documentano il flusso storico.
 
 Per il lifecycle evento la fonte canonica è:
 
@@ -14440,7 +14451,7 @@ command riconosciuto durante edit mode
 
 SCRITTURE DEL FLUSSO EVENTI
 
-T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06) [Conferma e riscontri](03_LOGOS_Event_Lifecycle.md#conferma-m06)
+Nella Draft M10/T2 il comando `save` di `m10_t2_act` copre anche apertura di Operation, riferimento e ruoli tramite `logos_t3.save_event`. Un edit invariato non scrive.
 
 **Riscontri precedenti.** Il Gate B T05 di N21 ha verificato la conservazione delle FK storiche. Prima di N21, i casi ordinari di inserimento Tempo, Spesa e Incasso e di modifica di durata e Tipo avevano mantenuto NEW. Sono prove storiche delle rispettive tranche. Le definizioni degli endpoint nella fotografia Q2 restano consultabili nella relativa appendice Lifecycle.
 
@@ -14524,7 +14535,7 @@ Azioni:
 Trigger:
 
 `btn_written` e `btn_error` → [m10_flow](#draft-m10) → apertura della scheda e conferma esplicita
-`m10_finish_review` → ricevuta e rilettura dello stato
+`m10_t2_act` → `m10_t2_lookup` → `m10_t2_effect` per ricevuta e rilettura dello stato
 
 Archivio eventi
 
@@ -14532,7 +14543,7 @@ Registrati e Annullati leggono rispettivamente radici attive e inattive. Scartat
 
 Editing:
 
-In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato.
+Il comando `save` usa l’ID del NEW aperto e la sua preimage. Il solo cambio di riferimento è una modifica. [Controlli del coordinatore](#sorgenti-t2)
 
 Command Intent:
 
@@ -14594,11 +14605,1458 @@ Lista eventi:
 
 ## Sorgenti del processing Eventi
 
+### Sorgenti T2
+
+Questi blocchi sostituiscono le istruzioni precedenti per le proprietà indicate. Per ogni sorgente leggere il numero dichiarato di byte UTF-8 dal primo byte dopo l’apertura. L’eventuale LF aggiunto per chiudere il blocco non fa parte del sorgente. I digest sono quelli delle copie tecniche R07–R11. Per le due query SQL R07-B il confronto comprende il LF finale ripristinato. Le proprietà non elencate mantengono il proprio riferimento documentale. Le query SQL sono manuali, senza cache e senza esecuzione periodica o al caricamento. La sincronizzazione dei riferimenti è attiva nei due coordinatori.
+
+#### confirm_event.query · R08
+
+39840 byte · SHA-256 `1b86ce8e0524141b413bff7f5b842ce96e14eb4d6bb275154a403ee529384a64`
+
+````javascript
+// Q2 inline coordinator: only the normal final confirmation may begin saving.
+const action = typeof confirmation_action === "undefined" ? "begin" : confirmation_action;
+if (action === "cancel") {
+  window.__logosConsentEpoch = (window.__logosConsentEpoch || 0)+1;
+  window.__logosPendingConsent = null;
+  await event_confirmation.setValue(null);
+  return;
+}
+if (action !== "begin") {
+  utils.showNotification({title:"Conferma non disponibile",description:"Usa il pulsante Conferma evento sotto la Sintesi.",notificationType:"warning"});
+  return;
+}
+if (window.__logosEventConfirmPending || window.__logosT3PanelWrite) return;
+window.__logosEventConfirmPending = true;
+try {
+const t3Uuid = value => typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+const t3RoleCode = value => typeof value === "string" && /^[a-z][a-z0-9_]*$/.test(value);
+const t3PairKey = pair => `${pair.entity_id}|${pair.role_code}`;
+
+const t3Rows = (result, columns) => {
+  const data = result && Object.keys(result).length === 1 && Object.hasOwn(result, "data") ? result.data : result;
+  if (Array.isArray(data) && data.every(row => row && columns.every(key => Object.hasOwn(row, key)))) return data;
+  if (data && typeof data === "object" && !Array.isArray(data) &&
+      columns.every(key => Array.isArray(data[key]) && data[key].length === data[columns[0]].length)) {
+    return data[columns[0]].map((_, index) => Object.fromEntries(columns.map(key => [key, data[key][index]])));
+  }
+  throw new Error("Risposta partecipazioni non valida");
+};
+
+const t3ExactlyOne = (result, columns) => {
+  const rows = t3Rows(result, columns);
+  if (rows.length !== 1) throw new Error("Attesa una sola riga");
+  return rows[0];
+};
+
+const t3Pairs = value => {
+  const input = typeof value === "string" ? JSON.parse(value) : value;
+  if (!Array.isArray(input)) throw new Error("Elenco partecipazioni non valido");
+  const pairs = input.map(row => {
+    if (!t3Uuid(row?.entity_id) || !t3RoleCode(row?.role_code)) throw new Error("Coppia entità/ruolo non valida");
+    return {entity_id:row.entity_id.toLowerCase(), role_code:row.role_code};
+  });
+  const keys = pairs.map(t3PairKey);
+  if (new Set(keys).size !== keys.length) throw new Error("Partecipazione duplicata");
+  return pairs;
+};
+
+const t3PairsKey = value => JSON.stringify(t3Pairs(value).map(t3PairKey).sort());
+
+const t3RoleRows = result => {
+  const rows = t3Rows(result, ["entity_id","role_code","role_label","enabled","valid_from","valid_to"]);
+  const dateOK = value => value === null || (typeof value === "string" && Number.isFinite(Date.parse(value)));
+  if (rows.some(row => !t3Uuid(row.entity_id) || !t3RoleCode(row.role_code) ||
+      typeof row.role_label !== "string" || typeof row.enabled !== "boolean" ||
+      !dateOK(row.valid_from) || !dateOK(row.valid_to) ||
+      (row.valid_to !== null && (row.valid_from === null || Date.parse(row.valid_to) < Date.parse(row.valid_from))))) {
+    throw new Error("Storico partecipazioni non valido");
+  }
+  t3Pairs(rows.filter(row => row.valid_to === null));
+  return rows;
+};
+
+const t3Call = (query, additionalScope) => new Promise((resolve, reject) => {
+  Promise.resolve(query.trigger({additionalScope,onSuccess:resolve,onFailure:reject})).catch(reject);
+});
+
+const t3LoadRoles = async (scope, id) => {
+  if (!["event","operation","project"].includes(scope) || !t3Uuid(id)) throw new Error("Contesto partecipazioni non valido");
+  return t3RoleRows(await t3Call(t3_read_roles,{t3_scope:scope,t3_parent_id:id}));
+};
+
+const t3CurrentPairs = rows => t3Pairs(rows.filter(row => row.valid_to === null));
+const t3ComposerKey = () => edit_mode.data === true ? editing_event.data?.id : "new";
+const t3Opening = () => window.__logosT2Draft?.key === t3ComposerKey() && window.__logosT2Draft?.mode === "new";
+const t3ExistingOperation = () => {
+  const draft = window.__logosT2Draft?.key === t3ComposerKey() ? window.__logosT2Draft : null;
+  return draft?.mode === "existing" ? (draft.loading ? null : draft.selectedId) :
+    !draft || draft.mode === "keep" ? (edit_mode.data === true ? editing_event.data?.reference_id : null) : null;
+};
+
+const jsonNumber = /^(-?)(0|[1-9]\d*)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/;
+
+function exactAmountLiteral(amount) {
+  if (amount === null) return "null";
+  if (typeof amount === "number" && !Number.isFinite(amount)) throw new TypeError("Importo non finito");
+  if (typeof amount !== "number" && typeof amount !== "string") throw new TypeError("Tipo importo non valido");
+  const literal = String(amount);
+  if (!jsonNumber.test(literal)) throw new TypeError("Importo PostgreSQL non valido");
+  return literal;
+}
+
+function canonicalAmount(amount) {
+  if (amount === null) return null;
+  const [, sign, integer, fraction = "", exponent = "0"] = exactAmountLiteral(amount).match(jsonNumber);
+  const nonZero = (integer + fraction).replace(/^0+/, "");
+  if (!nonZero) return "0";
+  const digits = nonZero.replace(/0+$/, "");
+  const power = BigInt(exponent) - BigInt(fraction.length) + BigInt(nonZero.length - digits.length);
+  return `${sign}${digits}e${power}`;
+}
+
+function encodeEventForPostgres(event) {
+  const {raw_input, type, amount, unit, event_date, project_id, entity_id, reference_id} = event;
+  const otherFields = {raw_input, type, unit, event_date, project_id, entity_id, reference_id};
+  if (Object.values(otherFields).some(value => value !== null && typeof value !== "string")) {
+    throw new TypeError("Snapshot evento incompleto");
+  }
+  // The text projection of a persisted numeric stays a JSON number on the wire.
+  return JSON.stringify(otherFields).slice(0, -1) + ',"amount":' + exactAmountLiteral(amount) + '}';
+}
+
+const t3EventKeys = ["raw_input","type","amount","unit","event_date","project_id","entity_id","reference_id"];
+const t3RestEventKeys = ["id","status","updated_at","t3_amount_exact",...t3EventKeys];
+
+const t3EventFields = (source, amount) => {
+  if (!source || t3EventKeys.some(key => !Object.hasOwn(source, key))) throw new Error("Snapshot evento incompleto");
+  const fields = Object.fromEntries(t3EventKeys.map(key => [key, source[key]]));
+  fields.amount = amount;
+  exactAmountLiteral(fields.amount);
+  for (const key of ["project_id","entity_id","reference_id"]) {
+    if (fields[key] !== null && !t3Uuid(fields[key])) throw new Error("Identità evento non valida");
+    if (fields[key] !== null) fields[key] = fields[key].toLowerCase();
+  }
+  for (const key of ["raw_input","type","unit","event_date"]) {
+    if (fields[key] !== null && typeof fields[key] !== "string") throw new Error("Tipo campo evento non valido");
+  }
+  if (fields.event_date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(fields.event_date)) throw new Error("Data evento non valida");
+  return fields;
+};
+
+const t3PersistedEvent = row => {
+  if (!row || !Object.hasOwn(row, "t3_amount_exact") ||
+      (row.t3_amount_exact !== null && typeof row.t3_amount_exact !== "string") ||
+      (row.amount === null) !== (row.t3_amount_exact === null)) throw new Error("Importo esatto non disponibile");
+  return t3EventFields(row, row.t3_amount_exact);
+};
+
+const t3EventKey = fields => JSON.stringify(t3EventKeys.map(key => key === "amount" ? canonicalAmount(fields.amount) : fields[key]));
+
+const t3ReconcileOpeningSnapshot = (original, fresh) => {
+  if (!Object.hasOwn(original,"updated_at") || fresh.updated_at !== original.updated_at || fresh.status !== "NEW") {
+    throw new Error("Lo snapshot dell’evento è cambiato");
+  }
+  const exact = t3PersistedEvent(fresh);
+  if (t3EventKey(t3PersistedEvent(original)) !== t3EventKey(exact)) throw new Error("I campi dell’evento sono cambiati");
+
+  return exact;
+};
+
+const t3ReadEvent = async id => {
+  if (!t3Uuid(id)) throw new Error("ID evento non disponibile");
+  const row = t3ExactlyOne(await t3Call(t3_read_event_exact,{t2_event_id:id}), t3RestEventKeys);
+  if (row.id !== id || !["NEW","WRITTEN","ERROR"].includes(row.status)) throw new Error("Identità evento cambiata");
+  return row;
+};
+
+const t3SaveKey = key => key === "new" ? "new" : `event:${key}`;
+
+const warnFresh = () => utils.showNotification({title:"Analisi da aggiornare",description:"Modifica il testo o riapri Home per aggiornare l’analisi, poi premi Conferma.",notificationType:"warning"});
+const t2Uuid = value => typeof value === "string" &&
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+const t2HasReference = row => Boolean(row && Object.prototype.hasOwnProperty.call(row, "reference_id") &&
+  (row.reference_id === null || t2Uuid(row.reference_id)));
+const t2Key = () => edit_mode.data === true ? editing_event.data?.id : "new";
+const t2Draft = () => {
+  const draft = window.__logosT2Draft;
+  return draft && draft.key === t2Key() ? draft : null;
+};
+const clearT2 = async () => {
+  if (!window.__logosT2Draft) return;
+  window.__logosT2Draft = null;
+  await t2_operation.setValue(null);
+};
+const snapshot = ui_state.value?.analysis;
+const analysis = input_analysis_result.value;
+const liveSnapshotValid = () => Boolean(snapshot && snapshot.status === "complete" &&
+  snapshot.id === ui_state.value?.analysis?.id && snapshot.id === window.__logosAnalysisCurrentRequest &&
+  snapshot.revision === String(window.__logosAnalysisEpoch || 0) && snapshot.revision === analysis_revision.value &&
+  snapshot.raw === input_home.value && snapshot.raw === input_raw.value && snapshot.raw.trim() &&
+  snapshot.context === JSON.stringify([String(ui_state.value?.view || "home"),edit_mode.data === true,
+    edit_mode.data === true ? editing_event.data || null : null]) &&
+  snapshot.catalogue === JSON.stringify([projects_list.data || [],entities_list.data || []]));
+const fingerprint = () => JSON.stringify([input_analysis_result.value?.m06,
+  String(window.__logosAnalysisEpoch || 0),String(window.__logosConsentEpoch || 0),
+  input_home.value,input_raw.value,ui_state.value?.view,
+  edit_mode.data === true,edit_mode.data === true ? editing_event.data : null,
+  select_project.value || null,select_entity.value || null,select1.value ?? null,
+  select_inline_inactive_project.value || null,select_inline_inactive_entity.value || null,
+  t2Draft()?.mode || "keep",t2Draft()?.selectedId || null,t2Draft()?.loading === true,
+  window.__logosT3Compose?.key === t3ComposerKey() ? window.__logosT3Compose : null
+]);
+if (!liveSnapshotValid() ||
+    snapshot.id !== window.__logosAnalysisCurrentRequest ||
+    analysis?.analysis?.id !== snapshot.id || !analysis?.readiness?.canConfirm ||
+    analysis.associationContext !== JSON.stringify([snapshot.id,select_project.value || null,select_entity.value || null,
+      select1.value ?? null,edit_mode.data === true,edit_mode.data === true ? editing_event.data : null])) {
+  warnFresh();return;
+}
+const initialFingerprint = fingerprint();
+const association = analysis.association;
+let consent = null;
+const consentIsCurrent = () => Boolean(consent &&
+  window.__logosPendingConsent?.id === consent.id && event_confirmation.value?.id === consent.id &&
+  consent.snapshotId === snapshot.id && consent.revision === snapshot.revision &&
+  consent.context === snapshot.context && consent.fingerprint === fingerprint() &&
+  input_analysis_result.value?.readiness?.canConfirm === true &&
+  input_analysis_result.value?.associationContext === analysis.associationContext &&
+  JSON.stringify(input_analysis_result.value?.association) === JSON.stringify(consent.association) &&
+  !window.__logosConsumedConsent?.has(consent.id));
+if (Object.values(association).some(x => x.requiresDecision)) {
+  const choices = {};
+  for (const [layer,control] of [["project",select_inline_inactive_project],["entity",select_inline_inactive_entity]]) {
+    const entry = association[layer];
+    if (!entry.requiresDecision) continue;
+    const value = control.value;
+    choices[layer] = typeof value === "string" && value && value === entry.choiceValues?.link ? "link"
+      : typeof value === "string" && value && value === entry.choiceValues?.skip ? "skip" : null;
+    if (!choices[layer]) {
+      utils.showNotification({title:"Scegli come proseguire",description:"Per ogni voce inattiva scegli Collega oppure Non collegare. Se i dati sono cambiati, ripeti la scelta.",notificationType:"warning"});
+      return;
+    }
+  }
+  const id = snapshot.id+":"+String((window.__logosConsentSerial || 0)+1);
+  window.__logosConsentSerial = (window.__logosConsentSerial || 0)+1;
+  consent = {id,snapshotId:snapshot.id,revision:snapshot.revision,context:snapshot.context,
+    fingerprint:initialFingerprint,association:JSON.parse(JSON.stringify(association)),
+    projectChoice:choices.project || null,entityChoice:choices.entity || null};
+  window.__logosPendingConsent = consent;
+  await event_confirmation.setValue(consent);
+  if (fingerprint() !== initialFingerprint || !liveSnapshotValid() || !consentIsCurrent()) {warnFresh();return;}
+}
+const finalAssociationId = layer => association[layer].requiresDecision
+  ? consent?.[layer+"Choice"] === "link" ? association[layer].candidateId : null
+  : association[layer].selectedId;
+const verifiesInactiveCandidate = layer => Boolean(consent && association[layer].requiresDecision);
+const consumeConsent = async () => {
+  if (!consent) return true;
+  window.__logosConsumedConsent = window.__logosConsumedConsent || new Set();
+  if (!consentIsCurrent()) return false;
+  window.__logosConsumedConsent.add(consent.id);
+  window.__logosPendingConsent = null;
+  await event_confirmation.setValue(null);
+  return true;
+};
+
+// --- INSERT / UPDATE SWITCH ---
+const m06 = analysis.m06;
+if (!m06 || m06.selectedType !== (select1.value ?? null) || m06.snapshotId !== snapshot.id || m06.revision !== snapshot.revision ||
+    m06.raw_input !== snapshot.raw || !["type","amount","unit","event_date"].every(key =>
+      Object.hasOwn(m06,key) && (m06[key] === null || typeof m06[key] === "string")) ||
+    (m06.amount !== null && !/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(m06.amount))) {
+  warnFresh();return;
+}
+if (m06.ready !== true) {
+  utils.showNotification({title:"Controlla la sintesi",description:m06.reason || "Completa le scelte indicate.",notificationType:"warning"});
+  return;
+}
+const payload = {
+  raw_input:m06.raw_input, type:m06.type, amount:m06.amount, unit:m06.unit,
+  event_date:m06.event_date, project_id:finalAssociationId("project"), entity_id:finalAssociationId("entity")
+};
+
+// --- NO-OP EDIT GUARD ---
+// Se siamo in edit mode ma il payload non cambia nulla,
+// non eseguiamo update_event e non aggiorniamo updated_at.
+
+const originalEvent = editing_event.data;
+const wasEditMode = edit_mode.data;
+if (wasEditMode && (!t2Uuid(originalEvent?.id) || originalEvent.status !== "NEW" ||
+    !t2HasReference(originalEvent))) {
+  utils.showNotification({title:"Evento non verificabile",description:"Ricarica la lista e riapri il NEW.",notificationType:"warning"});
+  return;
+}
+const expectedReference = wasEditMode ? originalEvent.reference_id : null;
+const draft = t2Draft();
+const correlationMode = draft?.mode || "keep";
+const selectedOperation = draft?.options?.find(option => option.id === draft.selectedId);
+if (!["keep","new","existing","remove"].includes(correlationMode) ||
+    (correlationMode === "existing" && (!selectedOperation || draft.loading || !t2Uuid(selectedOperation.id))) ||
+    (correlationMode === "remove" && (!wasEditMode || expectedReference === null))) {
+  utils.showNotification({title:"Scelta correlazione incompleta",description:"Seleziona un’operazione o mantieni il collegamento attuale.",notificationType:"warning"});
+  return;
+}
+const nextReference = correlationMode === "existing" ? selectedOperation.id :
+  correlationMode === "remove" ? null : expectedReference;
+const correlationChanged = correlationMode === "new" || nextReference !== expectedReference;
+
+// --- EDIT MODE COMMAND GUARD ---
+// In edit mode un command riconosciuto non deve diventare update_event.
+// Esempi:
+// - modifica
+// - correggi
+// - cambia
+// - crea progetto test
+// - crea entità test
+//
+// Non salva.
+// Non crea project/entity.
+// Non chiude edit mode.
+// L’utente può correggere l’input oppure premere Annulla modifica.
+
+const normalizeCommandText = (value) => {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const currentInputForCommandGuard = normalizeCommandText(input_raw.value);
+const commandRawForGuard = normalizeCommandText(snapshot.command?.rawInput);
+
+const isFreshCommandInEditMode =
+  wasEditMode === true &&
+  snapshot.command?.isCommand === true &&
+  currentInputForCommandGuard &&
+  commandRawForGuard === currentInputForCommandGuard;
+
+if (isFreshCommandInEditMode) {
+  utils.showNotification({
+    title: "Comando non disponibile durante la modifica",
+    description: "Completa la modifica dell’evento oppure premi Annulla modifica prima di usare un comando.",
+    notificationType: "warning"
+  });
+
+  return;
+}
+
+let originalFields = null;
+try {
+  if (wasEditMode) originalFields = t3PersistedEvent(originalEvent);
+  t3EventFields({...payload,reference_id:nextReference},payload.amount);
+} catch {
+  utils.showNotification({title:"Evento non verificabile",description:"Ricarica la lista e riapri la bozza.",notificationType:"warning"});
+  return;
+}
+const sameProject = payload.project_id === originalFields?.project_id;
+const sameEntity = payload.entity_id === originalFields?.entity_id;
+const sameOrdinaryContent = wasEditMode &&
+  t3EventKey({...payload,reference_id:expectedReference}) === t3EventKey(originalFields);
+
+const t3Key = t3ComposerKey();
+const t3Draft = window.__logosT3Compose?.key === t3Key ? window.__logosT3Compose : null;
+const t3EventLane = t3Draft?.event?.ready ? t3Draft.event : null;
+const t3OpeningLane = correlationMode === "new" && t3Draft?.opening?.ready ? t3Draft.opening : null;
+const t3EventChanged = Boolean(t3EventLane && t3PairsKey(t3EventLane.expected) !== t3PairsKey(t3EventLane.desired));
+const t3OpenPairs = t3OpeningLane?.desired.length ? t3Pairs(t3OpeningLane.desired) : null;
+// M06. Compare edits atomically with the exact eight fields and roles.
+const restAmount = payload.amount === null ? null : Number(payload.amount);
+const needExactInsert = !wasEditMode && correlationMode !== "new" && restAmount !== null &&
+  (!Number.isFinite(restAmount) || canonicalAmount(restAmount) !== canonicalAmount(payload.amount));
+const t3Requested = t3EventChanged || t3OpenPairs !== null || needExactInsert ||
+  (wasEditMode && (!sameOrdinaryContent || correlationMode === "new"));
+const t3PendingKey = t3SaveKey(t3Key);
+if (window.__logosT3EventPending?.[t3PendingKey]) {
+  utils.showNotification({title:"Esito evento da verificare",description:"Usa Verifica esito partecipazioni oppure riapri l’evento dopo il riscontro.",notificationType:"warning"});
+  return;
+}
+
+const isSamePayload = sameOrdinaryContent && !correlationChanged && !t3Requested;
+
+if (isSamePayload) {
+  // reset edit mode senza salvare
+  if (!await consumeConsent()) return;
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+  await clearT2();
+  window.__logosAnalysisEpoch = (window.__logosAnalysisEpoch || 0)+1;
+  await analysis_revision.setValue(String(window.__logosAnalysisEpoch));
+  if (window.__parseTimer) {
+    clearTimeout(window.__parseTimer);
+    window.__parseTimer = null;
+  }
+
+  trigger_parse_debounced.cancel?.();
+
+  window.__logos_edit_mode_value = false;
+await edit_mode.trigger();
+
+window.__logos_editing_event_value = null;
+await editing_event.trigger();
+
+  window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+  await input_home.setValue("");
+  await input_raw.setValue("");
+
+  select_project.clearValue();
+  select_entity.clearValue();
+  select1.clearValue?.();
+
+  ui_state.setValue({
+  ...ui_state.value,
+  view: "events",
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "idle",
+  feedback_text: null,
+  feedback_project: null,
+  feedback_summary: null
+});
+
+  container_input.setHidden(true);
+  container_home.setHidden(true);
+  container_feedback.setHidden(true);
+  container_events_list.setHidden(false);
+
+  return;
+}
+
+const feedbackText = input_raw.value;
+const feedbackProject = (projects_list.data || []).find(x => x.id === payload.project_id)?.name || null;
+const feedbackEntity = (entities_list.data || []).find(x => x.id === payload.entity_id)?.name || null;
+
+const formatFeedbackDate = (dateStr) => {
+  if (!dateStr) return "—";
+  const [y, m, d] = String(dateStr).split("-");
+  if (!y || !m || !d) return "—";
+  return `${d}/${m}/${y}`;
+};
+
+const formatFeedbackAmount = (amount,unit) => {
+  if (amount === null) return unit ? "— ("+unit+")" : "—";
+  const [whole,frac=""] = amount.split(".");
+  const significant = frac.replace(/0+$/,"");
+  const f = unit === "euro" ? significant.padEnd(2,"0") : significant;
+  return whole+(f ? ","+f : "")+" "+(unit === "euro" ? "€" : unit ?? "(unità assente)");
+};
+const feedbackSummary = {
+
+  project: feedbackProject || "—",
+  entity: feedbackEntity || "—",
+  text: feedbackText || "—"
+};
+
+// Verifica soltanto le nuove FK non vuote usando il risultato del GET senza cache.
+const associationsToVerify = [
+  { layer:"project", label: "Progetto", id: payload.project_id || (consent && association.project.requiresDecision ? association.project.candidateId : null), unchanged: wasEditMode && sameProject && !verifiesInactiveCandidate("project"), query: verify_projects_m06 },
+  { layer:"entity", label: "Entità", id: payload.entity_id || (consent && association.entity.requiresDecision ? association.entity.candidateId : null), unchanged: wasEditMode && sameEntity && !verifiesInactiveCandidate("entity"), query: verify_entities_m06 }
+].filter(({ id, unchanged }) => id && !unchanged);
+
+const warn = (title, description) => utils.showNotification({
+  title,
+  description,
+  notificationType: "warning"
+});
+
+if (wasEditMode && !originalEvent?.id) {
+  warn("Evento non verificabile", "Riapri l’evento prima di salvare.");
+  return;
+}
+
+  const results = await Promise.all(associationsToVerify.map(async ({ layer, label, id, query }) => {
+    try {
+      const rows = await query.trigger();
+      const frozenCatalogue = JSON.parse(snapshot.catalogue)[layer === "project" ? 0 : 1];
+      if (JSON.stringify(rows) !== JSON.stringify(frozenCatalogue)) {
+        return {label,reason:"Elenco anagrafiche cambiato: aggiorna l’analisi"};
+      }
+      const matches = Array.isArray(rows) ? rows.filter(row => row?.id === id) : [];
+      if (matches.length !== 1 || !["ACTIVE", "INACTIVE", null].includes(matches[0].status)) {
+        return { label, reason: "Stato non verificabile" };
+      }
+      const expected = verifiesInactiveCandidate(layer) ? "INACTIVE" : "ACTIVE";
+      return matches[0].status === expected ? null : { label, reason: "Stato anagrafica cambiato" };
+    } catch {
+      return { label, reason: "Stato non verificabile" };
+    }
+  }));
+
+  const blocked = results.find(Boolean);
+  if (blocked) {
+    warn(blocked.reason, `${blocked.label}: riapri Home o modifica il testo per aggiornare l’analisi, poi premi Conferma.`);
+    return;
+  }
+
+  if (
+    edit_mode.data !== wasEditMode ||
+    (wasEditMode && editing_event.data?.id !== originalEvent.id) ||
+    input_raw.value !== payload.raw_input ||
+    input_analysis_result.value?.readiness?.canConfirm !== true ||
+    fingerprint() !== initialFingerprint ||
+    !liveSnapshotValid() ||
+    (consent && !consentIsCurrent())
+  ) {
+    warn("Dati evento cambiati", "Controlla i dati correnti e premi di nuovo Conferma.");
+    return;
+  }
+
+// M10/T2 R08 · stesso adattatore nei due flussi, una sola memoria di pagina.
+const T8=(()=>{
+const instance='utvwefciuxtwoqvvcwel',ns='logos.page1.m10.pending.',v3=ns+'v3.';
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+const valid=p=>p&&p.version===1&&p.instance===instance&&uuid(p.req)&&
+ ['save','review','refund','revision'].includes(p.kind)&&(uuid(p.target)||p.kind==='save'&&p.target===null)&&
+ /^t2v1:[a-f0-9]{64}:[a-f0-9]{64}$/.test(p.digest)&&
+ (p.opProof==null||p.kind==='save'&&/^[0-9a-f]{64}$/.test(p.opProof))&&
+ (p.kind==='save'?/^[0-9a-f]{64}$/.test(p.proof):p.proof===null);
+const ref=p=>Object.freeze({version:p.version,instance:p.instance,req:p.req,kind:p.kind,target:p.target,digest:p.digest,proof:p.proof,opProof:p.opProof??null});
+const same=(a,b)=>valid(a)&&valid(b)&&JSON.stringify(ref(a))===JSON.stringify(ref(b));
+const pairs=x=>JSON.stringify(x.map(r=>Array.isArray(r)?r:[r.entity_id,r.role_code]).sort());
+const state=()=>({active:new Set(),sent:new Set(),memory:new Map(),tickets:new Map()});
+function inventory(d){
+ const result={pending:[],legacy:[],invalid:[]};
+ for(const [k,p] of Object.entries(d)){
+  if(p==null||!k.startsWith(ns))continue;
+  if(valid(p)&&k===v3+p.req)result.pending.push(ref(p));
+  else if((k===ns+'v1'||k===ns+'v2.'+p?.req)&&uuid(p?.req)&&uuid(p?.id))result.legacy.push(k);
+  else result.invalid.push(k);
+ }
+ return result
+}
+function conflict(d,p){
+ const {pending,legacy,invalid}=inventory(d);
+ return invalid.length||legacy.length||pending.some(q=>!same(q,p)&&
+  (q.req===p.req||q.target===null||p.target===null||q.target===p.target||
+   ['refund','revision'].includes(q.kind)&&['refund','revision'].includes(p.kind)))
+}
+async function effect(call,p,b){
+ if(!b||b.kind!==p.kind||b.target!==p.target||b.request_id!==p.req)return false;
+ const t=p.target;
+ if(p.kind==='save'){
+  if(!uuid(b.event_id)||(t&&b.event_id!==t)||!Array.isArray(b.roles))return false;
+  const s=await call(p.opProof?'save_open':'save',b.event_id);
+  if(p.opProof&&(!uuid(b.operation_id)||b.operation_id===b.event_id||s?.opProof!==p.opProof))return false;
+  return s?.status==='NEW'&&s.id===b.event_id&&s.operation===b.operation_id&&s.proof===p.proof&&Array.isArray(s.pairs)&&pairs(s.pairs)===pairs(b.roles)
+ }
+ if(p.kind==='review'){
+  if(b.event_id!==t||!['WRITTEN','ERROR'].includes(b.outcome))return false;
+  const s=await call('review',t);
+  return s?.id===t&&s.status===b.outcome
+ }
+ if(p.kind==='revision'){
+  if(b.root_id!==t||!Number.isInteger(b.rev))return false;
+  const s=await call('revision',t);
+  return s?.current?.root_id===t&&s.current.head_rev>=b.rev&&s.history.some(h=>h.request_id===p.req&&h.rev===b.rev&&h.action===b.action)
+ }
+ if(b.source_id!==t||!uuid(b.refund_id)||!uuid(b.review_request_id))return false;
+ const s=await call('refund',t,b.review_request_id,b.refund_id),a=s?.decision;
+ return s?.family?.source_id===t&&s.family.items.some(i=>i.id===b.refund_id&&i.source_rev===b.source_rev)&&
+  a?.found===true&&a.kind==='review'&&a.target===b.refund_id&&a.request_id===b.review_request_id&&
+  a.receipt?.event_id===b.refund_id&&a.receipt.request_id===b.review_request_id&&a.receipt.outcome==='WRITTEN'
+}
+function session({call,disk,current,shared,project}){
+ const s=shared;
+ const bound=()=>project()===instance;
+ const gate=async(req,fn)=>{
+  if(!uuid(req)||!bound())return 'binding';
+  if(s.active.has(req))return 'busy';
+  s.active.add(req);
+  try{return await fn()}catch{return 'unverified'}finally{s.active.delete(req)}
+ };
+ async function persist(p){
+  const k=v3+p.req,d=await disk.read();
+  if(d[k]!=null&&!same(d[k],p))return 'collision';
+  if(conflict(d,p))return 'check_first';
+  if(!d[k])await disk.set(k,p);
+  const after=await disk.read();
+  if(!same(after[k],p)||conflict(after,p))return 'storage';
+ }
+ async function check(p){
+  if(!valid(p)||!bound())return 'binding';
+  let a;try{a=await call('lookup',p.req,p.digest)}catch{return 'unverified'}
+  if(a?.req!==p.req||!bound())return 'unverified';
+  if(['legacy','busy','collision','unknown'].includes(a.state))return a.state;
+  if(a.digest!==p.digest)return 'unverified';
+  if(a.state==='done'){
+   try{if(!await effect(call,p,a.receipt))return 'history_only'}catch{return 'history_only'}
+  }else if(a.state!=='closed'||a.receipt!==null)return 'unverified';
+  if(!bound())return 'unverified';
+  s.memory.delete(p.req);s.tickets.delete(p.req);
+  try{
+   const k=v3+p.req,d=await disk.read();
+   if(d[k]!=null){
+    if(!same(d[k],p)||!bound())return a.state+'_cleanup';
+    await disk.set(k,null);
+    if((await disk.read())[k]!=null)return a.state+'_cleanup';
+   }
+  }catch{return a.state+'_cleanup'}
+  return a.state
+ }
+ async function send(p,mode,wire,token){
+  let block;try{block=await persist(p)}catch{return 'storage'}
+  if(block)return block;
+  if(!bound()||current()!==token)return 'changed';
+  try{
+   if(mode==='close')await call('close',p.req,p.digest);
+   else await call('execute',p.req,p.digest,wire);
+  }catch{return 'uncertain'}
+  return check(p)
+ }
+ function start({req,kind,target,wire,token}){
+  if(!uuid(req)||token!==req||token!==current()||typeof wire!=='string'||!wire)return Promise.resolve('review');
+  return gate(req,async()=>{
+   if(s.sent.has(req))return 'check_first';
+   const d=await disk.read();
+   if(d[v3+req]!=null||conflict(d,{req,kind,target}))return 'check_first';
+   if(!bound()||current()!==token)return 'changed';
+   const a=await call('prepare',req,wire);
+   if(a?.req!==req||a.kind!==kind||a.target!==target)return 'binding';
+   const p=ref({...a,instance,version:1});
+   if(!valid(p)||kind==='save'&&(JSON.parse(wire).open===true)!==!!p.opProof)return 'binding';
+   if(!bound()||current()!==token)return 'changed';
+   s.sent.add(req);s.memory.set(req,{p,wire});
+   return send(p,'execute',wire,token)
+  })
+ }
+ function recover(raw,mode='check',token=null,consent=false){
+  if(!valid(raw))return Promise.resolve('binding');
+  const p=ref(raw);
+  return gate(p.req,async()=>{
+   const ticket=s.tickets.get(p.req);s.tickets.delete(p.req);
+   const v=current(),a=await check(p);
+   if(a!=='unknown'||!bound())return a;
+   if(mode==='check'){
+    if(v&&v===current())s.tickets.set(p.req,{p,token:v});
+    return a
+   }
+   if(!ticket||!same(ticket.p,p)||!v||v!==current()||token!==v||ticket.token!==v||consent!==true)return 'review';
+   if(mode==='close')return send(p,'close',null,v);
+   const m=s.memory.get(p.req);
+   if(mode!=='repeat'||!m||!same(p,m.p))return 'review';
+   const b=await call('prepare',p.req,m.wire);
+   if(!same(p,{...b,instance,version:1}))return 'review';
+   return send(p,'execute',m.wire,v)
+  })
+ }
+ return {start,recover}
+}
+
+const shared=window.__logosT2R08 ||= state();
+const disk={read:async()=>localStorage.values||{},set:async(k,p)=>{await localStorage.setValue(k,p)}};
+async function call(n,...a){
+ let query,scope;
+ if(n==='prepare'){query=m10_t2_prepare;scope={r06_req:a[0],r06_wire:a[1]}}
+ else if(n==='lookup'){query=m10_t2_lookup;scope={r06_req:a[0],r06_digest:a[1]}}
+ else if(n==='execute'||n==='close'){query=m10_t2_act;scope={t8_mode:n,t8_req:a[0],t8_digest:a[1],t8_wire:a[2]??null}}
+ else {query=m10_t2_effect;scope={t8_kind:n,t8_id:a[0],t8_review:a[1]??null,t8_refund:a[2]??null}}
+ const r=await new Promise((ok,fail)=>{Promise.resolve(query.trigger({additionalScope:scope,onSuccess:ok,onFailure:fail})).catch(fail)});
+ const raw=r?.data??r,col=Array.isArray(raw)?raw.map(x=>x.result):raw?.result;
+ if(!Array.isArray(col)||col.length!==1||typeof col[0]!=='string')throw Error('response');
+ return JSON.parse(col[0]);
+}
+const app=()=>typeof retoolContext==='undefined'||!retoolContext.appUuid||retoolContext.appUuid==='18ea4684-29de-11f1-b868-0b05f2d402b2'?instance:null;
+const api=current=>session({call,disk,current,shared,project:app});
+function message(result){
+ if(result==='storage')return 'Memoria del dispositivo non disponibile. Controlla il riferimento in Eventi.';
+ if(result==='changed'||result==='review')return 'La scheda è cambiata. Controlla i dati e verifica eventuali invii in Eventi.';
+ if(result==='history_only')return 'Ricevuta presente. Verifica la versione attuale in Eventi prima di continuare.';
+ if(result==='collision'||result==='legacy'||result==='binding')return 'Riferimento non riconosciuto. Controlla la richiesta prima di continuare.';
+ if(result==='busy')return 'Operazione in corso. Attendi prima di verificarla.';
+ return 'Apri Eventi e premi Verifica esito. Evita un nuovo invio.';
+}
+return {api,shared,inventory:()=>inventory(localStorage.values||{}),message,same,v3};
+})();
+function save({token,id=null,expectedJSON=null,eventJSON,open,before,after,op_pairs=null}){
+ if(!token||typeof open!=='boolean'||typeof eventJSON!=='string'||!Array.isArray(before)||!Array.isArray(after)||
+ (id===null?expectedJSON!==null:typeof expectedJSON!=='string')||(!open&&op_pairs!==null))throw Error('save');
+ for(const s of [eventJSON,expectedJSON])if(s!==null){
+  const event=JSON.parse(s); // solo validazione della forma
+  if(!event||Object.keys(event).sort().join()!=='amount,entity_id,event_date,project_id,raw_input,reference_id,type,unit')throw Error('shape')
+ }
+ const wire=JSON.stringify({kind:'save',id,open,before,after,op_pairs}).slice(0,-1)+',"expected":'+(expectedJSON??'null')+',"event":'+eventJSON+'}';
+ return {req:token,token,kind:'save',target:id,wire}
+}
+
+  const fresh8=()=>fingerprint()===initialFingerprint && liveSnapshotValid() && input_analysis_result.value?.readiness?.canConfirm===true;
+  const last=T8.shared.form;
+  if(last?.id===snapshot.id&&last.saved){warn("Bozza già registrata","Controlla la lista eventi prima di continuare.");return}
+  const decisionToken=last?.id===snapshot.id&&last.fingerprint===initialFingerprint?last.token:
+    (typeof uuid!=="undefined"&&uuid.v4?uuid.v4():crypto.randomUUID());
+  T8.shared.form={id:snapshot.id,fingerprint:initialFingerprint,token:decisionToken};
+  let saved,committedReference;
+  try{
+    const expectedEvent=wasEditMode?t3ReconcileOpeningSnapshot(originalEvent,await t3ReadEvent(originalEvent.id)):null;
+const fields=sameOrdinaryContent && correlationMode!=="new"
+ ? {...expectedEvent,reference_id:nextReference}
+ : t3EventFields({...payload,reference_id:correlationMode==="new"?null:nextReference},payload.amount);
+let before=t3EventLane?t3Pairs(t3EventLane.expected):[];
+let after=t3EventLane?t3Pairs(t3EventLane.desired):[];
+if(wasEditMode&&!t3EventLane) before=after=t3CurrentPairs(await t3LoadRoles("event",originalEvent.id));
+if(fingerprint()!==initialFingerprint||!liveSnapshotValid()||(consent&&!consentIsCurrent()))throw Error('view_changed');
+const command=save({
+ token:decisionToken,id:wasEditMode?originalEvent.id:null,
+ expectedJSON:expectedEvent===null?null:encodeEventForPostgres(expectedEvent),
+ eventJSON:encodeEventForPostgres(fields),open:correlationMode==="new",
+ before,after,op_pairs:t3OpenPairs
+});
+
+    if(consent&&!await consumeConsent())return;
+    if(!fresh8()){warnFresh();return}
+    const result=await T8.api(()=>fresh8()&&T8.shared.form?.token===decisionToken?decisionToken:null).start(command);
+    if(!["done","done_cleanup"].includes(result)){
+      if(!T8.shared.sent.has(decisionToken))T8.shared.form=null;
+      warn("Salvataggio da controllare",T8.message(result));return
+    }
+    T8.shared.form={id:snapshot.id,token:decisionToken,saved:true};
+    if(result==="done_cleanup")warn("Salvataggio confermato","Premi Verifica esito in Eventi per rimuovere il riferimento.");
+    if(!fresh8()){await events_new.trigger();warn("Evento salvato","La schermata è cambiata. Controlla la lista eventi.");return}
+    saved=fields;committedReference=fields.reference_id;
+  }catch(e){warn("Controlla la bozza","Dati cambiati o non disponibili. Verifica le richieste in Eventi e riapri la bozza.");return}
+  feedbackSummary.type=saved.type??"Da definire";
+  feedbackSummary.date=formatFeedbackDate(saved.event_date);
+  feedbackSummary.amount=formatFeedbackAmount(saved.amount,saved.unit);
+  if (correlationMode === "new") feedbackSummary.operation = "Nuova correlazione aperta";
+  else if (correlationMode === "remove") feedbackSummary.operation = "Correlazione rimossa";
+  else if (committedReference) feedbackSummary.operation =
+    selectedOperation?.id === committedReference ? selectedOperation.label : "Operazione associata";
+// Mantieni il lock anche durante il reset e la transizione al feedback.
+// Il finally è posto a fine handler per coprire entrambe le fasi.
+
+window.__logosAnalysisEpoch = (window.__logosAnalysisEpoch || 0)+1;
+await analysis_revision.setValue(String(window.__logosAnalysisEpoch));
+if (window.__logosT3Compose || window.__logosT3Panel || window.__logosT3EventPending) {
+  window.__logosT3Compose = null;
+  if (window.__logosT3Panel) {
+    window.__logosT3Panel = null;
+    t3_roles_state.setValue(null);
+  }
+  const resolvedKey = (edit_mode.data === true ? "event:" + editing_event.data?.id : "new");
+  if (window.__logosT3EventPending?.[resolvedKey]?.verified === true) {
+    delete window.__logosT3EventPending[resolvedKey];
+    t3_event_resolution.setValue(Object.fromEntries(Object.entries(window.__logosT3EventPending).map(([id,item]) => [id,item.verified === true])));
+  }
+}
+await clearT2();
+// RESET INPUT / SELECT PRIMA DEL FEEDBACK
+// Motivo: input_home.setValue("") può attivare handler di change.
+// Quindi il feedback va impostato come ultimo stato UI visibile.
+
+if (window.__parseTimer) {
+  clearTimeout(window.__parseTimer);
+  window.__parseTimer = null;
+}
+
+trigger_parse_debounced.cancel?.();
+
+window.__logosOwnedInputWrite = {raw:"",epoch:window.__logosAnalysisEpoch};
+await input_home.setValue("");
+await input_raw.setValue("");
+
+select_project.clearValue();
+select_entity.clearValue();
+select1.clearValue?.();
+
+// MOSTRA FEEDBACK COME ULTIMO STATO UI
+ui_state.setValue({
+  ...ui_state.value,
+  parsed: {
+    amount: null,
+    unit: null,
+    event_date: null
+  },
+  status: "success",
+  view: "feedback",
+  feedback_text: feedbackText,
+  feedback_project: feedbackProject,
+  feedback_summary: feedbackSummary
+});
+
+// ALLINEAMENTO CONTAINER ESPLICITO
+container_home.setHidden(true);
+container_input.setHidden(true);
+container_events_list.setHidden(true);
+container_feedback.setHidden(false);
+
+// ora la lista legge il dato aggiornato
+await events_new.trigger();
+
+// reset edit mode dopo il salvataggio
+if (wasEditMode) {
+  window.__logos_edit_mode_value = false;
+  await edit_mode.trigger();
+
+  window.__logos_editing_event_value = null;
+  await editing_event.trigger();
+}
+
+// --- AUTO RETURN AFTER FEEDBACK ---
+// Nuovo evento: feedback breve → Home
+// Modifica evento reale: feedback breve → Lista eventi
+// Gestito qui per evitare conflitti con insert_event/update_event success handlers.
+
+const returnViewAfterFeedback = wasEditMode ? "events" : "home";
+const feedbackEpoch = window.__logosAnalysisEpoch;
+
+if (window.__logos_feedback_timer) {
+  clearTimeout(window.__logos_feedback_timer);
+  window.__logos_feedback_timer = null;
+}
+
+window.__logos_feedback_timer = setTimeout(() => {
+  if (window.__logosAnalysisEpoch !== feedbackEpoch) return;
+  ui_state.setValue({
+    ...ui_state.value,
+    view: returnViewAfterFeedback,
+    parsed: {
+      amount: null,
+      unit: null,
+      event_date: null
+    },
+    status: "idle",
+    feedback_text: null,
+    feedback_project: null,
+    feedback_summary: null
+  });
+
+  container_feedback.setHidden(true);
+  container_input.setHidden(true);
+
+  if (returnViewAfterFeedback === "events") {
+    container_home.setHidden(true);
+    container_events_list.setHidden(false);
+  } else {
+    container_events_list.setHidden(true);
+    container_home.setHidden(false);
+  }
+
+  window.__logos_feedback_timer = null;
+}, 1800);
+} finally {
+  window.__logosEventConfirmPending = false;
+  }
+````
+
+#### m10_flow.query · R11
+
+Il commento iniziale R10 è ereditato dal codice T1. Il blocco qui sotto riproduce il valore R11, incluse le modifiche T2. Per il confronto storico vedere [Postimage R10](#postimage-r10).
+
+31842 byte · SHA-256 `a4e53356fe50f65e6fc11c0f765821f9d41ceea16669cb78c57f0575674e15e9`
+
+````javascript
+// LOGOS M10/T1 R10 — Eventi
+const a=typeof m10_action_ui==="string"?m10_action_ui:"";
+if(!a || window.__logosM10Busy)return;
+window.__logosM10Busy=true;
+const S=m10_panel.value||{}, c=S.detail?.current, f=S.detail?.family;
+const tell=(title,description="",notificationType="warning")=>utils.showNotification({title,description,notificationType,duration:7});
+const show=async o=>{await m10_panel.setValue(o);try{await m10_box.scrollIntoView()}catch{}};
+const fail=m=>{throw new Error(m)};
+const call=async(q,s)=>{
+ const r=!s.m10_request||s.m10_kind ? await q.trigger({additionalScope:s}) : await new Promise((ok,fail)=>{
+   Promise.resolve(q.trigger({additionalScope:s,onSuccess:ok,onFailure:fail})).catch(fail);
+ });
+ const d=r?.data??r;
+ const col=Array.isArray(d)?d.map(x=>x.result):d?.result;
+ if(!Array.isArray(col)||col.length!==1||typeof col[0]!=="string")fail("Risposta assente o incompleta. Aggiorna la scheda.");
+ return JSON.parse(col[0]);
+};
+const J=JSON.stringify, uid=()=>typeof uuid!=="undefined"&&uuid.v4?uuid.v4():crypto.randomUUID(), key="logos.page1.m10.pending.v1";
+const date=x=>x?x.split("-").reverse().join("/"):"Senza data";
+const val=x=>x.amount==null&&x.amount_exact==null?"":String(x.amount??x.amount_exact).replace(".",",")+" "+(x.unit||"");
+const projects=projects_list.data||[],entities=entities_list.data||[];
+const name=(list,id)=>id?(list.find(x=>x.id===id)?.name||id):"—";
+const roles=x=>(x||[]).map(p=>name(entities,p.entity_id??p[0])+" · "+(p.role_code??p[1])).join(", ")||"—";
+const line=x=>[date(x.event_date),x.type,val(x),x.raw_input].filter(Boolean).join(" · ");
+const resultCount=n=>n===1?"1 evento caricato":n+" eventi caricati";
+const resultLabel=x=>[x.type,val(x),x.raw_input].some(v=>String(v??"").trim())?line(x):date(x.event_date)+" · Evento senza descrizione";
+const describe=x=>[line(x),"Progetto • "+name(projects,x.project_id),"Soggetto • "+name(entities,x.entity_id),"Ruoli • "+roles(x.pairs),x.reference_id?"Operazione • "+x.reference_id:""].filter(Boolean).join("\n");
+const unsafe=id=>{const t=window.__logosT3EventPending?.["event:"+id];return t&&t.verified!==true};
+const msg={CORRECT:"Correggi",CANCEL:"Annulla registrazione",RESTORE:"Ripristina",REFUND:"Registra rimborso",WRITTEN:"Approva",ERROR:"Scarta definitivamente"};
+const prefix="logos.page1.m10.pending.v2.";
+const pending=()=>{
+ const storage=localStorage.values||{}, list=[], seen=new Set();
+ const add=(p,k)=>{
+  if(p==null)return;
+  if(!p.req||!p.id||!["review","revision","refund"].includes(p.kind)||!msg[p.action]||
+     (k!==key&&k!==prefix+p.req))fail("Riferimento in sospeso non leggibile. Non ripetere l’invio.");
+  if(!seen.has(p.req)){seen.add(p.req);list.push(p)}
+ };
+ const own=window.__logosM10Pending;
+ if(own)add(own,prefix+own.req);
+ add(storage[key],key);
+ for(const k of Object.keys(storage))if(k.startsWith(prefix))add(storage[k],k);
+ return list;
+};
+const clear=async p=>{
+ const k=prefix+p.req;
+ if(localStorage.values?.[k]?.req===p.req||window.__logosM10Pending?.req===p.req)
+  await localStorage.setValue(k,null);
+ if(localStorage.values?.[key]?.req===p.req)await localStorage.setValue(key,null);
+ if(window.__logosM10Pending?.req===p.req)window.__logosM10Pending=null;
+};
+const check=async p=>{
+ const r=await call(m10_command_result,{m10_kind:p.kind,m10_request:p.req,m10_target:p.id}), b=r.receipt;
+ if(!r.found||r.kind!==p.kind||r.request_id!==p.req||r.target!==p.id||b?.request_id!==p.req)return false;
+ if(p.kind==="review"){
+  if(b.event_id!==p.id||b.outcome!==p.action)return false;
+  const z=await t3_read_event_exact.trigger({additionalScope:{t2_event_id:p.id}});
+  const rows=Array.isArray(z)?z:z?.data;
+  if(rows?.length!==1||rows[0].id!==p.id||rows[0].status!==p.action)return false;
+  await events_new.trigger();
+ }else{
+  const fresh=await call(m10_fact_detail,{m10_id:p.id});
+  if(fresh.current?.root_id!==p.id)return false;
+  if(p.kind==="revision"&&(b.root_id!==p.id||b.action!==p.action||b.rev!==p.rev+1||fresh.current.head_rev<b.rev))return false;
+  if(p.kind==="refund"&&(b.source_id!==p.id||!b.refund_id||!fresh.family?.items?.some(x=>x.id===b.refund_id)))return false;
+ }
+ await clear(p);
+ if(!S.stage||S.token===p.req)await show(null);
+ tell("Operazione verificata",msg[p.action]+" · ricevuta confermata.","success");return true;
+};
+// M10/T2 R08 · stesso adattatore nei due flussi, una sola memoria di pagina.
+const T8=(()=>{
+const instance='utvwefciuxtwoqvvcwel',ns='logos.page1.m10.pending.',v3=ns+'v3.';
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+const valid=p=>p&&p.version===1&&p.instance===instance&&uuid(p.req)&&
+ ['save','review','refund','revision'].includes(p.kind)&&(uuid(p.target)||p.kind==='save'&&p.target===null)&&
+ /^t2v1:[a-f0-9]{64}:[a-f0-9]{64}$/.test(p.digest)&&
+ (p.opProof==null||p.kind==='save'&&/^[0-9a-f]{64}$/.test(p.opProof))&&
+ (p.kind==='save'?/^[0-9a-f]{64}$/.test(p.proof):p.proof===null);
+const ref=p=>Object.freeze({version:p.version,instance:p.instance,req:p.req,kind:p.kind,target:p.target,digest:p.digest,proof:p.proof,opProof:p.opProof??null});
+const same=(a,b)=>valid(a)&&valid(b)&&JSON.stringify(ref(a))===JSON.stringify(ref(b));
+const pairs=x=>JSON.stringify(x.map(r=>Array.isArray(r)?r:[r.entity_id,r.role_code]).sort());
+const state=()=>({active:new Set(),sent:new Set(),memory:new Map(),tickets:new Map()});
+function inventory(d){
+ const result={pending:[],legacy:[],invalid:[]};
+ for(const [k,p] of Object.entries(d)){
+  if(p==null||!k.startsWith(ns))continue;
+  if(valid(p)&&k===v3+p.req)result.pending.push(ref(p));
+  else if((k===ns+'v1'||k===ns+'v2.'+p?.req)&&uuid(p?.req)&&uuid(p?.id))result.legacy.push(k);
+  else result.invalid.push(k);
+ }
+ return result
+}
+function conflict(d,p){
+ const {pending,legacy,invalid}=inventory(d);
+ return invalid.length||legacy.length||pending.some(q=>!same(q,p)&&
+  (q.req===p.req||q.target===null||p.target===null||q.target===p.target||
+   ['refund','revision'].includes(q.kind)&&['refund','revision'].includes(p.kind)))
+}
+async function effect(call,p,b){
+ if(!b||b.kind!==p.kind||b.target!==p.target||b.request_id!==p.req)return false;
+ const t=p.target;
+ if(p.kind==='save'){
+  if(!uuid(b.event_id)||(t&&b.event_id!==t)||!Array.isArray(b.roles))return false;
+  const s=await call(p.opProof?'save_open':'save',b.event_id);
+  if(p.opProof&&(!uuid(b.operation_id)||b.operation_id===b.event_id||s?.opProof!==p.opProof))return false;
+  return s?.status==='NEW'&&s.id===b.event_id&&s.operation===b.operation_id&&s.proof===p.proof&&Array.isArray(s.pairs)&&pairs(s.pairs)===pairs(b.roles)
+ }
+ if(p.kind==='review'){
+  if(b.event_id!==t||!['WRITTEN','ERROR'].includes(b.outcome))return false;
+  const s=await call('review',t);
+  return s?.id===t&&s.status===b.outcome
+ }
+ if(p.kind==='revision'){
+  if(b.root_id!==t||!Number.isInteger(b.rev))return false;
+  const s=await call('revision',t);
+  return s?.current?.root_id===t&&s.current.head_rev>=b.rev&&s.history.some(h=>h.request_id===p.req&&h.rev===b.rev&&h.action===b.action)
+ }
+ if(b.source_id!==t||!uuid(b.refund_id)||!uuid(b.review_request_id))return false;
+ const s=await call('refund',t,b.review_request_id,b.refund_id),a=s?.decision;
+ return s?.family?.source_id===t&&s.family.items.some(i=>i.id===b.refund_id&&i.source_rev===b.source_rev)&&
+  a?.found===true&&a.kind==='review'&&a.target===b.refund_id&&a.request_id===b.review_request_id&&
+  a.receipt?.event_id===b.refund_id&&a.receipt.request_id===b.review_request_id&&a.receipt.outcome==='WRITTEN'
+}
+function session({call,disk,current,shared,project}){
+ const s=shared;
+ const bound=()=>project()===instance;
+ const gate=async(req,fn)=>{
+  if(!uuid(req)||!bound())return 'binding';
+  if(s.active.has(req))return 'busy';
+  s.active.add(req);
+  try{return await fn()}catch{return 'unverified'}finally{s.active.delete(req)}
+ };
+ async function persist(p){
+  const k=v3+p.req,d=await disk.read();
+  if(d[k]!=null&&!same(d[k],p))return 'collision';
+  if(conflict(d,p))return 'check_first';
+  if(!d[k])await disk.set(k,p);
+  const after=await disk.read();
+  if(!same(after[k],p)||conflict(after,p))return 'storage';
+ }
+ async function check(p,recovering=false){
+  if(!valid(p)||!bound())return 'binding';
+  let a;try{a=await call('lookup',p.req,p.digest)}catch{return 'unverified'}
+  if(a?.req!==p.req||!bound())return 'unverified';
+  if(['legacy','busy','collision','unknown'].includes(a.state))return a.state;
+  if(a.digest!==p.digest)return 'unverified';
+  let outcome=a.state;
+  if(a.state==='done'){
+   try{
+    const b=a.receipt;
+    let verified;
+    try{verified=await effect(call,p,b)}catch{verified=false}
+    if(!verified){
+     // R11 · solo nel recupero, una bozza già decisa non compare più in open_review.
+     if(!recovering||p.kind!=='save'||b?.kind!=='save'||b.request_id!==p.req||b.target!==p.target||
+        !uuid(b.event_id)||(p.target&&b.event_id!==p.target)||!Array.isArray(b.roles))return 'history_only';
+     const now=await call('review',b.event_id);
+     if(now?.id!==b.event_id||!['WRITTEN','ERROR'].includes(now.status))return 'history_only';
+     outcome='done_'+now.status;
+    }
+   }catch{return 'history_only'}
+  }else if(a.state!=='closed'||a.receipt!==null)return 'unverified';
+  if(!bound())return 'unverified';
+  s.memory.delete(p.req);s.tickets.delete(p.req);
+  try{
+   const k=v3+p.req,d=await disk.read();
+   if(d[k]!=null){
+    if(!same(d[k],p)||!bound())return a.state+'_cleanup';
+    await disk.set(k,null);
+    if((await disk.read())[k]!=null)return a.state+'_cleanup';
+   }
+  }catch{return a.state+'_cleanup'}
+  return outcome
+ }
+ async function send(p,mode,wire,token){
+  let block;try{block=await persist(p)}catch{return 'storage'}
+  if(block)return block;
+  if(!bound()||current()!==token)return 'changed';
+  try{
+   if(mode==='close')await call('close',p.req,p.digest);
+   else await call('execute',p.req,p.digest,wire);
+  }catch{return 'uncertain'}
+  return check(p)
+ }
+ function start({req,kind,target,wire,token}){
+  if(!uuid(req)||token!==req||token!==current()||typeof wire!=='string'||!wire)return Promise.resolve('review');
+  return gate(req,async()=>{
+   if(s.sent.has(req))return 'check_first';
+   const d=await disk.read();
+   if(d[v3+req]!=null||conflict(d,{req,kind,target}))return 'check_first';
+   if(!bound()||current()!==token)return 'changed';
+   const a=await call('prepare',req,wire);
+   if(a?.req!==req||a.kind!==kind||a.target!==target)return 'binding';
+   const p=ref({...a,instance,version:1});
+   if(!valid(p)||kind==='save'&&(JSON.parse(wire).open===true)!==!!p.opProof)return 'binding';
+   if(!bound()||current()!==token)return 'changed';
+   s.sent.add(req);s.memory.set(req,{p,wire});
+   return send(p,'execute',wire,token)
+  })
+ }
+ function recover(raw,mode='check',token=null,consent=false){
+  if(!valid(raw))return Promise.resolve('binding');
+  const p=ref(raw);
+  return gate(p.req,async()=>{
+   const ticket=s.tickets.get(p.req);s.tickets.delete(p.req);
+   const v=current(),a=await check(p,true);
+   if(a!=='unknown'||!bound())return a;
+   if(mode==='check'){
+    if(v&&v===current())s.tickets.set(p.req,{p,token:v});
+    return a
+   }
+   if(!ticket||!same(ticket.p,p)||!v||v!==current()||token!==v||ticket.token!==v||consent!==true)return 'review';
+   if(mode==='close')return send(p,'close',null,v);
+   const m=s.memory.get(p.req);
+   if(mode!=='repeat'||!m||!same(p,m.p))return 'review';
+   const b=await call('prepare',p.req,m.wire);
+   if(!same(p,{...b,instance,version:1}))return 'review';
+   return send(p,'execute',m.wire,v)
+  })
+ }
+ return {start,recover}
+}
+
+const shared=window.__logosT2R08 ||= state();
+const disk={read:async()=>localStorage.values||{},set:async(k,p)=>{await localStorage.setValue(k,p)}};
+async function call(n,...a){
+ let query,scope;
+ if(n==='prepare'){query=m10_t2_prepare;scope={r06_req:a[0],r06_wire:a[1]}}
+ else if(n==='lookup'){query=m10_t2_lookup;scope={r06_req:a[0],r06_digest:a[1]}}
+ else if(n==='execute'||n==='close'){query=m10_t2_act;scope={t8_mode:n,t8_req:a[0],t8_digest:a[1],t8_wire:a[2]??null}}
+ else {query=m10_t2_effect;scope={t8_kind:n,t8_id:a[0],t8_review:a[1]??null,t8_refund:a[2]??null}}
+ const r=await new Promise((ok,fail)=>{Promise.resolve(query.trigger({additionalScope:scope,onSuccess:ok,onFailure:fail})).catch(fail)});
+ const raw=r?.data??r,col=Array.isArray(raw)?raw.map(x=>x.result):raw?.result;
+ if(!Array.isArray(col)||col.length!==1||typeof col[0]!=='string')throw Error('response');
+ return JSON.parse(col[0]);
+}
+const app=()=>typeof retoolContext==='undefined'||!retoolContext.appUuid||retoolContext.appUuid==='18ea4684-29de-11f1-b868-0b05f2d402b2'?instance:null;
+const api=current=>session({call,disk,current,shared,project:app});
+function message(result){
+ if(result==='storage')return 'Memoria del dispositivo non disponibile. Controlla il riferimento in Eventi.';
+ if(result==='changed'||result==='review')return 'La scheda è cambiata. Controlla i dati e verifica eventuali invii in Eventi.';
+ if(result==='history_only')return 'Ricevuta presente. Verifica la versione attuale in Eventi prima di continuare.';
+ if(result==='collision'||result==='legacy'||result==='binding')return 'Riferimento non riconosciuto. Controlla la richiesta prima di continuare.';
+ if(result==='busy')return 'Operazione in corso. Attendi prima di verificarla.';
+ return 'Apri Eventi e premi Verifica esito. Evita un nuovo invio.';
+}
+// R09 · solo il riferimento. Il comando originale non lascia la pagina.
+const pack=p=>['LOGOS3',p.instance,p.req,p.kind,p.target||'',p.digest,p.proof||'',p.opProof||''].join('|');
+function unpack(code){
+ const [,instance,req,kind,target,digest,proof,opProof]=code.split('|');
+ const p={version:1,instance,req,kind,target:target||null,digest,proof:proof||null,opProof:opProof||null};
+ if(!valid(p)||pack(p)!==code)fail("Codice incompleto o di un’altra app. Copialo di nuovo.");
+ return ref(p)
+}
+return {api,shared,pack,unpack,inventory:()=>inventory(localStorage.values||{}),message,same,v3};
+})();
+// R06 · raccordo a R05-A. Non genera una nuova decisione per il secondo tocco.
+function scaled(value){
+ if(typeof value!=='string'||!/^\d+(?:\.\d{1,4})?$/.test(value))throw Error('decimal');
+ const [i,f='']=value.split('.');return BigInt(i+f.padEnd(4,'0'))
+}
+function reviewPanel(S){
+ const f=S.detail?.family;
+ if(S.kind!=='refund')return null;
+ if(!f||f.source_id!==S.id||!Array.isArray(f.items))throw Error('family');
+ const n=scaled(S.patch.amount);
+ if(n<=0n||n>scaled(f.remaining))throw Error('remaining');
+ if(!f.items.some(i=>i.active===true&&scaled(i.amount)===n))return null;
+ const euro=x=>x.replace('.',',')+' €';
+ return {label:'Confermo un altro rimborso',text:'È già presente un rimborso di '+euro(S.patch.amount)+'. Totale rimborsato '+euro(f.refunded)+'. Residuo prima di questo invio '+euro(f.remaining)+'.'}
+}
+function decision(S,clicked,ack=false){
+ if(!Number.isFinite(S.at)||Date.now()-S.at<700||Date.now()-S.at>120000)throw Error('expired');
+ if(S.stage!=='confirm'||!S.token||S.token!==clicked)throw Error('view');
+ const {kind,id}=S,c=S.detail?.current,f=S.detail?.family;
+ let body;
+ if(kind==='review'&&S.seen?.id===id&&['ERROR','WRITTEN'].includes(S.action))
+  body={kind,id,status:S.action,seen:S.seen};
+ else if(kind==='revision'&&c?.root_id===id&&f?.seen&&['CORRECT','CANCEL','RESTORE'].includes(S.action))
+  body={kind,id,expected:c.head_rev,action:S.action,patch:S.patch,reason:S.reason??null,family:f?.seen??null};
+ else if(kind==='refund'&&f?.source_id===id){
+  const again=!!reviewPanel(S);
+  if(again&&ack!==true)throw Error('explicit_ack_required');
+  body={kind,id,seen:f.seen,input:S.patch,again};
+ }else throw Error('decision');
+ return {req:clicked,token:clicked,kind,target:id,wire:JSON.stringify(body)}
+}
+// eventJSON e expectedJSON sono già prodotti da encodeEventForPostgres.
+// Non convertire gli importi in Number. I sotto-oggetti vengono inseriti senza ricodifica.
+
+const finishT2=async(p,result)=>{
+ const done=result.startsWith("done"),cleanup=result.endsWith("_cleanup");
+ if(done||result.startsWith("closed")){
+   if(p.kind==="save"&&T8.shared.form?.token===p.req){
+    if(done)T8.shared.form={id:T8.shared.form.id,token:p.req,saved:true};
+    else T8.shared.form=null;
+   }
+   if((S.recovery||S.token===p.req)&&S.token===m10_panel.value?.token)await show(null);
+   if(done&&(p.kind==="save"||p.kind==="review"))await events_new.trigger();
+   if(result==="done_WRITTEN"||result==="done_ERROR"){
+    tell("Salvataggio confermato",result==="done_WRITTEN"?"La bozza è già stata approvata. La trovi in Archivio eventi.":"La bozza è già stata scartata. La trovi tra gli scarti.","info");
+    return true
+   }
+   tell(done?"Operazione verificata":"Richiesta chiusa senza effetti",cleanup?"Verifica ancora per rimuovere il riferimento.":done?"Registrazione confermata.":"Un invio tardivo sarà ignorato.","success");
+   return true
+ }
+ return false
+};
+const presentT2=async(p,token,repeat,remote=false)=>{
+ const brief=({save:"Salvataggio bozza",review:"Decisione sulla bozza",revision:"Rettifica",refund:"Rimborso"})[p.kind];
+ const frozen=T8.shared.memory.get(p.req);
+ let note="";
+ if(frozen&&T8.same(frozen.p,p)){
+   const d=JSON.parse(frozen.wire),v=d.event||d.input||d.patch||d.seen;
+   note=[msg[d.action]||msg[d.status],v?.raw_input?.slice(0,120)].filter(Boolean).join(" · ");
+ }
+ const title=repeat?"Ripresenta richiesta":"Blocca invio tardivo";
+ const text=[brief+" · "+p.req.slice(0,8),note,remote?"Da un altro dispositivo. Nessuna registrazione trovata.":"Nessuna registrazione trovata.",repeat?"Conferma per ripresentare gli stessi dati una sola volta. Per rinunciare, scegli Blocca invio tardivo.":"Conferma per impedire che la richiesta venga eseguita in ritardo. Se è già arrivata, vedrai l’esito e la registrazione resterà valida."].filter(Boolean).join("\n");
+ await show({stage:"confirm",title,text,previous:repeat?true:null,token,at:Date.now(),ref:p,remote,recovery:repeat?"repeat":"close"});
+};
+const recoverT2=async(remoteRef=null)=>{
+ const {pending:list,invalid}=T8.inventory();
+ if(remoteRef&&(invalid.length||list.length))fail("Verifica prima la richiesta su questo dispositivo.");
+ if(!remoteRef&&!list.length){if(invalid.length){tell("Riferimento non leggibile","Controlla la scheda prima di inviare di nuovo.");return true}return false}
+ const p=remoteRef||list[0],token=uid();
+ const result=await T8.api(()=>token).recover(p);
+ if(await finishT2(p,result))return true;
+ if(result==="unknown"){
+  const frozen=T8.shared.memory.get(p.req);
+  await presentT2(p,token,!remoteRef&&!!frozen&&T8.same(frozen.p,p),!!remoteRef);
+ }else if(!remoteRef&&result==="unverified"){
+  await show({stage:"transfer",title:"Esito non disponibile",text:"Riprova dopo aver chiuso questa scheda o copia il codice per verificare da un altro dispositivo.",ref:p,token});
+ }else tell("Verifica esito",remoteRef?"Verifica non conclusa. Controlla il codice e la connessione.":T8.message(result));
+ return true
+};
+const chooseT2=async()=>{
+ if(a==="close")return false;
+ if(!S.ref||S.token!==m10_token_ui||m10_panel.value?.token!==S.token||(!S.remote&&!T8.same(localStorage.values?.[T8.v3+S.ref.req],S.ref))){
+  tell("Riferimento cambiato","Premi Verifica esito.");return true
+ }
+ if(a==="back"&&S.recovery==="repeat"){
+  const token=uid(),ticket=T8.shared.tickets.get(S.ref.req);
+  if(!ticket||ticket.token!==S.token){tell("Premi Verifica esito");return true}
+  T8.shared.tickets.set(S.ref.req,{...ticket,token});
+  await presentT2(S.ref,token,false);return true
+ }
+ if(a!=="send"||Date.now()-S.at<700||Date.now()-S.at>120000){tell("Premi Verifica esito");return true}
+ const res=await T8.api(()=>m10_panel.value?.token).recover(S.ref,S.recovery,S.token,true);
+ if(!await finishT2(S.ref,res)){await show(null);tell("Verifica esito",T8.message(res))}
+ return true
+};
+let sent=false;
+try{
+ if(a==="check"){
+  if((S.recovery||S.stage==="transfer")&&!S.remote&&S.ref){
+   if(!T8.same(localStorage.values?.[T8.v3+S.ref.req],S.ref))fail("Riferimento cambiato. Chiudi e verifica di nuovo.");
+   try{await utils.copyToClipboard(T8.pack(S.ref))}catch{fail("Copia non riuscita. Consenti l’accesso agli appunti.")}
+   tell("Codice copiato","Sul tuo altro dispositivo apri Archivio eventi, incolla nella ricerca e premi Cerca.","success");
+   return
+  }
+  const all=pending();
+  if(!all.length && await recoverT2())return;
+  if(!all.length){tell("Nessuna richiesta in sospeso");return}
+  const missing=[];
+  for(const p of all){
+   try{if(!await check(p))missing.push(p.req)}
+   catch{missing.push(p.req)}
+  }
+  if(missing.length)tell("Esito ancora da verificare","Non ripetere l’invio. In sospeso: "+missing.length+" · "+missing[0]);
+  return;
+ }
+ if(pending().length)fail("Prima di continuare premi Verifica esito. Se il pulsante manca, ricarica la pagina. Nessun nuovo invio.");
+ if(S.recovery&&await chooseT2())return;
+ if(a==="close"){await show(null);return}
+ if(a==="WRITTEN"||a==="ERROR"){
+  const row=m10_item_ui;
+  if(S.stage)fail("Chiudi prima la scheda aperta sopra l’elenco.");
+  if(!row?.id||row.status!=="NEW"||unsafe(row.id))fail("Verifica il salvataggio prima di procedere.");
+  const x=await call(m10_open_review,{m10_id:row.id});
+  if(x?.status!=="NEW"||x.snapshot_format!==1||!x.aux_digest||!Array.isArray(x.pairs)||["id","raw_input","type","unit","event_date","project_id","entity_id","reference_id","updated_at"].some(k=>x[k]!==row[k])||x.amount_exact!==row.t3_amount_exact){
+   await events_new.trigger();fail("Evento cambiato. Rileggi la scheda aggiornata.");
+  }
+  if(a==="WRITTEN"&&(!x.type||!x.raw_input?.trim()||((x.type!=="Evento"||x.unit!==null||x.amount_exact!==null)&&(!x.unit||x.amount_exact===null))))fail("Usa Modifica per completare la bozza.");
+  const warning=a==="ERROR"?"Lo scarto è definitivo. Non potrai ripristinare questa bozza.":[x.type==="Evento"?"Solo informativo. Escluso da incassi, spese e tempo.":"",!x.event_date?"Senza data. Escluso dai riepiloghi per periodo.":""].filter(Boolean).join("\n");
+  await show({stage:"confirm",title:msg[a],text:describe(x)+"\n"+warning,action:a,seen:x,kind:"review",id:x.id,at:Date.now(),token:uid()});return
+ }
+ if(a==="browse"||a==="more"){
+  const mode=m10_filter.value||"active",term=(m10_searchbox.value||"").trim(),more=a==="more";
+  if(!more&&term.startsWith("LOGOS3|")){
+   const p=T8.unpack(term);
+   await recoverT2(p);
+   await m10_searchbox.setValue("");
+   return
+  }
+  if(more&&(mode!==S.mode||term!==S.term))fail("Filtri cambiati. Premi Cerca.");
+  const old=more?S.rows:[], offset=more?S.offset:0;
+  let rows=[],next=false;
+  if(mode==="discard"){
+   const z=await m10_discarded.trigger({additionalScope:{m10_offset:offset}});
+   const d=Array.isArray(z)?z:z?.data;
+   if(!Array.isArray(d)||d.some(x=>x.status!=="ERROR"))fail("Elenco scarti non disponibile.");
+   rows=d.slice(0,25).map(x=>({...x,root_id:x.id}));next=d.length>25;
+  }else{
+   const ids=list=>J(term?list.filter(x=>String(x.name).toLowerCase().includes(term.toLowerCase())).map(x=>x.id):[]);
+   const d=await call(m10_list_facts,{m10_active:mode==="active",m10_after:old.at(-1)?.root_id??null,m10_search:term,m10_projects:ids(projects),m10_entities:ids(entities)});
+   if(!d.cursor_valid||!Array.isArray(d.rows))fail("Elenco cambiato. Premi Cerca per aggiornarlo.");
+   rows=d.rows;next=d.more;
+  }
+  const all=[...old,...rows].map(x=>({...x,label:(x.refund_of?"Rimborso · ":"")+resultLabel(x)}));
+  if(new Set(all.map(x=>x.root_id)).size!==all.length)fail("Elenco cambiato. Riparti da Cerca.");
+  if(!more)await m10_pick.clearValue();
+  await show({stage:"list",mode,term,rows:all,offset:offset+rows.length,more:next,title:({active:"Registrati",cancel:"Annullati",discard:"Scartati"})[mode],text:all.length?resultCount(all.length)+(next?" · altri disponibili":""):"Nessun evento trovato."});return
+ }
+ if(a==="back"&&S.stage==="detail"&&Array.isArray(S.rows)){
+  const {rows,mode,term,offset,more}=S;
+  await show({stage:"list",rows,mode,term,offset,more,title:({active:"Registrati",cancel:"Annullati",discard:"Scartati"})[mode],text:resultCount(rows.length)+(more?" · altri disponibili":"")});return
+ }
+ if(a==="detail"||a==="refresh"){
+  const choice=typeof m10_item_ui==="undefined"?null:m10_item_ui;
+  if(a==="detail"&&choice!=null&&(S.stage!=="list"||!choice.root_id||
+    choice.mode!==S.mode||choice.term!==S.term||choice.offset!==S.offset||
+    (m10_filter.value||"active")!==S.mode||
+    (S.mode!=="discard"&&(m10_searchbox.value||"").trim()!==S.term))){
+    fail("I risultati sono cambiati. Premi Cerca e scegli di nuovo.");
+  }
+  const id=a==="refresh"?S.id:(choice==null?m10_pick.value:choice.root_id);
+  const row=S.rows?.find(x=>x.root_id===id);
+  if(!row)fail("Seleziona un evento.");
+  if(S.mode==="discard"){await show({...S,stage:"detail",id,title:"Scarto definitivo",text:line(row)+"\nNon ripristinabile."});return}
+  const d=await call(m10_fact_detail,{m10_id:id});
+  if(d?.current?.root_id!==id||!d.family?.seen||!Array.isArray(d.history))fail("Dettaglio incompleto.");
+  const x=d.current,y=d.family;
+  const st={available:"disponibile",full:"completato",excess:"importo in eccesso",inconsistent:"dati incoerenti",cancelled:"origine annullata",ineligible:"non previsto"};
+  const notes=[describe(x),y.source_id!==id?"Rimborso collegato a "+y.source_id:"",y.state!=="ineligible"?"Rimborsi • "+st[y.state]+(y.remaining!=null?" · residuo "+y.remaining+" €":"")+(y.excess?" · eccedenza "+y.excess+" €":""):"",...(y.items||[]).map(h=>(h.active?"↳ ":"Annullato · ")+line({...h,event_date:h.date,unit:"euro"})+" · "+h.id.slice(0,8))].filter(Boolean).join("\n");
+  await show({...S,stage:"detail",id,detail:d,title:(x.active?"Registrato":"Annullato")+" · versione "+x.head_rev,text:notes,summary:notes});return
+ }
+ if(a==="history"&&c){
+  const hist=S.detail.history.map(h=>"v"+h.rev+" · "+msg[h.action]+" · "+new Date(h.recorded_at).toLocaleString("it-IT",{timeZone:"Europe/Rome"})+(h.reason?"\n"+h.reason:"")+"\n"+Object.entries(h.changes||{}).map(([k,v])=>({raw_input:"Testo",amount:"Valore",type:"Tipo",unit:"Unità",event_date:"Data",pairs:"Ruoli",project_id:"Progetto",entity_id:"Soggetto"}[k]||k)+" • "+(k==="pairs"?roles(v):k==="entity_id"?name(entities,v):k==="project_id"?name(projects,v):v??"—")).join("\n"));
+  await show({...S,stage:"history",title:"Originale e storico",text:[describe(S.detail.original),...hist].join("\n\n")});return
+ }
+ if(a==="back"){await show(S.previous||{...S,stage:"detail",title:"Dettaglio",text:S.summary});return}
+ if(["CORRECT","CANCEL","RESTORE","REFUND"].includes(a)&&c&&S.stage==="detail"){
+  if(c.active===(a==="RESTORE")||a==="REFUND"&&(f.source_id!==c.root_id||f.state!=="available"))fail("Azione non disponibile.");
+  const refund=a==="REFUND", edit=refund||a==="CORRECT";
+  let catalog=[];
+  if(edit){
+   const z=await t3_role_catalog.trigger({additionalScope:{t3_scope:"event"}});
+   const data=z?.data??z;
+   catalog=Array.isArray(data)?data:data.code.map((code,i)=>({code,label:data.label[i]}));
+   await Promise.all([m10_input.setValue(refund?"Rimborso · "+c.raw_input:c.raw_input),m10_type.setValue(refund?(c.type==="Incasso"?"Spesa":"Incasso"):c.type),m10_amount.setValue(refund?"":(c.amount??"")),m10_date.setValue(refund?"":date(c.event_date).replace("Senza data","")),m10_project.setValue(c.project_id||"none"),m10_entity.setValue(c.entity_id||"none")]);
+  }
+  await m10_reasonbox.setValue("");
+  await show({...S,stage:"edit",action:a,title:msg[a],text:S.summary,edit,refund,catalog,pairs:c.pairs||[]});return
+ }
+ if(["add","remove"].includes(a)&&S.stage==="edit"){
+  let pairs=[...S.pairs];
+  if(a==="add"){
+   const entity_id=m10_person.value,role_code=m10_role.value;
+   if(!entity_id||!role_code||pairs.some(p=>p.entity_id===entity_id&&p.role_code===role_code))fail("Seleziona un soggetto e un ruolo non ancora presenti.");
+   pairs.push({entity_id,role_code});
+  }else{
+   if(!m10_pair.value)fail("Scegli la partecipazione da togliere.");
+   pairs=pairs.filter(p=>p.entity_id+"|"+p.role_code!==m10_pair.value);
+  }
+  await show({...S,pairs});return
+ }
+ if(a==="preview"&&S.stage==="edit"&&c){
+  const reason=m10_reasonbox.value?.trim()||null,patch={};
+  if(S.edit){
+   const raw_input=m10_input.value,type=S.refund?(c.type==="Incasso"?"Spesa":"Incasso"):m10_type.value;
+   if(!raw_input?.trim()||!["Spesa","Incasso","Tempo","Evento"].includes(type))fail("Verifica descrizione e tipo.");
+   let amount=m10_amount.value?.trim().replace(",",".")||null;
+   const unit=type==="Evento"?null:type==="Tempo"?"minuti":"euro";
+   if(!unit&&amount)fail("Per un evento informativo svuota il valore.");
+   if(unit&&(!(unit==="minuti"?/^\d+$/:/^\d+(?:\.\d{1,4})?$/).test(amount||"")||!/[1-9]/.test(amount)))fail(unit==="minuti"?"Indica minuti interi positivi.":"Indica euro positivi fino a quattro decimali.");
+   const raw=m10_date.value?.trim(),event_date=raw?raw.split("/").reverse().join("-"):null;
+   if(raw&&(!/^\d{2}\/\d{2}\/\d{4}$/.test(raw)||!Number.isFinite(Date.parse(event_date))||new Date(event_date).toISOString().slice(0,10)!==event_date))fail("Data non valida. Usa gg/mm/aaaa.");
+   if(event_date&&event_date>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()))fail("La data è futura.");
+   const link=v=>v==="none"?null:v||fail("Conferma i collegamenti o scegli Nessuno.");
+   const fields={raw_input,amount,event_date,project_id:link(m10_project.value),entity_id:link(m10_entity.value),pairs:S.pairs};
+   if(S.refund){
+    const decimals=v=>BigInt(v.split(".")[0]+(v.split(".")[1]||"").padEnd(4,"0"));
+    if(decimals(amount)>decimals(f.remaining))fail("Il rimborso supera il residuo.");
+    if(event_date&&f.event_date&&event_date<f.event_date)fail("La data precede il fatto originale.");
+    Object.assign(patch,fields);
+   }else{
+    for(const [k,v] of Object.entries({...fields,type,unit}))if(J(v)!==J(c[k]))patch[k]=v;
+    if(!Object.keys(patch).length)fail("Nessuna variazione da confermare.");
+   }
+  }
+  const note=S.action==="CANCEL"?"Escludi questa registrazione dai conteggi. Lo storico rimane disponibile e potrai ripristinarla. I rimborsi collegati restano registrati.":S.action==="RESTORE"?"Riattiva l’ultima versione e il suo effetto sui conteggi.":(S.refund?"Rimborso collegato":"Dopo la correzione")+"\n"+describe({...c,...patch,...(S.refund?{type:c.type==="Incasso"?"Spesa":"Incasso",unit:"euro"}:{})});
+  const duplicate=S.refund?reviewPanel({...S,kind:"refund",patch}):null;
+  await show({...S,previous:S,stage:"confirm",kind:S.refund?"refund":"revision",patch,reason,again:!!duplicate,title:duplicate?"Altro rimborso":S.title,text:(duplicate?duplicate.text+"\nConferma solo se è un secondo rimborso.\n\n":"")+S.summary+"\n\n"+note+(reason?"\nMotivazione • "+reason:""),token:uid(),at:Date.now()});return
+ }
+ if(a==="send"&&S.stage==="confirm"&&S.token===m10_token_ui){
+  if(Date.now()-S.at<700||Date.now()-S.at>120000)fail("Riapri la conferma e rileggi i dati.");
+  if(unsafe(S.id))fail("Verifica il salvataggio prima di procedere.");
+  const cmd=decision(S,m10_token_ui,S.again===true);
+  sent=true;
+  const result=await T8.api(()=>m10_panel.value?.token===S.token&&m10_panel.value?.stage==="confirm"&&!unsafe(S.id)?S.token:null).start(cmd);
+  if(result==="done"||result==="done_cleanup"){
+    if(S.kind==="review")await events_new.trigger();
+    if(m10_panel.value?.token===S.token)await show(null);
+    tell("Operazione verificata",result==="done"?msg[S.action]+" · ricevuta confermata.":"Premi Verifica esito per rimuovere il riferimento.","success");return
+  }
+  tell("Controlla la richiesta",T8.message(result));return;
+ }
+}catch(e){
+ tell(sent?"Verifica esito":"Controlla la scheda",sent?"Invio da verificare. Non ripetere l’azione.":String(e?.message||e).slice(0,210));
+}finally{window.__logosM10Busy=false}
+````
+
+#### m10_t2_prepare · R07-B
+
+670 byte · SHA-256 `55ac237b4a28e213a42b5dfe52bc38d4a4326a93b1f4008399bbfcfea50be056`
+
+````sql
+with x as (select {{ r06_req }}::uuid r,{{ r06_wire }}::jsonb c)
+ select jsonb_build_object('req',r,'kind',c->>'kind','target',c->>'id',
+  'opProof',case when c->>'kind'='save' and c->>'open'='true' then
+ encode(sha256(convert_to(coalesce((select jsonb_agg(jsonb_build_array(z.entity_id,z.role_code) order by z.entity_id,z.role_code collate "C") from jsonb_to_recordset(nullif(c->'op_pairs','null'::jsonb)) as z(entity_id uuid,role_code text)),'[]'::jsonb)::text,'UTF8')),'hex') end,
+ 'digest',logos_m10_api.t2_digest(r,c),
+ 'proof',case when c->>'kind'='save' then
+ encode(sha256(convert_to(((c->'event')-'reference_id')::text,'UTF8')),'hex') end)::text result from x;
+````
+
+#### m10_t2_lookup · R07-B
+
+89 byte · SHA-256 `337202d6d771996722d127a872c8cf8ab9b5a7980841e484e0974018d3b0118c`
+
+````sql
+select logos_m10_api.t2_lookup({{ r06_req }}::uuid,{{ r06_digest }}::text)::text result;
+````
+
+#### m10_t2_act · R08
+
+124 byte · SHA-256 `1d9f3481398657c123095091f3208347614a4012deab19c7e5003126d5536318`
+
+````sql
+select logos_m10_api.t2_act({{ t8_mode }}::text,{{ t8_req }}::uuid,{{ t8_digest }}::text,{{ t8_wire }}::jsonb)::text result;
+````
+
+#### m10_t2_effect · R08
+
+1819 byte · SHA-256 `6f0139c7fc036ce9dc37ee57720b02bd825d6c7c936b043fad05d0a0f52c584c`
+
+````sql
+select case {{ t8_kind }}::text
+when 'save' then (with x as materialized (select logos_m10_api.open_review({{ t8_id }}::uuid) s)
+ select jsonb_build_object('id',s->'id','status',s->'status','operation',s->'reference_id','pairs',s->'pairs',
+ 'proof',encode(sha256(convert_to(jsonb_build_object('raw_input',s->'raw_input','type',s->'type',
+ 'amount',(s->>'amount_exact')::numeric,'unit',s->'unit','event_date',s->'event_date',
+ 'project_id',s->'project_id','entity_id',s->'entity_id')::text,'UTF8')),'hex'))::text result from x)
+when 'save_open' then (with x as materialized (select logos_m10_api.open_review({{ t8_id }}::uuid) s)
+ select jsonb_build_object('id',s->'id','status',s->'status','operation',s->'reference_id','pairs',s->'pairs',
+ 'opProof',encode(sha256(convert_to(coalesce((select jsonb_agg(jsonb_build_array(z.entity_id,z.role_code) order by z.entity_id,z.role_code collate "C") from logos_t3.read_roles('operation',(s->>'reference_id')::uuid) z where z.valid_to is null),'[]'::jsonb)::text,'UTF8')),'hex'),
+ 'proof',encode(sha256(convert_to(jsonb_build_object('raw_input',s->'raw_input','type',s->'type',
+ 'amount',(s->>'amount_exact')::numeric,'unit',s->'unit','event_date',s->'event_date',
+ 'project_id',s->'project_id','entity_id',s->'entity_id')::text,'UTF8')),'hex'))::text result from x join public.operations o on o.id=(s->>'reference_id')::uuid)
+when 'review' then (select jsonb_build_object('id',id,'status',status)::text result from public.events where id={{ t8_id }}::uuid)
+when 'refund' then (select jsonb_build_object('family',logos_m10_api.fact_detail({{ t8_id }}::uuid)->'family',
+ 'decision',logos_m10_api.command_result('review',{{ t8_review }}::uuid,{{ t8_refund }}::uuid))::text result)
+when 'revision' then (select logos_m10_api.fact_detail({{ t8_id }}::uuid)::text result)
+end result;
+````
+
+#### m10_recover.hidden · R08
+
+220 byte · SHA-256 `82c4ecdf1ed9b23ba7b553d7c1bc024d4e9a46984cd9995451d001f3ea8bfc9d`
+
+````text
+{{ !((localStorage.values?.["logos.page1.m10.pending.v1"] || Object.entries(localStorage.values||{}).some(([k,v])=>(k.startsWith("logos.page1.m10.pending.v2.")||k.startsWith("logos.page1.m10.pending.v3."))&&v!=null))) }}
+````
+
+#### m10_back.text e ariaLabel · R08
+
+139 byte · SHA-256 `d8a0d114deed4c0a74b073068f22cf26a74ceb6ad7bb0584a4cb8a9941fbb847`
+
+````text
+{{ m10_panel.value?.recovery==="repeat" ? "Blocca invio tardivo" : m10_panel.value?.stage==="detail" ? "Torna ai risultati" : "Indietro" }}
+````
+
+#### m10_recover.text e ariaLabel · R09
+
+136 byte · SHA-256 `a2d029223340e5217fba2ef3af586b2f76eeb85ba5e376be0c2a2757b5952dbc`
+
+````text
+{{ (m10_panel.value?.recovery || m10_panel.value?.stage==="transfer") && !m10_panel.value?.remote ? "Copia codice" : "Verifica esito" }}
+````
+
 ### Postimage R10
+
+**Storico M10/T1.** Per il flusso e le proprietà sostituite vale [T2](#sorgenti-t2).
 
 Fonte `LOGOS_M10_T1_R10_RICEVUTA_20261229.json`, campi `m10_flow.post` e `proprieta.after`. Preimage R06.1 con SHA-256 `2a6ad75c93784773560a38d24b9687750e27de59d8c405a67cbd67b5bd0a52ba`. Le implementazioni R05 e R06.1 del flusso sono storiche. Per ogni blocco prendere la lunghezza dichiarata dall’inizio del contenuto in UTF-8/LF, esclusa la recinzione Markdown. [Mappa di comandi e verifiche](04_LOGOS_Retool_Architecture.md#eventi-m10).
 
-#### `m10_flow.query`
+#### `m10_flow.query` · storico M10/T1
 
 15579 byte · SHA-256 `ae64fc2ff5d0b0c60518768657b2eed860609282fec5f75fb5ac7d98f69df2b8`
 
@@ -15301,18 +16759,19 @@ verify_projects_m06 e verify_entities_m06 (GET manuali senza cache)
 events_new
 m10_discarded per gli ERROR
 
-POST / UPDATE:
+SCRITTURE DELLA DRAFT:
 
-insert_event
-t3_save_event, t2_start_operation e t2_set_event_reference. update_event e t2_patch_event restano fuori dal percorso M06.
+m10_t2_act con il comando save per la bozza, inclusi riferimento e ruoli
 insert_project
 insert_entity
 
+Query storiche di salvataggio Event escluse dal percorso corrente — insert_event, update_event, t3_save_event, t2_start_operation e t2_set_event_reference.
+
 DECISIONI M10 E RPC STORICA
 
-m10_flow coordina m10_open_review e m10_finish_review nella Draft, con m10_command_result per il riscontro
+m10_flow apre m10_open_review e coordina i comandi T2. m10_command_result resta per le pendenze precedenti.
 m10_list_facts e m10_fact_detail leggono lo stato efficace e lo storico
-m10_revise e m10_record_refund registrano rispettivamente revisioni e rimborsi
+m10_t2_prepare, m10_t2_act, m10_t2_lookup e m10_t2_effect gestiscono invio e verifica. m10_finish_review, m10_revise e m10_record_refund sono i trasporti diretti precedenti.
 update_written e update_error nel percorso storico REST
 
 STATE / UI:
@@ -21118,3 +22577,7 @@ v36 — 2026-12-26 — Registrate le quindici proprietà M06 e le configurazioni
 v37 — 2026-12-29 — Registrati query e sette condizioni R10, collegamenti R05, correzione R06.1, prove e limiti di R07–R10.
 
 v38 — 2026-12-29 — Collocati sorgenti R10 e trasporti R05 nel processing. Aggiornati inventario e confine fra Classic e Supabase.
+
+v39 — 2027-01-01 — Integrati sorgenti dei coordinatori, quattro query T2 e proprietà di recupero. Conservato lo storico T1.
+
+v40 — 2027-01-01 — Allineato il catalogo di scrittura e distinta la provenienza dei sorgenti M06, R08, R10 e R11.

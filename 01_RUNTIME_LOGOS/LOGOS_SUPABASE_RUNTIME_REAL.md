@@ -1,9 +1,29 @@
 # LOGOS_SUPABASE_RUNTIME_REAL
-Versione: v20
+Versione: v22
 
-DATA: 2026-12-29
+DATA: 2027-01-01
 
 ## Prove M10
+
+### T2 · verifica degli effetti e della contesa
+
+Le prove del 30 dicembre 2026 – 1° gennaio 2027 riguardano `logos_template` e i [flussi della Draft](LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10). Le sigle in questa sezione appartengono a T2.
+
+| Fase | Risultato osservato |
+| --- | --- |
+| R04 | Installato il registro T2. Una chiusura seguita da un invio tardivo ha impedito l’effetto con rollback della prova. |
+| R06 e R07 | In laboratorio PostgreSQL 17 e trasporto simulato, risposta persa dopo commit, ripresa in un’altra sessione, ripresentazione esplicita e salvataggio composto con ruoli. R07-A concede EXECUTE su t2_digest e t2_lookup a logos_retool_t2. |
+| R08 | EXECUTE su t2_act a logos_retool_t2 e su logos_t3.save_event a logos_m10_owner. Due chiamate identiche nella stessa transazione hanno prodotto una sola bozza e una sola ricevuta. Rollback verificato separatamente. |
+| R09 | In Preview, prima lettura nella stessa istruzione inconcludente. Controllo corretto sulla ricevuta restituita, rollback e verifica indipendente senza residui. |
+| R10 e R12 | Il salvataggio persistente ha prodotto l’evento informativo `46910ee8-16a3-4fe0-b3e8-ad1106b877f5` e la richiesta `9dba9cc6-6301-42ce-8e0d-7410c0f90f6e`. Dopo i due PASS personali risulta una sola copia, stato WRITTEN e una sola decisione. La richiesta di approvazione è `67588495-680f-423c-b24c-80be4c437e8a`. Entrambe le ricevute T2 sono done e coerenti con il proprio UUID. |
+
+**Dati di collaudo.** Escludere dalle letture operative la riga sintetica R10 sopra identificata, senza importo, unità, progetto, soggetto o Operation. Conservare anche le esclusioni storiche T1. Il secondo PASS riguarda la consultazione di un riferimento predisposto su iPhone. Non implica una terza scrittura.
+
+**R12 · due sessioni PostgreSQL.** Due esecuzioni scriventi su UUID sintetico con rollback esplicito sono arrivate in sequenza. Non provano la contesa. Il controllo separato ha trovato zero eventi, zero esiti per il riferimento sintetico e nessuna abilitazione temporanea SET residua. Un successivo tentativo di scrittura concorrente tramite Retool è stato bloccato prima dell’esecuzione.
+
+Sulla risorsa PostgreSQL di Retool sono state quindi osservate due transazioni sovrapposte, limitate alla stessa espressione di lock di `t2_act`, senza invocare la mutazione. Il 1° gennaio 2027 il backend 4099110 ha acquisito il blocco alle 16:58:42.943 UTC e terminato alle 16:58:44.945. Il backend 4099112 ha ottenuto false alle 16:58:42.963. Il corpo verificato di `t2_act` restituisce `busy` in quel ramo, prima della scrittura. Questa conclusione deriva dal codice e dal lock osservato. Non è stato osservato un ritorno busy da due salvataggi simultanei completi. Le contese di T1 restano evidenze distinte.
+
+### T1 · prove e accessi precedenti
 
 **Supabase logos_template · `utvwefciuxtwoqvvcwel`.** Riscontri documentati nelle ricevute del 27–29 dicembre 2026. Nessuna nuova interrogazione per il consolidamento. [Contratti R04](05_LOGOS_Database_Schema.md#schema-m10) · [Flusso Classic](LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10)
 
@@ -715,7 +735,7 @@ Questo documento è fonte canonica per:
 - struttura reale delle tabelle Supabase
 - vincoli realmente presenti / assenti
 - RPC realmente presenti
-- update_event_status come RPC storica e finish_review nel percorso M10 della Draft
+- `update_event_status` come RPC storica. Nel percorso M10/T2 la funzione `t2_act` delega la decisione a `finish_review`.
 - assenza di parsing/matching DB; protezioni lifecycle e accesso attive
 - assenza di parsing lato Supabase
 - assenza di normalization lato Supabase
@@ -764,7 +784,7 @@ PostgreSQL / Supabase
 
 Schema:
 
-`public` per le relazioni di base, `logos_t3` per le partecipazioni, `logos_m10` per le decisioni, le revisioni e i rimborsi. La Draft accede a M10 mediante le sette funzioni di `logos_m10_api`.
+`public` per le relazioni di base, `logos_t3` per le partecipazioni, `logos_m10` per le decisioni, le revisioni e i rimborsi. Alle sette funzioni di T1 in `logos_m10_api` si aggiungono `t2_digest`, `t2_lookup` e `t2_act` per il percorso T2.
 
 Ruolo:
 
@@ -787,10 +807,10 @@ INPUT
 → project_state / entity_state  
 → create_suggestion_state eventuale  
 → select_project / select_entity  
-→ preview_analysis_state / input_analysis_result solo come helper UI read-only  
+→ dati risolti da `input_analysis_result.value.m06` e associazioni validate dal coordinatore
 → `button_input_confirm` delega `begin` a `confirm_event`  
-→ scrittura REST ordinaria o query PostgreSQL T2/T3 secondo il ramo
-→ Supabase  
+→ `m10_t2_act` trasmette il comando `save` a `logos_m10_api.t2_act` sulla risorsa `supabase_pg_t2`
+→ `logos_t3.save_event` e registrazione dell’esito nella stessa transazione
 
 Per la decisione sul NEW e le operazioni sui definitivi, Classic usa PostgreSQL tramite `supabase_pg_t2`. Per lo storico degli scarti la Draft usa una GET REST distinta. [Contratto M10](05_LOGOS_Database_Schema.md#schema-m10)
 
@@ -1163,7 +1183,7 @@ entity_state
 select_project
 select_entity
 `button_input_confirm` delega la conferma al coordinatore, che usa fonti runtime controllate
-REST riceve il body strutturato per inserimento ed edit ordinari. Le query PostgreSQL T2 e T3 ricevono argomenti espliciti e tipizzati dal medesimo coordinatore.
+Per inserimento ed edit del NEW il coordinatore trasmette il comando `save` tramite PostgreSQL. Il server confronta la preimage in modifica e registra l’esito della richiesta.
 
 Supporto attuale:
 
@@ -1204,7 +1224,7 @@ Il sistema supporta modifica eventi in stato NEW.
 
 Caratteristiche:
 
-In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato. [Instradamento M06](04_LOGOS_Retool_Architecture.md#instradamento-m06)
+Il cambio del solo riferimento e l’apertura di una Operation usano lo stesso [comando di salvataggio](04_LOGOS_Retool_Architecture.md#instradamento-m06).
 
 Campi modificati:
 
@@ -1257,7 +1277,7 @@ Regole:
 
 - insert_project / insert_entity partono solo dopo conferma esplicita utente
 - la creazione project/entity non salva automaticamente l’evento
-- l’evento resta da confermare separatamente tramite insert_event
+- l’evento richiede una conferma separata che invia il comando `save`
 - project/entity mancanti possono restare null se l’utente ignora la suggestion
 - project/entity ambigui bloccano il salvataggio lato Retool finché non risolti
 
@@ -1343,7 +1363,7 @@ Regole:
 - ui_visibility_state non viene salvato
 - button_input_confirm.Disabled resta guard funzionale lato Retool
 - `confirm_event` costruisce il payload e i bind del ramo applicabile
-- Gli helper UI non inviano mutazioni. Le scritture passano dagli endpoint REST ordinari o dalle query PostgreSQL T2 e T3 secondo il ramo. Le scritture anagrafiche restano distinte.
+- Gli helper UI non inviano mutazioni. La conferma della bozza è separata dalle scritture anagrafiche.
 
 Nota:
 
@@ -1451,22 +1471,22 @@ Esempi successivi Project / Entity Create Suggestion:
 villa sierri 15 sopralluogo referente kappa
 → insert_project se confermato dall’utente
 → insert_entity se confermato dall’utente
-→ eventuale insert_event solo dopo Conferma evento
+→ il comando `save` parte solo dopo Conferma evento
 → nessun salvataggio automatico evento
 
 Esempi successivi Command Intent:
 
 crea progetto Villa Nuova
 → insert_project se confermato dall’utente
-→ nessun insert_event
+→ nessuna scrittura di eventi
 
 crea entità Patrizio
 → insert_entity se confermato dall’utente
-→ nessun insert_event
+→ nessuna scrittura di eventi
 
 modifica evento
 → routing UI verso lista eventi
-→ nessun update_event
+→ nessuna modifica dell’evento
 
 TABELLA: projects
 STRUTTURA
@@ -1674,7 +1694,7 @@ input testo
 → Il parser propone i valori. Il risolutore confronta le singole misure e la data con la preimage. La Sintesi mostra il testo di `input_raw.value?.trim()` e legge tipo, misura, unità e data da `input_analysis_result.value.m06`. Il coordinatore usa `m06.raw_input` dopo aver verificato la corrispondenza con lo snapshot.
 → preview
 → conferma delegata a `confirm_event`
-→ insert_event nel caso ordinario, t2_start_operation per apertura senza coppie, t3_save_event per coppie o precisione a rischio
+→ m10_t2_act con il comando save per la creazione, incluse le aperture con o senza coppie
 → status NEW, riscontro e refresh di `events_new`
 
 Flusso command puro:
@@ -1699,19 +1719,19 @@ evento NEW
 → select_project / select_entity
 → preview
 → conferma delegata a `confirm_event`
-→ T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive.
-→ stato invariato NEW. I rami che scrivono contenuto possono aggiornare Tipo e FK anagrafiche
-→ riscontro del ramo e refresh di `events_new` con contesto ancora corrente. Il no-op non scrive
+→ comando `save` con preimage del NEW, riferimento e ruoli nella stessa richiesta
+→ stato invariato NEW, anche se cambiano tipo o chiavi esterne anagrafiche
+→ riscontro e aggiornamento di `events_new`. Un edit invariato non scrive
 
 Flusso processing:
 
 NEW
-→ open_review e finish_review nella Draft M10 con verifica tramite command_result e rilettura
+→ apertura con `open_review`, poi conferma con `t2_act` e comando `review` che invoca `finish_review`
+→ ricevuta tramite `t2_lookup` e riscontro dell’effetto. Per le pendenze T1 resta `command_result`
 → WRITTEN oppure ERROR definitivo. L’annullamento di un WRITTEN cambia l’efficacia mediante una revisione, senza convertirlo in ERROR
 
 Il database:
 
-non interpreta dati
 non interpreta semanticamente i dati; verifica i riferimenti project/entity tramite FK e valida il lifecycle tramite trigger
 non corregge dati
 non normalizza dati
@@ -1783,10 +1803,105 @@ inattivo
 
 RPC NEL CATALOGO POSTGRESQL E VISIBILITÀ DATA API
 
-- `update_event_status` resta nel catalogo. Per la decisione sui NEW la Draft usa PostgreSQL e `logos_m10_api.finish_review`. Per modifiche di contenuto resta T3.
+- `update_event_status` resta nel catalogo come RPC storica. La Draft trasmette le mutazioni Event tramite `logos_m10_api.t2_act`. Le funzioni applicative richiamate sono descritte nello [Schema M10](05_LOGOS_Database_Schema.md#schema-m10).
 - `logos_t2_start_operation` e `logos_t2_set_event_reference` risultano installate con R03. Entrambe erano assenti dall'ultima discovery qualificata della Data API del 1° dicembre. Sono poi state invocate via PostgreSQL attraverso il ruolo dedicato nella Draft e verificate nell’UAT desktop. [Firme e privilegi](#inventario-postgresql-r03) · [Esito REST storico](#impedimento-storico-della-data-api)
 
 ## Funzioni PostgreSQL M10
+
+### T2 · tabella e tre funzioni
+
+Estratti della migrazione R04-A. Il seguente testo documenta struttura, policy e corpi. Sono omessi i controlli di installazione, i passaggi temporanei di ruolo e i privilegi successivi R07–R08, riportati nelle [prove M10](#prove-m10). Non usare gli estratti per eseguire una migrazione. Il confronto R12 su `pg_proc.prosrc` per `t2_act` ha restituito SHA-256 `c49adef766a181ebbc271fe3c5d785c5e6ee127f54c5913f0e32c61ad591e730`.
+
+````sql
+CREATE TABLE logos_m10.t2_outcomes (
+ req uuid PRIMARY KEY, digest text NOT NULL CHECK(digest ~ '^t2v1:[0-9a-f]{64}:[0-9a-f]{64}$'),
+ state text NOT NULL CHECK(state IN ('done','closed')),
+ result jsonb, recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ CHECK((state='closed' AND result IS NULL) OR
+       (state='done' AND result IS NOT NULL AND jsonb_typeof(result)='object'
+        AND (result->>'request_id') IS NOT DISTINCT FROM req::text))
+);
+REVOKE ALL ON logos_m10.t2_outcomes FROM PUBLIC,anon,authenticated,service_role,logos_retool_t2;
+ALTER TABLE logos_m10.t2_outcomes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY t2_see ON logos_m10.t2_outcomes FOR SELECT TO logos_m10_owner USING(true);
+CREATE POLICY t2_add ON logos_m10.t2_outcomes FOR INSERT TO logos_m10_owner WITH CHECK(true);
+GRANT SELECT, INSERT(req,digest,state,result) ON logos_m10.t2_outcomes TO logos_m10_owner;
+````
+
+````sql
+CREATE FUNCTION logos_m10_api.t2_digest(r uuid,c jsonb) RETURNS text
+ LANGUAGE sql IMMUTABLE STRICT SET search_path=''
+ AS $$ WITH x AS (SELECT encode(sha256(convert_to(jsonb_build_array('logos.t2.v1',r,c)::text,'UTF8')),'hex') AS fp)
+ SELECT 't2v1:'||fp||':'||encode(sha256(convert_to('utvwefciuxtwoqvvcwel:t2v1:'||r::text||':'||fp,'UTF8')),'hex') FROM x $$;
+CREATE FUNCTION logos_m10_api.t2_lookup(r uuid,h text) RETURNS jsonb
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE a logos_m10.t2_outcomes%rowtype;
+BEGIN
+ IF r IS NULL OR h IS NULL OR h !~ '^t2v1:[0-9a-f]{64}:[0-9a-f]{64}$' OR split_part(h,':',3) IS DISTINCT FROM
+ encode(sha256(convert_to('utvwefciuxtwoqvvcwel:t2v1:'||r::text||':'||split_part(h,':',2),'UTF8')),'hex') THEN RAISE EXCEPTION 'invalid_identity'; END IF;
+ SELECT * INTO a FROM logos_m10.t2_outcomes WHERE req=r;
+ IF FOUND THEN
+   IF h<>a.digest THEN RETURN jsonb_build_object('state','collision','req',r); END IF;
+   RETURN jsonb_build_object('state',a.state,'req',r,'digest',h,'receipt',a.result);
+ END IF;
+ IF EXISTS(SELECT FROM logos_m10.review_receipts WHERE request_id=r)
+ OR EXISTS(SELECT FROM logos_m10.revisions WHERE request_id=r)
+ OR EXISTS(SELECT FROM logos_m10.refund_links WHERE request_id=r)
+ THEN RETURN jsonb_build_object('state','legacy','req',r); END IF;
+ RETURN jsonb_build_object('state','unknown','req',r);
+END $$;
+CREATE FUNCTION logos_m10_api.t2_act(m text,r uuid,h text,c jsonb) RETURNS jsonb
+ LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path='' SET lock_timeout='3s'
+ SET timezone='UTC' SET datestyle='ISO, YMD' AS $$
+DECLARE a jsonb; b jsonb; id uuid; k text; f jsonb; keys text[];
+BEGIN
+ IF current_setting('transaction_isolation')<>'read committed' OR r IS NULL OR m IS NULL OR
+    m NOT IN ('execute','close') OR (m='close')<>(c IS NULL) THEN RAISE EXCEPTION 'invalid_mode'; END IF;
+ IF m='execute' AND (jsonb_typeof(c) IS DISTINCT FROM 'object' OR h IS DISTINCT FROM logos_m10_api.t2_digest(r,c)) THEN
+    RAISE EXCEPTION 'command_mismatch'; END IF;
+ IF NOT pg_try_advisory_xact_lock(hashtextextended('LOGOS:M10:req:'||r::text,0)) THEN
+    RETURN jsonb_build_object('state','busy','req',r); END IF;
+ a:=logos_m10_api.t2_lookup(r,h);
+ IF a->>'state'<>'unknown' THEN RETURN a; END IF;
+ IF m='close' THEN
+   INSERT INTO logos_m10.t2_outcomes(req,digest,state) VALUES(r,h,'closed');
+   RETURN logos_m10_api.t2_lookup(r,h);
+ END IF;
+ k:=c->>'kind'; id:=(c->>'id')::uuid;
+ keys:=ARRAY['kind','id'] || CASE k
+  WHEN 'save' THEN ARRAY['expected','event','open','before','after','op_pairs']
+  WHEN 'review' THEN ARRAY['status','seen']
+  WHEN 'revision' THEN ARRAY['expected','action','patch','reason','family']
+  WHEN 'refund' THEN ARRAY['seen','input','again']
+  ELSE NULL::text[] END;
+ IF jsonb_typeof(c->'id') NOT IN ('string','null') OR k IS NULL OR k NOT IN ('save','review','revision','refund') OR NOT (c ?& keys) OR c-keys<>'{}'::jsonb
+ OR (id IS NULL AND k<>'save') THEN RAISE EXCEPTION 'invalid_shape'; END IF;
+ CASE k
+ WHEN 'save' THEN
+   IF jsonb_typeof(c->'open') IS DISTINCT FROM 'boolean' THEN RAISE EXCEPTION 'invalid_open'; END IF;
+   SELECT jsonb_build_object('request_id',r,'event_id',x.event_id,'operation_id',x.operation_id,'roles',x.roles)
+   INTO STRICT b FROM logos_t3.save_event(id,nullif(c->'expected','null'::jsonb),c->'event',(c->>'open')::boolean,
+      c->'before',c->'after',nullif(c->'op_pairs','null'::jsonb)) x;
+ WHEN 'review' THEN b:=logos_m10_api.finish_review(r,id,c->>'status',c->'seen');
+ WHEN 'revision' THEN
+   IF jsonb_typeof(c->'reason') NOT IN ('string','null') OR jsonb_typeof(c->'expected')<>'number' THEN
+    RAISE EXCEPTION 'invalid_revision'; END IF;
+   b:=logos_m10_api.revise(r,id,(c->>'expected')::integer,c->>'action',c->'patch',c->>'reason',c->'family');
+ WHEN 'refund' THEN
+   IF jsonb_typeof(c->'again') IS DISTINCT FROM 'boolean' THEN RAISE EXCEPTION 'invalid_ack'; END IF;
+   f:=logos_m10.refund_state(id);
+   IF f->'seen' IS DISTINCT FROM c->'seen' THEN RAISE EXCEPTION 'family_changed'; END IF;
+   IF NOT (c->>'again')::boolean AND EXISTS(SELECT FROM jsonb_array_elements(f->'items') j
+      WHERE j->'active'='true'::jsonb AND (j->>'amount')::numeric=(c#>>'{input,amount}')::numeric)
+      THEN RAISE EXCEPTION 'explicit_ack_required'; END IF;
+   b:=logos_m10_api.record_refund(r,id,c->'seen',c->'input');
+ END CASE;
+ INSERT INTO logos_m10.t2_outcomes(req,digest,state,result) VALUES(r,h,'done',b||jsonb_build_object('kind',k,'target',id));
+ RETURN logos_m10_api.t2_lookup(r,h);
+END $$;
+````
+
+### T1 · catalogo precedente
 
 ### Definizioni dal catalogo R04-D
 
@@ -2448,7 +2563,7 @@ moreSpecificMatches non salvato
 confirm guard gestita solo lato Retool
 
 BOZZE NEW SENZA VERSIONAMENTO GENERALE
-t3_save_event aggiorna il contenuto del NEW con verifica della preimage
+logos_t3.save_event aggiorna il contenuto del NEW con verifica della preimage
 lo storico M10 riguarda le revisioni successive alla conferma
 system_logs non utilizzata
 
@@ -2714,3 +2829,7 @@ v18 — 2026-12-26 — Registrati migrazione R05, rollback, fixture terminale R0
 v19 — 2026-12-29 — Acquisiti i quattro lotti M10, il catalogo R04-D, le fixture R06 e la riconciliazione fino a R10.
 
 v20 — 2026-12-29 — Integrati schemi, controllo dei rimborsi e definizioni del catalogo nelle sezioni su database, RPC e funzioni.
+
+v21 — 2027-01-01 — Aggiunti registro, tre funzioni T2, permessi, prove di persistenza e contesa circoscritta.
+
+v22 — 2027-01-01 — Corretti i percorsi PostgreSQL per creazione, edit, decisione ed esito. Distinte le scritture anagrafiche.

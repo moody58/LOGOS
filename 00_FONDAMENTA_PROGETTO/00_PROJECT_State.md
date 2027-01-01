@@ -1,13 +1,25 @@
 # 00_PROJECT_State
-Versione: v57
+Versione: v58
 
-DATA: 2026-12-29
+DATA: 2027-01-01
+
+## Esito M10/T2
+
+**PASS tecnico-funzionale per M10 · fase B, tranche 07/14.** Il 1° gennaio 2027 il coordinatore ha valutato il nodo `CP-LOGOS-M10-IDEMPOTENZA-ATOMICITA-20261230-T2` sulla base `f2216e5233c91a6e32924dbe3c6b72cc6d2d4e9b` di moody58/LOGOS, main. T1 copre le rettifiche P1-03. T2 qualifica P1-04 per le operazioni del ledger descritte sotto. Maurizio ha comunicato PASS per entrambe le prove personali, doppia conferma da PC e recupero su iPhone. La verifica indipendente su Supabase ha trovato una copia dell’evento R10, una decisione WRITTEN e due ricevute distinte, salvataggio e approvazione.
+
+**Core 60/100 → 69/100.** Il peso di M10 vale 9 punti assegnati una sola volta nella [matrice v1.0](00_PROJECT_Roadmap.md#tranche-m10). Dieci milestone su quindici sono PASS. Restano M07, M12, M13, M14 e M15 per 31 punti. L’aggiornamento della misura è subordinato alla verifica e pubblicazione documentale. Nessun Publish Retool.
+
+| Requisito | Riscontro | Confine |
+| --- | --- | --- |
+| Ripetizione della stessa decisione | R04–R08, R10 e prove personali. Un UUID riutilizzato con la stessa impronta riconduce all’esito già registrato. | Un altro UUID può rappresentare una scelta distinta, compreso un rimborso intenzionale dello stesso importo. |
+| Concorrenza e atomicità | [Prove PostgreSQL](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10). Blocco esclusivo per richiesta, esito ed effetto nella stessa transazione, controlli specifici di T1. | R12 dimostra la contesa del lock. Non sono stati osservati due comandi scriventi simultanei da operatori distinti. |
+| Recupero | [Draft Classic](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10). R09–R12, codice su altro dispositivo e riconoscimento della decisione già presa. | La perdita di risposta dopo commit è simulata in laboratorio. Per i [residui](00_PROJECT_Gap_Register.md#residui-m10) vale il perimetro qualificato. |
 
 ## Esito M10/T1
 
-**PASS tecnico-funzionale nel perimetro qualificato.** Il 29 dicembre 2026 il coordinatore ha valutato la tranche 06/14 della fase B, Regia R03, nodo `CP-LOGOS-M10-RETTIFICHE-DEFINITIVE-20261227-T1`. Maurizio ha confermato le due consultazioni guidate su Safari iPhone e autorizzato R10. L’accettazione personale complessiva resta da confermare.
+**PASS tecnico-funzionale nel perimetro qualificato.** Il 29 dicembre 2026 il coordinatore ha valutato la tranche 06/14 della fase B, Regia R03, nodo `CP-LOGOS-M10-RETTIFICHE-DEFINITIVE-20261227-T1`. Maurizio ha confermato le due consultazioni guidate su Safari iPhone e autorizzato R10. Alla data di T1 restava da confermare l’accettazione personale complessiva.
 
-**Core 60/100 → 60/100, 9 milestone su 15.** Sulla baseline v1.0 la copertura di CF-05 e VF-08 è parziale. T1 vale zero punti aggiuntivi. M10 resta aperta per le garanzie di idempotenza e atomicità. Restano anche M07, M12, M13, M14 e M15.
+**Core 60/100 → 60/100, 9 milestone su 15.** Sulla baseline v1.0 la copertura di CF-05 e VF-08 è parziale. T1 vale zero punti aggiuntivi. Alla chiusura di T1 mancavano le garanzie di idempotenza e atomicità. Restano anche M07, M12, M13, M14 e M15.
 
 | Ambito | Evidenza acquisita | Limite |
 | --- | --- | --- |
@@ -15,7 +27,7 @@ DATA: 2026-12-29
 | [Classic](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10) | R05–R06.1 nella Draft. R07 Chrome e R08 Safari 2/2 prima di R10. R10 supera il rischio di perdita del riferimento R09 nei casi provati in Chrome. | La Draft non è stata pubblicata. Una scheda già aperta può essere arretrata. Riaprire Eventi e verificare ogni esito incerto prima di un nuovo invio. |
 | [Verifica degli effetti](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10) | Nove UUID riconciliati. Due WRITTEN annullati nel modello efficace e un ERROR. | Il ruolo tecnico condiviso non identifica la persona. Restano la [revisione UX](00_PROJECT_Gap_Register.md#ux-eventi-r08) e le garanzie generali del ledger. |
 
-Fonte del delta sulla base `f28cfc422c5c6fa04afc793bf6113aa4efd2e7f8` pubblicata per M06, checkpoint tecnico T1 del 29 dicembre e ricevute allegate. Nessuna nuova verifica live nel consolidamento. [M10/T2 inattiva e condizioni di apertura](00_PROJECT_Roadmap.md#tranche-m10).
+Fonte del delta sulla base `f28cfc422c5c6fa04afc793bf6113aa4efd2e7f8` pubblicata per M06, checkpoint tecnico T1 del 29 dicembre e ricevute allegate. Nessuna nuova verifica live nel consolidamento. [Prosecuzione con M10/T2](00_PROJECT_Roadmap.md#tranche-m10).
 
 ## Accettazione M06
 
@@ -78,9 +90,11 @@ Prima delle istanze servono il Core qualificato e la scelta, integrazione e prov
 
 <a id="stato-corrente--m06-accettata"></a>
 
-## Stato corrente — M10 aperta
+<a id="stato-corrente--m10-aperta"></a>
 
-**Core 60/100 (60%) · baseline v1.0 · 9 PASS su 15 · 40 punti residui. PASS per M01–M06, M08, M09 e M11.** M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02 e il consolidamento Q4 è pubblicato. I suoi 7 punti hanno portato il Core dal 35% al 42%. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
+## Stato corrente — M10 qualificata
+
+**Core 69/100 (69%) · baseline v1.0 · 10 PASS su 15 · 31 punti residui. PASS per M01–M06 e M08–M11.** M04 è PASS tecnico-funzionale qualificato per CF-02/VF-02 e il consolidamento Q4 è pubblicato. I suoi 7 punti hanno portato il Core dal 35% al 42%. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
 **P1-02 soddisfatta nel perimetro minimo di M05.** P1-02 ha approvato le decisioni logiche D-M05-01…06. T1 ha ottenuto il PASS funzionale nel percorso minimo concordato per D-M05-01, gerarchie stabili Project→Project ed Entity→Entity. SQL R02 è installato. R04 + R04.1 sono verificati nella Draft Retool, ancora da pubblicare con decisione separata. In T2, D-M05-02, D-M05-05 e D-M05-06 hanno PASS funzionale nel perimetro UAT della Draft ibrida R01/R02 e consolidamento documentale pubblicato e verificato. T3 copre D-M05-03 e T4 soddisfa D-M05-04 nei limiti indicati sopra. G11 resta INTEGRATO PARZIALE. [Contratto minimo P1-02](https://chatgpt.com/library?file_id=libfile_a677c7f29fd8819189daa54ce6b28954&account_id=personal)
 
@@ -3089,3 +3103,5 @@ v55 — 2026-12-21 — Registrato il PASS complessivo CF-03 e VF-03/04/06 con la
 v56 — 2026-12-26 — Accettata M06 per economia e tempo. Distinte le verifiche VF-01 e VF-07 e aggiornato il Core a 60/100.
 
 v57 — 2026-12-29 — Recepito il PASS circoscritto M10/T1. Distinte valutazione, conferma personale, pubblicazione e avanzamento invariato.
+
+v58 — 2027-01-01 — Qualificata M10 con T1 e T2. Integrati i due PASS personali e i limiti di concorrenza. Core 69/100.

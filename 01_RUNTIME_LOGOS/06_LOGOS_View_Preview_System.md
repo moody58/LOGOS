@@ -1,9 +1,21 @@
 # 06_LOGOS_View_Preview_System
-Versione: v25
+Versione: v27
 
-DATA: 2026-12-29
+DATA: 2027-01-01
 
 ## Conferma in Eventi
+
+### Quando manca la conferma di un invio
+
+Aprire **Eventi → Verifica esito**. Se il salvataggio risulta già approvato o scartato, il messaggio indica dove trovare l’evento. Evitare di inserirlo di nuovo.
+
+- **Ripresenta richiesta** è disponibile solo se il server non trova la richiesta e il contenuto originale è ancora in memoria. Richiede conferma.
+- **Blocca invio tardivo** chiede una conferma separata. Se la registrazione nel frattempo è arrivata resta valida. **Chiudi senza inviare** lascia la richiesta invariata.
+- **Copia codice** permette di proseguire su un altro dispositivo autorizzato. Aprire la stessa app, scegliere **Eventi → Archivio eventi**, incollare il codice completo nella ricerca e premere **Cerca**. Il codice contiene riferimenti e impronte. Non contiene testo o importi e da solo non consente di ripresentare la richiesta.
+
+### Decisione e rimborso
+
+La ripetizione intenzionale di un rimborso già attivo dello stesso importo presenta **Altro rimborso**. Verificare che si tratti di un secondo movimento effettivo prima di confermare.
 
 Nella Draft M10 la scheda di Approva o Scarta mostra il fatto, la misura, le associazioni e i ruoli. Leggere gli avvisi per Evento informativo e data assente. **Scarta definitivamente** esclude la possibilità di ripristino. **Annulla registrazione** riguarda invece un fatto già approvato e permette di ripristinarlo.
 
@@ -3580,17 +3592,14 @@ La fonte completa per lo schema DB e i campi persistiti è:
 
 - 05_LOGOS_Database_Schema
 
-La fonte completa per il wiring Retool di button_input_confirm,
-confirm_event e rami M06 è il documento seguente.
-
-- 04_LOGOS_Retool_Architecture
+Per il pulsante di conferma e il collegamento alle query consultare [Retool Architecture](04_LOGOS_Retool_Architecture.md#instradamento-m06).
 
 Regola:
 
 la Preview non salva direttamente.
-Il pulsante finale delega a `confirm_event`. Il coordinatore usa lo snapshot validato, le decisioni anagrafiche, l’intenzione di correlazione e il delta delle coppie per scegliere il ramo di scrittura. [Lifecycle T3](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni)
+Il pulsante finale delega a `confirm_event`. Lo snapshot validato, le decisioni anagrafiche, il riferimento e i ruoli determinano i valori del [comando di salvataggio](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni).
 
-Il [Lifecycle Q2](03_LOGOS_Event_Lifecycle.md#contratto-finale-q2--conferma-unica) qualifica snapshot, decisioni contestuali, preflight delle FK nuove e preservazione delle FK storiche. La Preview non autorizza né persiste; l’ID del PATCH proviene dall’evento originale catturato dal coordinatore.
+Il [Lifecycle Q2](03_LOGOS_Event_Lifecycle.md#contratto-finale-q2--conferma-unica) descrive i controlli contestuali e le chiavi esterne. In edit, l’ID deriva dall’evento aperto. La Preview non può cambiare il destinatario della modifica.
 
 Dati salvati:
 
@@ -3608,7 +3617,7 @@ Fonti dati salvate:
 ✔ select1.value per type e input_raw per testo, validati contro contesto/fingerprint
 ✔ finalAssociationId sulla proiezione IAR e sulle scelte contestuali per le FK
 
-`button_input_confirm` delega `begin`. `confirm_event` costruisce il payload dal bundle validato, applica le guardie e sceglie al più una mutazione tra il [ramo T3 se richiesto](03_LOGOS_Event_Lifecycle.md#salvataggio-event-con-partecipazioni), i due rami REST ordinari e i tre rami PostgreSQL T2. Se la scrittura è riconciliata e il contesto è ancora corrente, il coordinatore gestisce reset, feedback, refresh di `events_new` e ritorno contestuale. [Rami T2](03_LOGOS_Event_Lifecycle.md#rami-di-salvataggio-t2)
+Un edit invariato termina senza scrivere. Negli altri casi il coordinatore prepara un solo comando `save`. Dopo il riscontro, se il contesto è ancora valido, aggiorna `events_new`, ripulisce il modulo e mostra la conferma. Per una risposta mancante seguire [Verifica esito](#quando-manca-la-conferma-di-un-invio).
 
 Relazione:
 
@@ -3622,7 +3631,7 @@ Relazione:
 ✔ create_suggestion_state non è fonte di salvataggio evento
 ✔ insert_project / insert_entity non salvano eventi
 ✔ dopo creazione inline, l’evento richiede comunque Conferma manuale
-✔ suggestion ignorata non blocca insert_event/update_event
+✔ ignorare un suggerimento facoltativo non blocca la conferma dell’evento
 ✘ label NON persistita
 ✘ preview applica ancora trasformazioni visive aggiuntive
 
@@ -3783,7 +3792,7 @@ NON è parte della preview.
 feedback_summary appartiene al post-save.
 
 La preview opera prima della conferma evento.
-Il feedback di salvataggio segue la conferma risolta nel ramo ordinario, T2 o T3, con il riscontro previsto per quel ramo.
+Il feedback di salvataggio richiede una ricevuta coerente con l’effetto dell’operazione. Se manca il riscontro, usare **Eventi → Verifica esito**.
 
 Differenza:
 
@@ -5713,3 +5722,7 @@ v23 — 2026-12-16 — Corretti il contenitore della Sintesi e i rimandi ai cont
 v24 — 2026-12-26 — Allineati Sintesi, avvisi sulle misure, conferma e limiti delle prove desktop.
 
 v25 — 2026-12-29 — Distinta la conferma M10 dalla precedente UI M06 e chiariti i riscontri di scarto, annullamento e incertezza.
+
+v26 — 2027-01-01 — Descritti il recupero tra dispositivi, il blocco tardivo e la conferma di un altro rimborso.
+
+v27 — 2027-01-01 — Sostituiti i riferimenti a PATCH e ai vecchi rami di scrittura nelle sezioni su conferma e feedback.

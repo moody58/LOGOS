@@ -1,7 +1,7 @@
 # 04_LOGOS_Retool_Architecture
-Versione: v40
+Versione: v42
 
-DATA: 2026-12-29
+DATA: 2027-01-01
 
 ## Instradamento M06
 
@@ -9,13 +9,13 @@ Nella Draft Classic la stessa analisi precede tutti i rami. Il parser finale R08
 
 Le GET manuali senza cache `verify_projects_m06` e `verify_entities_m06` su `supabase_api_secure_test` verificano i riferimenti senza azzerare le Select con un refresh dei cataloghi. Il coordinatore verifica contesto, fingerprint e consenso prima della mutazione. `events_new` espone `t3_amount_exact:amount::text` per confrontare la preimage senza perdere cifre.
 
-| Priorità | Condizione | Percorso |
-| --- | --- | --- |
-| 1 | Coppie Event cambiate, ruoli in apertura, modifica del contenuto o apertura da NEW, oppure perdita di precisione nel passaggio a Number per insert ordinario | `t3_save_event` con controllo dei campi e dei ruoli pertinenti |
-| 2 | Nessun cambiamento in edit | No-op senza mutazione |
-| 3 | Apertura da nuovo input senza coppie | `t2_start_operation` |
-| 4 | Solo riferimento del NEW | `t2_set_event_reference` |
-| 5 | Altra creazione ordinaria | `insert_event` |
+| Condizione | Percorso nella Draft T2 |
+| --- | --- |
+| Nessuna modifica effettiva in edit | Nessuna scrittura |
+| Creazione, modifica o solo cambio di riferimento | `confirm_event` prepara un comando `save` con campi esatti, eventuale preimage e coppie Event |
+| Apertura di una Operation | Stesso comando, flag di apertura e ruoli Operation. Il server crea il legame insieme alla bozza |
+
+`insert_event`, `t2_start_operation`, `t2_set_event_reference` e `t3_save_event` descrivono i trasporti diretti precedenti. Il [percorso corrente](#eventi-m10) usa una sola mutazione T2.
 
 `reference_id` identifica Operation. Le combinazioni incompatibili o prive di preimage attendibile fermano il ramo. I riscontri distinguono Event, Operation e partecipazioni. Per Approva e Scarta la Draft usa [M10](#eventi-m10) al posto della RPC storica. [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) · [Conferma e incertezze](03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
@@ -1231,8 +1231,7 @@ Usato da:
 
 preview
 confirm_event (builder delegato dal pulsante)
-insert_event
-update_event (storico). M06 usa t3_save_event per modificare il contenuto del NEW.
+`m10_t2_act` con il comando `save` per creazione ed edit del NEW
 
 Nota:
 
@@ -2196,9 +2195,7 @@ Storico precedente a M06 — Type Classification Base:
 ✔ euro senza direzione chiara → Evento  
 ✔ segnali economici contrastanti → Evento  
 ✔ scelta manuale utente preservata  
-✔ type salvato in events.type tramite confirm flow  
-✔ insert_event salva type  
-✔ T3 aggiorna il tipo del NEW in M06
+✔ Il comando `save` persiste il tipo risolto in `events.type` sia in creazione sia in modifica del NEW.
 
 Nota:
 
@@ -4477,11 +4474,11 @@ La preview non usa più detection locale come fonte decisionale matching.
 
 <a id="conferma-nella-draft"></a>
 
-CONFIRM FLOW — DRAFT M06
+CONFIRM FLOW — DRAFT M10/T2
 
-[Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06) · [Instradamento M06](#instradamento-m06)
+[Sorgente del coordinatore](LOGOS_RETOOL_RUNTIME_REAL.md#sorgenti-t2) · [Dati e condizioni di invio](#instradamento-m06)
 
-Il Click unico delega `confirm_event(begin)`. Hidden dipende dalla readiness. Disabled combina readiness, `isFetching`, validità dei token anagrafici e `t2_form.invalid`, oltre alla presenza della chiave in `t3_event_resolution`. Il coordinatore cattura contesto e riferimento atteso del NEW, conserva lock e guardie fino a riscontro e reset e invia al più una mutazione. Una rappresentazione REST vuota indica conflitto nel ramo ordinario. T3 confronta anche campi e coppie attese. A esito incerto mantenere l’input per riconciliazione. La precedente combinata R02 è fuori dal routing M06. La RPC di stato appartiene al percorso precedente. Per le decisioni della Draft vale [Eventi M10](#eventi-m10). L’idempotenza generale resta da qualificare.
+Il Click unico delega `begin` a `confirm_event`. Hidden dipende dalla disponibilità dei dati. Disabled tiene conto anche di invio in corso, token anagrafici, `t2_form.invalid` e pendenze T3. Il coordinatore verifica contesto e dati attesi, quindi esegue al massimo una mutazione. Per la ricevuta, l’eventuale recupero e le decisioni sulla bozza consultare [Eventi M10](#eventi-m10).
 
 Le descrizioni e gli estratti fino a «SALVATAGGIO ORDINARIO E CORRELAZIONE» conservano il flusso post-G33/R01 precedente al coordinatore Q2. [Registro M06](LOGOS_RETOOL_RUNTIME_REAL.md#proprieta-m06)
 
@@ -4865,7 +4862,7 @@ Risultati:
 
 SALVATAGGIO ORDINARIO E CORRELAZIONE
 
-In modifica del contenuto o in apertura da NEW si usa `t3_save_event`. Il solo riferimento senza altri delta usa `t2_set_event_reference`. `update_event` e `t2_patch_event` restano presenti ma esclusi dal percorso qualificato.
+Il salvataggio del NEW segue le [condizioni di invio](#instradamento-m06). La correlazione può cambiare anche senza modifiche al contenuto.
 
 Il no-op in edit confronta testo, misura esatta, unità, data, Tipo, FK anagrafiche, intenzione di correlazione e coppie Event. Senza modifica e senza apertura di un’operazione termina senza mutazione e senza modificare `updated_at`. Dopo un salvataggio riuscito `confirm_event` esegue il riscontro previsto, quindi reset e routing passando da `events_new`. [Lifecycle](03_LOGOS_Event_Lifecycle.md#conferma-unica-e-salvataggio-t2)
 
@@ -5253,22 +5250,22 @@ UX Mobile Coherence Pass (configurazione storica dei pulsanti prima di M10):
 
 | Ingresso | Stato e controlli | Trasporto |
 | --- | --- | --- |
-| `btn_written` / `btn_error` | Click con riga e azione WRITTEN o ERROR. Verifica pendenza T3, stato NEW, identità, campi della lista, valore testuale e formato dello snapshot. Se divergono aggiorna la lista e richiede una nuova lettura. | `m10_open_review`, poi `m10_finish_review` solo dopo conferma esplicita con lo stesso snapshot. |
+| `btn_written` / `btn_error` | Click con riga e azione WRITTEN o ERROR. Verifica pendenza T3, stato NEW, identità, campi della lista, valore testuale e formato dello snapshot. Se divergono aggiorna la lista e richiede una nuova lettura. | `m10_open_review`, poi comando `review` di `m10_t2_act` dopo conferma sullo stesso snapshot. |
 | Archivio eventi | Registrati o Annullati. Cerca considera anche gli ID dei nomi corrispondenti. Continua dall’ultima radice solo con filtri invariati. Cursore scaduto o radici duplicate richiedono una nuova ricerca. | `m10_list_facts` e `m10_fact_detail`. Il dettaglio include originale, versione attuale, storico e rimborsi. |
 | Scartati | Lettura ERROR separata, dettaglio senza ripristino. Incremento per offset di massimo 25 righe, la ventiseiesima segnala la pagina successiva. Il filtro testuale non è passato alla GET. | `m10_discarded` via REST. |
-| Correggi, Annulla, Ripristina | Versione di testa e famiglia viste, azione, variazioni e motivo facoltativo. | `m10_revise`. |
-| Registra rimborso | Solo dalla fonte disponibile. Confronto in decimillesimi interi con il residuo. Invia dati e famiglia vista, senza imporre direzione o Operation. | `m10_record_refund`. |
-| Verifica esito | `m10_recover` richiama `check`. Una richiesta irrisolta non interrompe la verifica delle successive. | `m10_command_result` e rilettura dell’effetto. |
+| Correggi, Annulla, Ripristina | Versione di testa e famiglia viste, azione, variazioni e motivo facoltativo. | Comando `revision` di `m10_t2_act`. |
+| Registra rimborso | Solo dalla fonte disponibile. Confronto in decimillesimi interi con il residuo. Invia dati e famiglia vista, senza imporre direzione o Operation. | Comando `refund` di `m10_t2_act`. |
+| Verifica esito | `m10_recover` richiama `check`. Gestisce prima le pendenze v1/v2 e poi un riferimento v3 per volta. | `m10_command_result` per i precedenti, `m10_t2_lookup` e `m10_t2_effect` per v3. |
 
 **Eventi conclusi** conserva il percorso T3 per WRITTEN ed ERROR e le relative partecipazioni. Non equivale alla vista efficace M10. Il selettore dell’Archivio e la lista delle bozze possono coesistere. Vedere [revisione UX R08](../00_FONDAMENTA_PROGETTO/00_PROJECT_Gap_Register.md#ux-eventi-r08).
 
 ### Conferma e riscontro
 
 1. `m10_panel` governa elenco, dettaglio, storico, modifica, conferma e conflitto. In modifica il catalogo ruoli ha ambito Event. Il riepilogo conserva la proposta precedente per tornare indietro. Una correzione senza delta viene fermata. Il token della conferma identifica la richiesta. L’invio è ammesso da 700 a 120000 ms con token coincidente e salvataggio T3 risolto.
-2. Le sette query PostgreSQL manuali di R05 usano `supabase_pg_t2`, parametri via `additionalScope` e un solo `result` testuale da decodificare. Gli ultimi tre comandi scriventi del [contratto SQL](05_LOGOS_Database_Schema.md#schema-m10) sono SELECT con effetti. R06.1 raccoglie anche `onSuccess` e `onFailure`. Il blocco in memoria della finestra non coordina due operatori.
-3. Prima della mutazione R10 salva solo `req`, `id`, `kind`, `action` e, quando disponibile, `rev`. Usa `logos.page1.m10.pending.v2.<UUID>`, legge anche `logos.page1.m10.pending.v1` e la memoria della finestra, controlla forma e chiave e deduplica per UUID. Con pendenze visibili blocca le altre azioni del flusso.
-4. Verifica famiglia di comando, UUID, destinatario e ricevuta. Per una decisione verifica esito e stato con `t3_read_event_exact`, poi aggiorna `events_new`. Per una revisione confronta radice, azione, versione attesa + 1 e testa riletta almeno a quella versione. Per un rimborso verifica la fonte e la presenza del figlio nella famiglia riletta.
-5. A riscontro positivo azzera solo i riferimenti corrispondenti. Se la verifica non conferma e il comando ha restituito un rifiuto LOGOS riconosciuto, esclusa `request_collision`, libera quella pendenza e mostra il conflitto. In caso di incertezza conserva la richiesta senza reinvio. Il recupero percorre in sequenza le pendenze visibili. Ricaricare per acquisire i riferimenti aggiunti altrove.
+2. `confirm_event` e `m10_flow` condividono la memoria della pagina. Quattro query manuali su `supabase_pg_t2` ricevono parametri via `additionalScope` e restituiscono un solo `result` testuale. Prima di scrivere, `m10_t2_prepare` ottiene identità e impronte. Il codice salva e rilegge il riferimento in `logos.page1.m10.pending.v3.<UUID>`. Il comando completo resta nella pagina.
+3. `m10_t2_act` invia il comando o richiede la chiusura. Una SELECT può quindi scrivere. `m10_t2_lookup` e `m10_t2_effect` verificano ricevuta ed effetto. Per le aperture si verificano anche Operation e ruoli. Le query dirette di T1 restano per compatibilità.
+4. Per ripresentare il comando servono una verifica con esito sconosciuto, conferma, comando originale disponibile e impronta coerente. Prima dell’azione il client ricontrolla l’esito. Chiudere la schermata non chiude la richiesta.
+5. Una ricerca con prefisso `LOGOS3|` verifica il riferimento trasferito. Se manca il comando originale non offre il reinvio. R11 aggiunge una sola lettura di stato durante il recupero di un salvataggio ricevuto ma non più riscontrabile come NEW. Richiede ricevuta coerente e identico ID in WRITTEN o ERROR. Una NEW discordante conserva il riferimento.
 
 LABEL DATA LISTA EVENTI
 
@@ -5366,13 +5363,12 @@ Non sostituisce create_suggestion_state.
 PAGE1 — EVENTI:
 
 confirm_event (coordinatore unico)
-insert_event
-update_event (storica, esclusa dal salvataggio qualificato)
+`insert_event` e `update_event` sono query storiche escluse dal salvataggio corrente.
 events_new
 m10_flow per le decisioni e l’archivio della Draft
-m10_open_review, m10_finish_review e m10_command_result per decisione e verifica
+m10_open_review per la scheda, m10_command_result per ricevute precedenti
 m10_list_facts, m10_fact_detail e m10_discarded per consultazione
-m10_revise e m10_record_refund per revisioni e rimborsi
+m10_t2_prepare, m10_t2_act, m10_t2_lookup e m10_t2_effect per le richieste T2
 update_written e update_error conservate come query storiche
 insert_project
 insert_entity
@@ -5532,7 +5528,7 @@ SUPABASE INTEGRAZIONE — DRAFT T2 E T3
 
 Per i controlli isolati delle FK e la precedenza T3 vedere [Instradamento M06](#instradamento-m06).
 
-La risorsa REST server-side `supabase_api_secure_test` gestisce `t2_lookup_events`, `t2_read_event` e i salvataggi ordinari. `events_new` espone `reference_id` per lo snapshot d’edit. Il catalogo è esplicito, paginato e distingue gli eventi ERROR. In T2 `supabase_pg_t2` legge il solo UUID dell’operazione e invoca le due RPC R03 o l’UPDATE R02. In T3 la stessa risorsa esegue le cinque funzioni dedicate e REST copre anche GET esatto e archivio. [Risorse e binding](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2)
+**Trasporti storici M05/T2–M06.** La tabella seguente documenta la configurazione precedente. Per i salvataggi della Draft corrente si usa [M10/T2](#eventi-m10). Al tempo di M05 la risorsa REST server-side `supabase_api_secure_test` gestiva `t2_lookup_events`, `t2_read_event` e i salvataggi ordinari. `events_new` espone `reference_id` per lo snapshot d’edit. Il catalogo è esplicito, paginato e distingue gli eventi ERROR. In T2 `supabase_pg_t2` legge il solo UUID dell’operazione e invoca le due RPC R03 o l’UPDATE R02. In T3 la stessa risorsa esegue le cinque funzioni dedicate e REST copre anche GET esatto e archivio. [Risorse e binding](LOGOS_RETOOL_RUNTIME_REAL.md#configurazione-effettiva-retool-m05t2)
 
 | Intenzione | Query scrivente | Riscontro |
 | --- | --- | --- |
@@ -10839,3 +10835,7 @@ v38 — 2026-12-26 — Allineati flusso comune, GET isolate, precedenza T3 e per
 v39 — 2026-12-29 — Raccordati processing, archivio, conferme e recupero R10 ai trasporti e alle proprietà della Draft.
 
 v40 — 2026-12-29 — Integrati la query della lista NEW, il pannello Eventi e le azioni M10 nel cablaggio di page1.
+
+v41 — 2027-01-01 — Aggiornati instradamento dei NEW, trasporto delle decisioni, verifica e recupero v3.
+
+v42 — 2027-01-01 — Allineati la conferma, la persistenza del tipo e il catalogo delle query attive e storiche.

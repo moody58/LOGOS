@@ -1,7 +1,7 @@
 # 00_PROJECT_System
-Versione: v23
+Versione: v25
 
-DATA: 2026-12-29
+DATA: 2027-01-01
 
 ## Economia e tempo
 
@@ -29,7 +29,7 @@ Il catalogo è configurabile in amministrazione. L’applicazione usa ruoli abil
 
 ## Raccordo corrente — Core e gerarchie stabili
 
-M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Con M05 il Core ha raggiunto il 52% e con M06 il 60% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
+M04 è PASS qualificato per CF-02/VF-02, con consolidamento pubblicato. Con M05 il Core ha raggiunto il 52%, con M06 il 60% e con M10 il 69% sulla baseline v1.0. [State](00_PROJECT_State.md) e [Roadmap](00_PROJECT_Roadmap.md) governano stato ed esiti. [commit M04-Q4](https://github.com/moody58/LOGOS/commit/3a52a33782e8bedad09ae81530f7680ba1806b22)
 
 Il layer Anagrafiche ora gestisce le gerarchie stabili previste da D-M05-01. G11 resta INTEGRATO PARZIALE. M05 ha superato l’accettazione complessiva CF-03 e VF-03/04/06. Identità e correlazione D-M05-02/05/06 hanno PASS funzionale nel perimetro UAT T2 e PASS documentale assistito 12/12. Consolidamento pubblicato e verificato, con pulizia Workspace completata. D-M05-03 ha superato R01 in Draft e il consolidamento documentale T3 è pubblicato. D-M05-04 ha ottenuto il PASS tecnico-funzionale con il riuso delle partecipazioni T3 nel caso rappresentativo di VF-06. Il PASS funzionale T1 riguarda SQL R02 installato e Retool in Draft. [Stato e commit T2](00_PROJECT_State.md#m05t2--pass-funzionale-e-consolidamento-pubblicato) · [Checkpoint M05/T1](https://chatgpt.com/library?file_id=libfile_fa071b6c4364819186fe70fba1d73e28&account_id=personal)
 
@@ -1156,8 +1156,8 @@ Usato da:
 
 preview
 button_input_confirm
-insert_event
-t3_save_event per la modifica del contenuto di un NEW
+confirm_event
+m10_t2_act per il salvataggio del NEW tramite logos_t3.save_event
 
 Nota:
 
@@ -1176,7 +1176,7 @@ non null.
 
 `button_input_confirm` delega `begin` a `confirm_event`. Il coordinatore usa m06 e le FK risolte dalla proiezione IAR e dalle decisioni contestuali. La Preview rappresenta gli stessi dati senza costruire il payload.
 
-Il coordinatore cattura contesto e fingerprint, applica command guard, no-op e preflight, quindi consuma l’eventuale consenso e sceglie al più una mutazione. Hidden legge `canShowConfirm`. Disabled combina `canConfirm`, invio pendente, decisioni anagrafiche e guardie `t2_form` e `t3_event_resolution`. T3 ha precedenza per le modifiche di contenuto, l’apertura da NEW, le variazioni di coppie e gli inserimenti ordinari che perderebbero precisione via REST. Senza questi presupposti, la creazione ordinaria usa `insert_event`, la nuova operazione `t2_start_operation` e il solo cambio di riferimento `t2_set_event_reference`. Un edit invariato non scrive. Il riscontro precede il reset. [Instradamento M06](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#instradamento-m06) [Conferma M06](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-m06)
+Il coordinatore cattura contesto e fingerprint, applica i controlli di comando, invariabilità e associazione e consuma l’eventuale consenso una sola volta. Hidden legge `canShowConfirm`. Disabled combina `canConfirm`, invio pendente, decisioni anagrafiche e guardie `t2_form` e `t3_event_resolution`. Il comando `save` comprende anche la sola variazione del riferimento oppure l’apertura di una Operation. Un edit invariato non scrive. Il riscontro precede il reset. [Instradamento](../01_RUNTIME_LOGOS/04_LOGOS_Retool_Architecture.md#instradamento-m06) · [Conferma](../01_RUNTIME_LOGOS/03_LOGOS_Event_Lifecycle.md#conferma-m06)
 
 **Fotografia storica del solo percorso INSERT/UPDATE.** L’ordine con `savePromise` e i risultati seguenti appartengono alla baseline precedente.
 
@@ -1230,7 +1230,7 @@ Gestione eventi inseriti.
 Componenti:
 
 events_new
-m10_flow → open_review e finish_review per Approva e Scarta nella Draft
+`m10_flow` apre la scheda con `m10_open_review`. Dopo la conferma, il comando `review` di `m10_t2_act` invoca `finish_review` sul server.
 Archivio eventi → list_facts e fact_detail per efficacia e storico
 update_written e update_error nel percorso storico della RPC
 edit su eventi NEW
@@ -1255,6 +1255,14 @@ edit diretto solo in NEW. Per i WRITTEN valgono le [rettifiche](#fatti-definitiv
 updated_at usato per ordinamento/modifica
 
 ## Fatti definitivi M10
+
+### Identità della richiesta
+
+Una decisione dell’operatore genera un identificativo. Finché l’esito è incerto, verificare quella richiesta prima di decidere se ripresentarla. Una richiesta già eseguita restituisce la sua ricevuta. La chiusura senza effetti protegge da un arrivo tardivo e lascia valida ogni registrazione già avvenuta.
+
+Due rimborsi dello stesso importo possono documentare restituzioni diverse. Se esiste già un rimborso attivo dello stesso importo, l’operatore deve confermare il secondo. Identità e controlli di famiglia restano separati. La [transazione](../01_RUNTIME_LOGOS/05_LOGOS_Database_Schema.md#schema-m10) unisce l’effetto alla sua ricevuta. Il [recupero](../01_RUNTIME_LOGOS/06_LOGOS_View_Preview_System.md#conferma-in-eventi) legge lo stato corrente separatamente.
+
+### Originale ed effetto
 
 Il Core distingue la riga originale, la versione che produce effetti e un eventuale rimborso. L’approvazione fissa l’originale WRITTEN. Le rettifiche aggiungono versioni alla stessa radice senza sovrascriverla. Un annullamento sospende gli effetti e il ripristino recupera l’ultimo contenuto. Lo scarto ERROR della bozza è definitivo.
 
@@ -1486,7 +1494,7 @@ button_input_confirm
 
 INSERT:
 
-insert_event nel caso ordinario senza necessità di T2 o T3
+confirm_event → m10_t2_act → logos_t3.save_event
 
 ↓
 
@@ -1576,7 +1584,7 @@ button_input_confirm
 
 UPDATE:
 
-t3_save_event per la modifica del contenuto di un NEW
+m10_t2_act per il salvataggio del NEW tramite logos_t3.save_event
 
 Nota:
 
@@ -2068,3 +2076,7 @@ v21 — 2026-12-26 — Distinte le cinque fasi del contratto M06 e il controllo 
 v22 — 2026-12-29 — Distinte radice, efficacia e rimborso nel processing. Raccordato il percorso M10 della Draft.
 
 v23 — 2026-12-29 — Integrati efficacia e rimborsi nel processing e nel modello dati.
+
+v24 — 2027-01-01 — Integrate identità della decisione e transazione di salvataggio. Allineato il raccordo con il Core.
+
+v25 — 2027-01-01 — Chiarita la distinzione tra conferma della bozza, comando di decisione e funzione interna.

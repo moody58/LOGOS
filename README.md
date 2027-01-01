@@ -1,7 +1,7 @@
 # LOGOS — Event Operating System
-Version: v1.2
+Version: v1.3
 
-Date: 2026-12-26
+Date: 2027-01-01
 
 ---
 
@@ -229,7 +229,9 @@ The backend stores the record and enforces integrity checks.
 
 ## 7. Current Status
 
-**Core completion is 60/100 on baseline v1.0, with 9 of 15 milestones accepted.** M05 established stable hierarchies, explicit operation links and role assignments. M06 adds eight points for the economic and time requirements of CF-04. Retool remains in Draft.
+[M10 acceptance](00_FONDAMENTA_PROGETTO/00_PROJECT_State.md#esito-m10t2) covers draft saves, review decisions, corrections and refunds. The same request can be checked without repeating the action. A separate confirmation can record a second intentional refund. The [evidence](01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10) distinguishes overlapping lock acquisition from concurrent writes by separate operators.
+
+**Core completion is 69/100 on baseline v1.0, with 10 of 15 milestones qualified.** M10 adds nine points for traceable corrections, transaction boundaries and safe handling of repeated requests. Retool remains in Draft.
 
 Expenses and receipts use positive euro amounts with up to four decimal places. The event type determines direction. Durations use whole positive minutes. The date describes the event itself. A new draft can suggest today in Europe/Rome. An edit preserves unchanged dates, including missing dates.
 
@@ -337,3 +339,5 @@ v1.0 — 2026-11-27 — Prima versione dichiarata del README. Aggiornato lo stat
 v1.1 — 2026-12-21 — Updated Core completion and the limits of M05 acceptance.
 
 v1.2 — 2026-12-26 — Updated M06 acceptance, draft editing, validation and reporting limits.
+
+v1.3 — 2027-01-01 — Updated the Core score and documented the scope of M10 verification.

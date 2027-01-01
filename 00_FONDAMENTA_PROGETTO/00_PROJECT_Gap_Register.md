@@ -1,13 +1,20 @@
 # 00_PROJECT_Gap_Register
-Versione: v42
+Versione: v43
 
-DATA: 2026-12-29
+DATA: 2027-01-01
 
 ## Residui M10
 
-**P1-03 coperta nel perimetro T1, P1-04 aperta.** Lo storico ricostruisce le rettifiche. In R09 nove ricevute server non bastavano a ritrovare una richiesta il cui riferimento era stato perso. [R10](../01_RUNTIME_LOGOS/LOGOS_RETOOL_RUNTIME_REAL.md#draft-m10) conserva ciascun UUID e supera i casi provati. Una vista aperta può richiedere un ricaricamento. Accumulo di chiavi vuote non misurato.
+**P1-03 e P1-04 qualificate nei percorsi M10.** T1 conserva rettifiche e ricevute. T2 protegge la stessa richiesta e distingue un secondo rimborso intenzionale. La prova personale del 1° gennaio 2027 ha verificato la doppia conferma e il recupero su iPhone. Le due ricevute della prova R10 corrispondono a due azioni diverse, salvataggio e approvazione.
 
-Resta da qualificare la concorrenza reale, compresi due invii scriventi da operatori distinti e una perdita di rete dopo il commit. Per esempio, un altro rimborso parziale con un nuovo UUID può essere legittimo oppure involontario. Riaprire Eventi e verificare prima di ripetere qualsiasi azione incerta. Nessuna garanzia generale di idempotenza o atomicità. [M10 rimane aperta e T2 inattiva](00_PROJECT_Roadmap.md#tranche-m10).
+| Limite osservato | Trattamento |
+| --- | --- |
+| Due richieste con UUID diversi | Verificare l’esito di quella incerta. Un rimborso attivo dello stesso importo richiede conferma esplicita. |
+| Risposta persa, memoria o stato discordanti | Dopo il ricaricamento manca il testo per ripresentare il comando. Un codice disponibile consente la verifica e, se necessario, il blocco tardivo. Per una NEW ancora diversa, controllare la scheda prima di continuare. Non forzare la pulizia. |
+| Contesa fra operatori | R12 osserva l’esclusione transazionale sul medesimo identificativo. Nessuna prova di due scritture simultanee complete da operatori distinti. La perdita di risposta dopo commit è simulata. |
+| Compatibilità | Ricaricare le pagine arretrate. Prima di ritirare privilegi diretti censire i chiamanti residui. Il ruolo condiviso non identifica la persona. Accumulo di chiavi locali nulle non misurato. |
+
+[Esito e perimetro M10](00_PROJECT_Roadmap.md#tranche-m10) · [Riscontri di database](../01_RUNTIME_LOGOS/LOGOS_SUPABASE_RUNTIME_REAL.md#prove-m10)
 
 ## UX Eventi R08
 
@@ -2346,3 +2353,5 @@ v40 — 2026-12-21 — Separata la copertura P1-02 dai residui G11 dopo il PASS 
 v41 — 2026-12-26 — Qualificati G13 minimo e P1-01 sui valori M06. Separati i residui avanzati.
 
 v42 — 2026-12-29 — Registrati il residuo P1-04, i limiti di R10 e i tre criteri UX di R08 per la revisione finale.
+
+v43 — 2027-01-01 — Qualificata P1-04 nei flussi M10. Distinti i limiti di concorrenza, recupero e compatibilità.
